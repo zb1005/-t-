@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A股 T+1 ETF 量化做T与主升段监控系统（20万·万0.5免5）</title>
+  <meta name="description" content="面向A股本土高流动性T+1股票ETF的主升段、高胜率波段T与严格日内T实证回测及实时Web监控看板。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231b365d'/><text x='16' y='22' text-anchor='middle' fill='white' font-family='monospace' font-size='18' font-weight='bold'>T</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>A股 T+1 ETF 量化做T与主升段看板</h1>
+        <span class="brand-meta" id="account-meta-badge">20万本金 · 万0.5免5 · 严格T+1</span>
+      </div>
+      <div class="topbar-controls">
+        <label class="control-group" for="auto-poll-select">
+          <span>盘中轮询</span>
+          <select id="auto-poll-select" class="select-ctrl">
+            <option value="0">手动</option>
+            <option value="15000">15秒</option>
+            <option value="30000" selected>30秒</option>
+          </select>
+        </label>
+        <label class="control-group" for="slippage-select">
+          <span>回测滑点</span>
+          <select id="slippage-select" class="select-ctrl">
+            <option value="0">0 bps</option>
+            <option value="5" selected>5 bps (约1 tick)</option>
+            <option value="10">10 bps (约2 ticks)</option>
+            <option value="15">15 bps (压力)</option>
+          </select>
+        </label>
+        <button id="btn-refresh-live" class="btn" type="button">刷新实时行情</button>
+        <button id="btn-rerun-bench" class="btn btn-primary" type="button">重跑历史回测</button>
+      </div>
+    </div>
+    <nav class="nav-strip" aria-label="主导航">
+      <button class="nav-tab active" data-tab="overview" id="nav-overview" type="button">总览与元状态</button>
+      <button class="nav-tab" data-tab="realtime" id="nav-realtime" type="button">盘中实时做T雷达 <span class="badge-count" id="badge-live-count">0</span></button>
+      <button class="nav-tab" data-tab="scanner" id="nav-scanner" type="button">主升段 &amp; 波段T扫描 <span class="badge-count" id="badge-eod-count">0</span></button>
+      <button class="nav-tab" data-tab="leaderboard" id="nav-leaderboard" type="button">全策略胜率榜与压测</button>
+      <button class="nav-tab" data-tab="universe" id="nav-universe" type="button">ETF池画像与纪律</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: Overview & Meta-Regime -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="panel">
+        <div class="section-header">
+          <h2>市场元状态机诊断（原创策略 #5：电风扇 vs 主线抱团）</h2>
+          <span class="section-sub mono" id="overview-updated-at">数据加载中...</span>
+        </div>
+        <div class="regime-grid">
+          <div>
+            <div class="regime-title-row">
+              <span class="regime-tag" id="regime-tag">--</span>
+              <span class="section-sub" id="regime-rule-hint">--</span>
+            </div>
+            <p class="regime-desc" id="regime-desc">正在分析20只核心高流动性A股ETF的横截面宽度与动量持续性...</p>
+            <div class="regime-metrics-row" id="regime-kpis"></div>
+          </div>
+          <div class="alloc-bar-wrap">
+            <div class="alloc-title">
+              <span>20 万实盘三仓建议配比</span>
+              <span class="mono" id="regime-exposure-cap">总敞口上限 --</span>
+            </div>
+            <div class="alloc-bar">
+              <div class="alloc-seg-core" id="seg-core" style="width: 55%;"></div>
+              <div class="alloc-seg-swing" id="seg-swing" style="width: 25%;"></div>
+              <div class="alloc-seg-intraday" id="seg-intraday" style="width: 20%;"></div>
+            </div>
+            <div class="alloc-legend">
+              <div class="alloc-item">
+                <span class="dot" style="background: var(--ink-navy);"></span>核心底仓(主升)
+                <span class="rmb" id="alloc-core-rmb">--</span>
+              </div>
+              <div class="alloc-item">
+                <span class="dot" style="background: var(--up-red);"></span>波段仓(波段T)
+                <span class="rmb" id="alloc-swing-rmb">--</span>
+              </div>
+              <div class="alloc-item">
+                <span class="dot" style="background: var(--down-green);"></span>日内机动现金
+                <span class="rmb" id="alloc-intraday-rmb">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2>三大场景实证最高胜率冠军（真实A股历史数据 · 含95%置信下界）</h2>
+        <span class="section-sub" id="data-coverage-summary">--</span>
+      </div>
+      <div class="grid-3" id="champions-grid"></div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>优选组合（核心主升 + 高胜率波段T）vs 全池等权持有净值对比</h2>
+          <span class="section-sub" id="combined-summary-line">--</span>
+        </div>
+        <div class="grid-4" id="combined-kpis" style="margin-bottom: 14px;"></div>
+        <div id="chart-combined-equity" class="chart-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Live Intraday T Radar -->
+    <section id="tab-realtime" class="tab-panel">
+      <div class="panel">
+        <div class="section-header">
+          <h2>盘中实时触发做T提醒（IOPV折溢价脉冲 · VWAP偏离 · 权重龙头Lead-Lag · 缺口T）</h2>
+          <span class="section-sub mono" id="realtime-fetched-at">等待获取实时行情...</span>
+        </div>
+        <div id="live-alerts-container" class="alerts-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>20 万三仓与严格 T+1 做 T 挂单计算器</h2>
+          <span class="section-sub">点击下方实时表格任意 ETF 行可一键带入价格</span>
+        </div>
+        <div class="calc-grid">
+          <div>
+            <label class="field-lbl" for="calc-price">ETF 价格（元）</label>
+            <input id="calc-price" class="input-ctrl" type="number" step="0.001" value="1.500" />
+          </div>
+          <div>
+            <label class="field-lbl" for="calc-capital">账户总资金（元）</label>
+            <input id="calc-capital" class="input-ctrl" type="number" step="10000" value="200000" />
+          </div>
+          <div>
+            <label class="field-lbl" for="calc-comm">单边佣金（bps，万0.5=0.5）</label>
+            <input id="calc-comm" class="input-ctrl" type="number" step="0.1" value="0.5" />
+          </div>
+          <div>
+            <label class="field-lbl" for="calc-slip">预估单边滑点（bps）</label>
+            <input id="calc-slip" class="input-ctrl" type="number" step="1" value="5" />
+          </div>
+          <div>
+            <label class="field-lbl" for="calc-base">当前可用底仓（份，0=按默认）</label>
+            <input id="calc-base" class="input-ctrl" type="number" step="100" value="35000" />
+          </div>
+          <button id="btn-calc-run" class="btn btn-primary" type="button">计算挂单</button>
+        </div>
+        <div id="calc-result-box" class="calc-output"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>全池 20 只 ETF 实时盘口、VWAP、IOPV 折溢价与中军龙头偏离监控</h2>
+          <span class="section-sub">数据源：Tencent qt.gtimg.cn 单次批量接口（含实时 VWAP / IOPV / 买卖一档）</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="realtime-table">
+            <thead>
+              <tr>
+                <th>代码 / 名称</th>
+                <th class="r">现价</th>
+                <th class="r">涨跌幅</th>
+                <th class="r">开盘缺口</th>
+                <th class="r">VWAP / 偏离</th>
+                <th class="r">实时IOPV / 折溢价</th>
+                <th class="r">中军龙头 / Lead-Lag</th>
+                <th class="r">成交额(亿)</th>
+                <th class="r">盘口差(bps)</th>
+                <th class="r">2万T股数(佣金)</th>
+                <th>实时动作建议</th>
+              </tr>
+            </thead>
+            <tbody id="realtime-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Daily Main Uptrend & Swing T Scanner -->
+    <section id="tab-scanner" class="tab-panel">
+      <div class="panel">
+        <div class="section-header">
+          <h2>最新收盘触发信号清单（次日开盘/回踩执行参考）</h2>
+          <span class="section-sub mono" id="eod-generated-at">--</span>
+        </div>
+        <div id="eod-alerts-container" class="alerts-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>主升段候选雷达（R²动量 · T-1官方份额净申购 · 主力盘中隐蔽吸筹）</h2>
+          <span class="section-sub">份额数据严格滞后1交易日，杜绝未来函数</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>代码 / 名称</th>
+                <th>趋势状态</th>
+                <th class="r">收盘价</th>
+                <th class="r">R²质量动量</th>
+                <th class="r">20日乖离</th>
+                <th class="r">5日份额流(原创#1)</th>
+                <th class="r">15日份额流</th>
+                <th class="r">15日主力吸筹差(原创#4)</th>
+                <th class="r">参考目标 / 止损</th>
+                <th>触发信号</th>
+              </tr>
+            </thead>
+            <tbody id="uptrend-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2>高胜率波段 T 候选雷达（Connors双极值 · 隔夜错杀吸筹 · 份额逆势抄底）</h2>
+          <span class="section-sub">优先站回 EMA5 快速兑现，配 2.6 ATR 硬止损与时间止损</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>代码 / 名称</th>
+                <th class="r">收盘价</th>
+                <th class="r">RSI(2)</th>
+                <th class="r">Connors RSI</th>
+                <th class="r">连涨/连跌</th>
+                <th class="r">距EMA5(ATR)</th>
+                <th class="r">10日主力吸筹</th>
+                <th class="r">速锁利EMA5 / 硬止损</th>
+                <th>触发信号</th>
+              </tr>
+            </thead>
+            <tbody id="swing-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Win-Rate Leaderboard & Stress Test -->
+    <section id="tab-leaderboard" class="tab-panel">
+      <div class="panel">
+        <div class="section-header">
+          <h2>全策略实证胜率排行榜（成熟基准 + 5套原创 Alpha + 高胜率优化）</h2>
+          <span class="section-sub">点击任意一行，查看该策略真实净值曲线与最近 20 笔逐笔成交明细</span>
+        </div>
+        <div class="toolbar">
+          <div class="filter-pills" id="lb-category-filters">
+            <button class="filter-btn active" data-cat="ALL" type="button">全部策略</button>
+            <button class="filter-btn" data-cat="主升段" type="button">主升段</button>
+            <button class="filter-btn" data-cat="波段T" type="button">波段T</button>
+            <button class="filter-btn" data-cat="日内T" type="button">日内T</button>
+          </div>
+          <label class="control-group" for="lb-sort-select">
+            <span>排序依据</span>
+            <select id="lb-sort-select" class="select-ctrl">
+              <option value="quality_score">高胜率综合分（防伪高胜率）</option>
+              <option value="win_rate_pct">原始胜率 %</option>
+              <option value="wilson_ci_low_pct">95% Wilson 置信下界 %</option>
+              <option value="profit_factor">盈亏比 Profit Factor</option>
+              <option value="total_net_pnl_rmb">净收益（元）</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>分类</th>
+                <th>来源</th>
+                <th>策略名称</th>
+                <th>测试区间</th>
+                <th class="r">胜率</th>
+                <th class="r">95%置信下界</th>
+                <th class="r">交易笔数</th>
+                <th class="r">盈亏比 PF</th>
+                <th class="r">单笔期望</th>
+                <th class="r">净盈亏(元)</th>
+                <th class="r">最大回撤</th>
+                <th class="r">综合分</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="section-header">
+            <h2 id="detail-strategy-title">策略净值曲线明细</h2>
+            <span class="section-sub" id="detail-strategy-desc">点击排行榜中的任意策略展开</span>
+          </div>
+          <div id="chart-strategy-detail" class="chart-box-sm"></div>
+        </div>
+        <div class="panel">
+          <div class="section-header">
+            <h2>日内 T 滑点敏感性压力测试（0 / 5 / 10 / 15 bps）</h2>
+            <span class="section-sub">检验各日内 T 策略在真实 1~3 ticks 盘口冲击下的生存能力</span>
+          </div>
+          <div id="chart-slippage-stress" class="chart-box-sm"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-header">
+          <h2 id="detail-trades-title">最近 20 笔逐笔成交记录</h2>
+          <span class="section-sub">所有交易均严格执行 T+1 冻结解锁与万 0.5 免 5 佣金核算</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>标的</th>
+                <th>方向</th>
+                <th>买入/开仓时间</th>
+                <th>卖出/平仓时间</th>
+                <th class="r">份数</th>
+                <th class="r">进场价</th>
+                <th class="r">出场价</th>
+                <th class="r">佣金(元)</th>
+                <th class="r">净盈亏(元)</th>
+                <th class="r">收益率</th>
+                <th>出场原因</th>
+              </tr>
+            </thead>
+            <tbody id="detail-trades-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Universe & Discipline -->
+    <section id="tab-universe" class="tab-panel">
+      <div class="panel">
+        <div class="section-header">
+          <h2>核心 20 只 A 股 T+1 ETF 流动性与波动特征画像</h2>
+          <span class="section-sub">同指数去重，仅保留成交最活跃龙头；低波品种默认不做高频日内 T</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>代码 / 名称</th>
+                <th>板块类别</th>
+                <th class="r">收盘价</th>
+                <th class="r">5日涨跌</th>
+                <th class="r">20日涨跌</th>
+                <th class="r">20日均额(亿)</th>
+                <th class="r">20日ATR%</th>
+                <th class="r">趋势效率ER</th>
+                <th class="r">方差比VR(&lt;1回归)</th>
+                <th class="r">R²动量分</th>
+                <th>推荐分工</th>
+              </tr>
+            </thead>
+            <tbody id="universe-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="section-header">
+            <h2>20 万实盘三仓隔离与防卖飞铁律</h2>
+          </div>
+          <ul class="rule-list">
+            <li><strong>核心底仓（常态基准 55%≈11 万，随元状态机动态调整）只吃主升段</strong>：主线抱团市放大至 65%，电风扇震荡市收缩至 25%；跌破趋势保护线前锁仓拿住鱼身，严禁因日内小波动卖飞。</li>
+            <li><strong>波段仓（常态基准 25%≈5 万，震荡市放大至 45%≈9 万）追求高胜率快周转</strong>：利用隔夜错杀+主力盘中吸筹或份额逆势申购介入，站回 EMA5 速锁利，严格执行 2.5 ATR 硬止损与时间止损。</li>
+            <li><strong>日内机动仓（常态基准 20%≈4 万现金，震荡市增至 30%≈6 万）严守 14:50 归位</strong>：当日买入份额 T+1 冻结，必须当日卖出等量底仓配平；单标的日内连续亏损 2 笔立即当日停机。</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="section-header">
+            <h2>每日盘后增量录库说明（构建自建 1 分钟库）</h2>
+          </div>
+          <ul class="rule-list">
+            <li>免费开源接口仅提供近期数日至数月的分钟历史。建议每个交易日收盘后（15:10）运行一次 <code>python scripts/record_daily.py</code>。</li>
+            <li>脚本会自动将 20 只 ETF 的当日 1m/5m K 线、日线与交易所/腾讯实时份额增量合并存入本地 <code>data/</code> Parquet 数据库。</li>
+            <li>坚持采集数周后，所有日内 T 策略即可在更大样本的真实 1m/5m 数据上反复复盘与迭代。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="status-toast" class="status-toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

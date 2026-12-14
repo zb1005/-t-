@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+data/daily/
+data/intraday/
+data/shares/
+data/cache/
+*.parquet
+*.db
+.env
+.DS_Store
