@@ -1,2 +1,0 @@
-date,intraday_5m_days,sse_share_days,regime,best_intraday,intraday_wr_pct,intraday_pf,intraday_trades,best_swing,swing_wr_pct,swing_pf,best_uptrend,uptrend_ret_pct,combined_ret_pct,combined_wr_pct,combined_max_dd_pct,combined_sharpe
-2026-12-14,42,117,ROTATION_RANGE,IT_Original_OpeningGapFade,71.43,2.993,7,SW_Original_IntradayAccumDip,66.79,1.277,MU_Original_SmartIntradayLeader,17.93,38.57,61.45,17.99,0.505

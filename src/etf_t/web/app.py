@@ -1,292 +1,191 @@
-"""FastAPI backend serving empirical backtest reports, EOD scans, live Intraday T radar, K-line markers, watchlist & archives."""
+"""Streamlined FastAPI Web Dashboard for MACD Intraday T & National Team (Huijin) Radar."""
 
 from __future__ import annotations
 
-import json
-import math
-import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from etf_t.config import AccountConfig, DEFAULT_ACCOUNT, PROJECT_ROOT, REPORTS_DIR, SHARES_DIR
-from etf_t.data.fetcher import fetch_all_daily, fetch_daily_etf
-from etf_t.data.recorder import get_archive_status, record_daily_snapshot
-from etf_t.data.watchlist import (
-    add_watchlist_etf,
-    get_combined_universe,
-    load_watchlist,
-    remove_watchlist_etf,
+from etf_t.analysis.macd_t import build_macd_workbench
+from etf_t.analysis.market_pack import scan_sector_trends
+from etf_t.analysis.national_team import analyze_national_team
+from etf_t.data.fetcher import fetch_realtime_quotes
+from etf_t.data.portfolio import (
+    load_portfolio,
+    normalize_code,
+    remove_portfolio_item,
+    update_account,
+    upsert_portfolio_item,
 )
-from etf_t.scanner.kline_signals import build_kline_chart_payload
-from etf_t.scanner.live_scanner import (
-    compute_position_sizing,
-    scan_eod_signals,
-    scan_realtime_intraday_signals,
-)
-
-
-def _sanitize_json(obj: Any) -> Any:
-    if isinstance(obj, float):
-        return None if (math.isnan(obj) or math.isinf(obj)) else obj
-    if isinstance(obj, dict):
-        return {k: _sanitize_json(v) for k, v in obj.items()}
-    if isinstance(obj, list):
-        return [_sanitize_json(v) for v in obj]
-    return obj
-
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-BENCHMARK_PATH = REPORTS_DIR / "latest_benchmark.json"
 
 app = FastAPI(
-    title="A股 T+1 ETF 量化做T与主升段监控系统",
-    description="20万实盘版（万0.5免5）｜主升/蓄势阶段精选日内T + 自选ETF + 实时K线买卖点 + 每日自动归档进化",
-    version="1.2.0",
+    title="A股ETF MACD做T与国家队监控看板",
+    description="聚焦真实持仓的经典MACD多周期盘中做T提示 + 国家队(中央汇金)五维动向追踪 + 全市场客观扫描",
+    version="2.0.0",
 )
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+# Lightweight in-memory TTL cache to keep UI snappy
+_CACHE: Dict[str, tuple[float, Any]] = {}
 
 
-class WatchlistAddRequest(BaseModel):
-    code: str = Field(..., min_length=4, max_length=12)
-    name: Optional[str] = Field(default=None, max_length=40)
-    note: str = Field(default="", max_length=80)
-
-
-_CACHE: Dict[str, Any] = {
-    "daily_map": None,
-    "daily_ts": 0.0,
-    "eod_scan": None,
-    "eod_ts": 0.0,
-    "realtime": None,
-    "realtime_ts": 0.0,
-}
-
-
-def _invalidate_scan_caches() -> None:
-    _CACHE["eod_scan"] = None
-    _CACHE["eod_ts"] = 0.0
-    _CACHE["realtime"] = None
-    _CACHE["realtime_ts"] = 0.0
-
-
-def _get_daily_map(force: bool = False) -> Dict[str, pd.DataFrame]:
+def _get_cached(key: str, ttl_sec: float, loader) -> Any:
     now = time.time()
-    universe = get_combined_universe()
-    if not force and _CACHE["daily_map"] is not None and (now - _CACHE["daily_ts"]) < 1800:
-        # Ensure any newly added custom ETF is fetched into cached daily_map
-        dm: Dict[str, pd.DataFrame] = _CACHE["daily_map"]
-        for m in universe:
-            if m.code not in dm:
-                df = fetch_daily_etf(m.code, start_date="2021-01-01", use_cache=True)
-                if df is not None and not df.empty:
-                    dm[m.code] = df
-        return dm
-    daily = fetch_all_daily(universe, start_date="2021-01-01", use_cache=not force)
-    _CACHE["daily_map"] = daily
-    _CACHE["daily_ts"] = now
-    return daily
+    hit = _CACHE.get(key)
+    if hit and (now - hit[0]) < ttl_sec:
+        return hit[1]
+    val = loader()
+    _CACHE[key] = (now, val)
+    return val
 
 
-def _load_shares_cache() -> Optional[pd.DataFrame]:
-    p = SHARES_DIR / "etf_shares_daily.parquet"
-    arch_csv = PROJECT_ROOT / "archive" / "shares" / "etf_shares_history.csv"
-    parts = []
-    if arch_csv.exists():
-        try:
-            parts.append(pd.read_csv(arch_csv, dtype={"code": str}))
-        except Exception:
-            pass
-    if p.exists():
-        try:
-            parts.append(pd.read_parquet(p))
-        except Exception:
-            pass
-    if not parts:
-        return None
-    return pd.concat(parts, ignore_index=True).drop_duplicates(subset=["date", "code"], keep="last")
+class PortfolioItemPayload(BaseModel):
+    code: str = Field(..., description="6位ETF代码，如 159558")
+    name: Optional[str] = Field(default=None, description="ETF名称，留空自动拉取")
+    held_shares: int = Field(default=0, ge=0, description="当前总持仓股数（100的整数倍）")
+    sellable_shares: Optional[int] = Field(default=None, ge=0, description="今日可卖股数（T+1约束）")
+    avg_cost: float = Field(default=0.0, ge=0.0, description="持仓成本价")
+    note: str = Field(default="", description="备注")
+
+
+class AccountUpdatePayload(BaseModel):
+    total_capital: Optional[float] = Field(default=None, ge=0.0)
+    available_cash: Optional[float] = Field(default=None, ge=0.0)
+    commission_rate: Optional[float] = Field(default=None, ge=0.0)
+    min_commission: Optional[float] = Field(default=None, ge=0.0)
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/favicon.ico")
+def favicon() -> Response:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        '<rect width="32" height="32" rx="6" fill="#1c1b18"/>'
+        '<path d="M6 22 L12 14 L18 18 L26 9" stroke="#c43131" stroke-width="3" fill="none" stroke-linecap="round"/>'
+        "</svg>"
+    )
+    return Response(content=svg, media_type="image/svg+xml")
 
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {
-        "status": "ok",
-        "benchmark_ready": BENCHMARK_PATH.exists(),
-        "custom_watchlist_count": len(load_watchlist()),
-        "account": {
-            "initial_capital": DEFAULT_ACCOUNT.initial_capital,
-            "commission_rate": DEFAULT_ACCOUNT.commission_rate,
-            "min_commission": DEFAULT_ACCOUNT.min_commission,
-        },
-    }
+    return {"status": "ok", "version": "2.0.0"}
 
 
-@app.get("/api/benchmark")
-def get_benchmark() -> JSONResponse:
-    if not BENCHMARK_PATH.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="尚未生成历史回测报告，请先运行 `python scripts/run_benchmark.py` 或点击页面重跑回测。",
+@app.get("/api/portfolio")
+def api_get_portfolio() -> Dict[str, Any]:
+    port = load_portfolio()
+    codes = [it["code"] for it in port["items"]]
+    quotes = fetch_realtime_quotes(codes) if codes else {}
+    enriched = []
+    for it in port["items"]:
+        q = quotes.get(it["code"], {})
+        price = float(q.get("price", 0) or 0)
+        mkt_val = it["held_shares"] * price if price > 0 else 0.0
+        pnl_pct = ((price / it["avg_cost"] - 1.0) * 100.0) if (it["avg_cost"] > 0 and price > 0) else 0.0
+        enriched.append(
+            {
+                **it,
+                "price": price,
+                "pct_chg": q.get("pct_chg", 0.0),
+                "amount_yi": round(float(q.get("amount_rmb", 0) or 0) / 1e8, 2),
+                "market_value": round(mkt_val, 2),
+                "pnl_pct": round(pnl_pct, 2),
+                "update_time": q.get("update_time", ""),
+            }
         )
-    data = json.loads(BENCHMARK_PATH.read_text(encoding="utf-8"))
-    return JSONResponse(content=_sanitize_json(data))
+    return {"account": port["account"], "items": enriched}
 
 
-@app.post("/api/benchmark/rerun")
-def rerun_benchmark(
-    slippage_bps: float = Query(default=5.0, ge=0.0, le=30.0),
-) -> JSONResponse:
-    scripts_dir = str(Path(__file__).resolve().parents[3] / "scripts")
-    if scripts_dir not in sys.path:
-        sys.path.insert(0, scripts_dir)
-    from run_benchmark import run_full_benchmark
-
-    report = run_full_benchmark(slippage_bps=slippage_bps)
-    return JSONResponse(content=_sanitize_json(report))
-
-
-@app.get("/api/scan/eod")
-def get_eod_scan(refresh: bool = False) -> JSONResponse:
-    now = time.time()
-    if not refresh and _CACHE["eod_scan"] is not None and (now - _CACHE["eod_ts"]) < 600:
-        return JSONResponse(content=_CACHE["eod_scan"])
-    daily_map = _get_daily_map(force=refresh)
-    shares_df = _load_shares_cache()
-    res = _sanitize_json(scan_eod_signals(daily_map, shares_df=shares_df, account_config=DEFAULT_ACCOUNT))
-    _CACHE["eod_scan"] = res
-    _CACHE["eod_ts"] = now
-    return JSONResponse(content=res)
-
-
-@app.get("/api/scan/realtime")
-def get_realtime_scan(force: bool = False) -> JSONResponse:
-    now = time.time()
-    if not force and _CACHE["realtime"] is not None and (now - _CACHE["realtime_ts"]) < 3.0:
-        return JSONResponse(content=_CACHE["realtime"])
-    daily_map = _get_daily_map(force=False)
-    shares_df = _load_shares_cache()
-    res = _sanitize_json(
-        scan_realtime_intraday_signals(daily_map, shares_df=shares_df, account_config=DEFAULT_ACCOUNT)
-    )
-    _CACHE["realtime"] = res
-    _CACHE["realtime_ts"] = now
-    return JSONResponse(content=res)
-
-
-@app.get("/api/kline")
-def get_kline(
-    code: str = Query(..., min_length=6, max_length=6),
-    period: str = Query(default="5m", pattern="^(1m|5m|15m|daily)$"),
-) -> JSONResponse:
-    """Return real-time K-line candlestick OHLCV + VWAP/EMA overlays + explicit buy/sell markers."""
-    daily_map = _get_daily_map(force=False)
-    shares_df = _load_shares_cache()
-    payload = build_kline_chart_payload(code=code, period=period, daily_map=daily_map, shares_df=shares_df)
-    return JSONResponse(content=_sanitize_json(payload))
-
-
-@app.get("/api/watchlist")
-def get_watchlist_api() -> JSONResponse:
-    return JSONResponse(content={"items": load_watchlist()})
-
-
-@app.post("/api/watchlist")
-def add_watchlist_api(req: WatchlistAddRequest) -> JSONResponse:
+@app.post("/api/portfolio/item")
+def api_upsert_item(payload: PortfolioItemPayload) -> Dict[str, Any]:
     try:
-        entry = add_watchlist_etf(code=req.code, name=req.name, note=req.note)
+        code = normalize_code(payload.code)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    # Warm daily cache for newly added custom ETF immediately
-    df = fetch_daily_etf(entry["code"], start_date="2021-01-01", use_cache=True)
-    if _CACHE["daily_map"] is not None and df is not None and not df.empty:
-        _CACHE["daily_map"][entry["code"]] = df
-    _invalidate_scan_caches()
-    return JSONResponse(content={"added": entry, "items": load_watchlist()})
+    name = (payload.name or "").strip()
+    if not name:
+        q = fetch_realtime_quotes([code]).get(code, {})
+        name = str(q.get("name") or "").strip() or f"ETF {code}"
+
+    port = upsert_portfolio_item(
+        code=code,
+        name=name,
+        held_shares=payload.held_shares,
+        sellable_shares=payload.sellable_shares,
+        avg_cost=payload.avg_cost,
+        note=payload.note,
+    )
+    _CACHE.clear()
+    return {"ok": True, "portfolio": port}
 
 
-@app.delete("/api/watchlist/{code}")
-def delete_watchlist_api(code: str) -> JSONResponse:
-    removed = remove_watchlist_etf(code)
-    if not removed:
-        raise HTTPException(status_code=404, detail=f"自选池中未找到代码 {code}")
-    _invalidate_scan_caches()
-    return JSONResponse(content={"removed": code, "items": load_watchlist()})
+@app.delete("/api/portfolio/item/{code}")
+def api_delete_item(code: str) -> Dict[str, Any]:
+    try:
+        norm = normalize_code(code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    port = remove_portfolio_item(norm)
+    _CACHE.clear()
+    return {"ok": True, "portfolio": port}
 
 
-@app.get("/api/archive/status")
-def archive_status_api() -> JSONResponse:
-    return JSONResponse(content=_sanitize_json(get_archive_status()))
+@app.post("/api/portfolio/account")
+def api_update_account(payload: AccountUpdatePayload) -> Dict[str, Any]:
+    port = update_account(
+        total_capital=payload.total_capital,
+        available_cash=payload.available_cash,
+        commission_rate=payload.commission_rate,
+        min_commission=payload.min_commission,
+    )
+    _CACHE.clear()
+    return {"ok": True, "portfolio": port}
 
 
-@app.post("/api/archive/record")
-def archive_record_api(
-    evolve: bool = Query(default=False),
-    push: bool = Query(default=False),
+@app.get("/api/workbench/{code}")
+def api_workbench(
+    code: str,
+    timeframe: str = Query(default="5m", pattern="^(1m|5m|15m|daily)$"),
+    refresh: bool = Query(default=False),
 ) -> JSONResponse:
-    res = record_daily_snapshot(
-        include_1m=True,
-        write_archive=True,
-        run_evolution=evolve,
-        push_to_git=push,
-    )
-    _invalidate_scan_caches()
-    return JSONResponse(content=_sanitize_json({"record": res, "status": get_archive_status()}))
+    try:
+        norm = normalize_code(code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    cache_key = f"wb:{norm}:{timeframe}"
+    if refresh:
+        _CACHE.pop(cache_key, None)
+    data = _get_cached(cache_key, ttl_sec=12.0, loader=lambda: build_macd_workbench(norm, timeframe=timeframe, use_cache=not refresh))
+    return JSONResponse(content=data)
 
 
-@app.get("/api/calculator")
-def position_calculator(
-    price: float = Query(..., gt=0),
-    capital_rmb: float = Query(default=200_000.0, gt=0),
-    commission_bps: float = Query(default=0.5, ge=0.0, le=10.0),
-    slippage_bps: float = Query(default=5.0, ge=0.0, le=30.0),
-    base_shares: int = Query(default=0, ge=0),
-) -> Dict[str, Any]:
-    """Calculate 3-bucket lot sizing, breakeven spread, and T+1 sellable cap."""
-    cfg = AccountConfig(
-        initial_capital=capital_rmb,
-        commission_rate=commission_bps / 10_000.0,
-        min_commission=0.0,
-    )
-    core = compute_position_sizing(price, capital_rmb, "core", cfg)
-    swing = compute_position_sizing(price, capital_rmb, "swing", cfg)
-    intraday = compute_position_sizing(price, capital_rmb, "intraday", cfg)
-
-    rt_cost_bps = 2.0 * commission_bps + 2.0 * slippage_bps
-    breakeven_pct = rt_cost_bps / 100.0
-    breakeven_ticks = price * (rt_cost_bps / 10_000.0)
-    max_t_shares = min(intraday["shares"], (base_shares // 100) * 100) if base_shares > 0 else intraday["shares"]
-
-    return {
-        "price": price,
-        "capital_rmb": capital_rmb,
-        "commission_bps": commission_bps,
-        "slippage_bps": slippage_bps,
-        "rt_cost_bps": round(rt_cost_bps, 2),
-        "breakeven_pct": round(breakeven_pct, 4),
-        "breakeven_price_diff": round(breakeven_ticks, 4),
-        "max_t1_sellable_tranche_shares": max_t_shares,
-        "buckets": {
-            "core": core,
-            "swing": swing,
-            "intraday": intraday,
-        },
-    }
+@app.get("/api/national-team")
+def api_national_team(refresh: bool = Query(default=False)) -> JSONResponse:
+    cache_key = "national_team"
+    if refresh:
+        _CACHE.pop(cache_key, None)
+    data = _get_cached(cache_key, ttl_sec=45.0, loader=lambda: analyze_national_team(use_cache=not refresh))
+    return JSONResponse(content=data)
 
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
-
-@app.get("/favicon.ico", status_code=204)
-def favicon() -> None:
-    return None
-
-
-@app.get("/")
-def serve_index() -> FileResponse:
-    return FileResponse(str(STATIC_DIR / "index.html"))
+@app.get("/api/market-scan")
+def api_market_scan(refresh: bool = Query(default=False)) -> JSONResponse:
+    cache_key = "market_scan"
+    if refresh:
+        _CACHE.pop(cache_key, None)
+    rows = _get_cached(cache_key, ttl_sec=45.0, loader=lambda: scan_sector_trends(use_cache=not refresh))
+    return JSONResponse(content={"count": len(rows), "sectors": rows})

@@ -1,0 +1,21 @@
+{
+  "account": {
+    "total_capital": 200000.0,
+    "available_cash": 0.0,
+    "commission_rate": 5e-05,
+    "min_commission": 0.0,
+    "preferred_indicator": "MACD"
+  },
+  "items": [
+    {
+      "code": "159558",
+      "name": "半导体设备ETF易方达",
+      "status": "held",
+      "held_shares": 225400,
+      "sellable_shares": 225400,
+      "avg_cost": 0.887,
+      "note": "当前全仓持仓（默认按20万÷0.887估算225,400股，请在页面核对修改为实际持股数与成本价；全仓无现金时优先做反T或先减仓20%-30%留出机动现金）",
+      "added_at": "2026-12-14"
+    }
+  ]
+}
