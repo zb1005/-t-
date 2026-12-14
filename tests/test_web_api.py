@@ -46,5 +46,36 @@ def test_benchmark_and_eod_endpoints():
     assert r_eod.status_code == 200
     eod = r_eod.json()
     assert "regime" in eod
+    assert "phase_summary" in eod
     assert len(eod["uptrend_board"]) >= 15
     assert len(eod["swing_board"]) >= 15
+
+
+def test_kline_and_archive_and_watchlist_api():
+    # K-line 5m & daily with markers
+    r5 = client.get("/api/kline?code=512480&period=5m")
+    assert r5.status_code == 200
+    d5 = r5.json()
+    assert d5["code"] == "512480"
+    assert len(d5["bars"]) > 20
+    assert "phase_info" in d5
+
+    rd = client.get("/api/kline?code=512480&period=daily")
+    assert rd.status_code == 200
+    dd = rd.json()
+    assert len(dd["bars"]) > 50
+
+    # Archive status endpoint
+    ra = client.get("/api/archive/status")
+    assert ra.status_code == 200
+    assert "archived_5m_days" in ra.json()
+
+    # Watchlist add & delete round-trip (leaves config/watchlist.json clean)
+    r_add = client.post("/api/watchlist", json={"code": "513180", "note": "测试自选"})
+    assert r_add.status_code == 200
+    assert any(it["code"] == "513180" for it in r_add.json()["items"])
+
+    r_del = client.delete("/api/watchlist/513180")
+    assert r_del.status_code == 200
+    assert not any(it["code"] == "513180" for it in r_del.json()["items"])
+

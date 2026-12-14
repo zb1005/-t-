@@ -394,11 +394,14 @@ def run_intraday_t_universe_backtest(
     t_config: IntradayTConfig = IntradayTConfig(),
     slippage_bps: float = 5.0,
     prepared_intraday_map: Optional[Dict[str, pd.DataFrame]] = None,
+    prepared_phase_masks: Optional[Dict[str, Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
     """Run an Intraday T strategy across all intraday-suitable ETFs with strict T+1 enforcement."""
     all_trades: List[TradeRecord] = []
     per_etf_summary: List[Dict[str, Any]] = []
     bench_bars = intraday_map.get("510300")
+
+    from etf_t.strategies.phase import compute_historical_intraday_eligibility_mask
 
     for code, idf in intraday_map.items():
         meta = ETF_MAP.get(code)
@@ -409,17 +412,23 @@ def run_intraday_t_universe_backtest(
             for lc in meta.leaders:
                 if lc in leader_intraday_map:
                     leaders.append(leader_intraday_map[lc])
+        ddf = daily_map.get(code)
+        if prepared_phase_masks is not None:
+            phase_mask = prepared_phase_masks.get(code)
+        else:
+            phase_mask = compute_historical_intraday_eligibility_mask(ddf, code=code) if ddf is not None else None
         trades = simulate_intraday_t_on_etf(
             symbol=code,
             strategy_name=strategy_name,
             intraday_df=idf,
-            daily_df=daily_map.get(code),
+            daily_df=ddf,
             leader_bars=leaders if leaders else None,
             bench_bars=bench_bars,
             account_config=account_config,
             t_config=t_config,
             slippage_bps=slippage_bps,
             prepared_df=prepared_intraday_map.get(code) if prepared_intraday_map else None,
+            phase_by_day=phase_mask,
         )
         all_trades.extend(trades)
         if trades:

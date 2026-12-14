@@ -292,13 +292,34 @@ def _fetch_tencent_intraday(full_sym: str, period: str = "5", count: int = 640) 
     return pd.DataFrame(rows).sort_values("datetime").reset_index(drop=True)
 
 
+def _load_archived_intraday(code: str, period: str) -> pd.DataFrame:
+    """Load any Git-archived gzipped daily minute bars for `code` from archive/intraday_{period}m/."""
+    from etf_t.config import PROJECT_ROOT
+
+    arch_dir = PROJECT_ROOT / "archive" / f"intraday_{period}m"
+    if not arch_dir.exists():
+        return pd.DataFrame()
+    frames: List[pd.DataFrame] = []
+    for p in sorted(arch_dir.glob("*.csv.gz")):
+        try:
+            df = pd.read_csv(p, dtype={"code": str})
+            sub = df[df["code"] == code]
+            if not sub.empty:
+                frames.append(sub[["datetime", "day", "open", "high", "low", "close", "volume", "amount"]])
+        except Exception:
+            continue
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True)
+
+
 def fetch_intraday_bars(
     code: str,
     period: str = "5",
     use_cache: bool = True,
     max_cache_age_minutes: float = 30.0,
 ) -> pd.DataFrame:
-    """Fetch intraday minute bars (default 5m, ~41 trading days from Sina) with incremental Parquet merge."""
+    """Fetch intraday minute bars (1m/5m/15m/30m/60m) with Parquet cache + Git archive merge."""
     cache_path = INTRADAY_DIR / f"{code}_{period}m.parquet"
     existing = pd.read_parquet(cache_path) if cache_path.exists() else pd.DataFrame()
 
@@ -309,26 +330,35 @@ def fetch_intraday_bars(
 
     full_sym = _full_symbol(code)
     fresh = pd.DataFrame()
-    try:
-        raw = ak.stock_zh_a_hist_min_sina(symbol=full_sym, period=str(period), adjust="")
-        if raw is not None and not raw.empty:
-            fresh = pd.DataFrame(
-                {
-                    "datetime": pd.to_datetime(raw["day"]).dt.strftime("%Y-%m-%d %H:%M:%S"),
-                    "day": pd.to_datetime(raw["day"]).dt.strftime("%Y-%m-%d"),
-                    "open": pd.to_numeric(raw["open"], errors="coerce"),
-                    "high": pd.to_numeric(raw["high"], errors="coerce"),
-                    "low": pd.to_numeric(raw["low"], errors="coerce"),
-                    "close": pd.to_numeric(raw["close"], errors="coerce"),
-                    "volume": pd.to_numeric(raw["volume"], errors="coerce"),
-                    "amount": pd.to_numeric(raw["amount"], errors="coerce")
-                    if "amount" in raw.columns
-                    else np.nan,
-                }
-            )
-            fresh["amount"] = fresh["amount"].fillna(fresh["close"] * fresh["volume"])
-    except Exception as exc:
-        logger.warning("Sina %sm failed for %s: %s", period, code, exc)
+
+    # For 1m bars, Tencent mkline is significantly faster and more reliable than Sina
+    if str(period) == "1":
+        try:
+            fresh = _fetch_tencent_intraday(full_sym, period="1", count=480)
+        except Exception as exc:
+            logger.warning("Tencent 1m failed for %s: %s", code, exc)
+
+    if fresh.empty:
+        try:
+            raw = ak.stock_zh_a_hist_min_sina(symbol=full_sym, period=str(period), adjust="")
+            if raw is not None and not raw.empty:
+                fresh = pd.DataFrame(
+                    {
+                        "datetime": pd.to_datetime(raw["day"]).dt.strftime("%Y-%m-%d %H:%M:%S"),
+                        "day": pd.to_datetime(raw["day"]).dt.strftime("%Y-%m-%d"),
+                        "open": pd.to_numeric(raw["open"], errors="coerce"),
+                        "high": pd.to_numeric(raw["high"], errors="coerce"),
+                        "low": pd.to_numeric(raw["low"], errors="coerce"),
+                        "close": pd.to_numeric(raw["close"], errors="coerce"),
+                        "volume": pd.to_numeric(raw["volume"], errors="coerce"),
+                        "amount": pd.to_numeric(raw["amount"], errors="coerce")
+                        if "amount" in raw.columns
+                        else np.nan,
+                    }
+                )
+                fresh["amount"] = fresh["amount"].fillna(fresh["close"] * fresh["volume"])
+        except Exception as exc:
+            logger.warning("Sina %sm failed for %s: %s", period, code, exc)
 
     if fresh.empty:
         try:
@@ -336,16 +366,15 @@ def fetch_intraday_bars(
         except Exception as exc:
             logger.warning("Tencent %sm failed for %s: %s", period, code, exc)
 
-    if not fresh.empty and not existing.empty:
-        combined = pd.concat([existing, fresh], ignore_index=True)
-        combined = combined.drop_duplicates(subset=["datetime"], keep="last")
-        combined = combined.sort_values("datetime").reset_index(drop=True)
-    elif not fresh.empty:
-        combined = fresh.drop_duplicates(subset=["datetime"]).sort_values("datetime").reset_index(drop=True)
-    else:
-        return existing
+    archived = _load_archived_intraday(code, str(period))
+    parts = [df for df in (archived, existing, fresh) if df is not None and not df.empty]
+    if not parts:
+        return pd.DataFrame()
 
-    combined = combined.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
+    combined = pd.concat(parts, ignore_index=True)
+    combined = combined.dropna(subset=["open", "high", "low", "close"])
+    combined = combined.drop_duplicates(subset=["datetime"], keep="last")
+    combined = combined.sort_values("datetime").reset_index(drop=True)
     combined.to_parquet(cache_path, index=False)
     return combined
 
@@ -387,10 +416,25 @@ def fetch_etf_shares_history(
     Note: Always shift by +1 trading day in backtests because exchange shares for day T are
     published before open of T+1!
     """
+    from etf_t.config import PROJECT_ROOT
+
     cache_path = SHARES_DIR / "etf_shares_daily.parquet"
-    existing = pd.read_parquet(cache_path) if cache_path.exists() else pd.DataFrame(
-        columns=["date", "code", "shares"]
-    )
+    arch_csv = PROJECT_ROOT / "archive" / "shares" / "etf_shares_history.csv"
+    parts: List[pd.DataFrame] = []
+    if arch_csv.exists():
+        try:
+            parts.append(pd.read_csv(arch_csv, dtype={"code": str}))
+        except Exception:
+            pass
+    if cache_path.exists():
+        try:
+            parts.append(pd.read_parquet(cache_path))
+        except Exception:
+            pass
+    if parts:
+        existing = pd.concat(parts, ignore_index=True).drop_duplicates(subset=["date", "code"], keep="last")
+    else:
+        existing = pd.DataFrame(columns=["date", "code", "shares"])
 
     code_set = set(target_codes) if target_codes is not None else set(ETF_MAP.keys())
     recent_dates = sorted(set(str(d)[:10] for d in trading_dates))[-max_days:]

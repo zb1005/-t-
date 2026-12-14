@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14 06:28:59",
+  "generated_at": "2026-12-14 07:47:50",
   "account": {
     "initial_capital": 200000.0,
     "commission_rate": 5e-05,
@@ -13,7 +13,7 @@
     "intraday_5m_etfs": 20,
     "intraday_5m_days": 42,
     "leader_5m_stocks": 45,
-    "sse_share_days": 116,
+    "sse_share_days": 117,
     "sse_share_start": "2026-06-22"
   },
   "regime_latest": {
@@ -48,39 +48,6 @@
   },
   "leaderboard": [
     {
-      "strategy": "IT_Original_OpeningGapFade",
-      "title": "早盘情绪缺口反人性T",
-      "category": "日内T",
-      "origin": "原创策略 #4",
-      "summary": "09:40-10:15识别高开跌破VWAP(倒T)或低开收复VWAP(正T)，吃情绪缺口回补。",
-      "window": "近41交易日 5m实盘K线",
-      "num_trades": 90,
-      "wins": 60,
-      "losses": 30,
-      "win_rate_pct": 66.67,
-      "wilson_ci_low_pct": 56.42,
-      "wilson_ci_high_pct": 75.55,
-      "profit_factor": 1.464,
-      "avg_win_pct": 1.087,
-      "avg_loss_pct": -1.477,
-      "payoff_ratio": 0.736,
-      "expectancy_pct": 0.2326,
-      "expectancy_rmb": 45.92,
-      "total_net_pnl_rmb": 4132.98,
-      "total_return_pct": 2.17,
-      "cagr_pct": 44.94,
-      "sharpe": 3.949,
-      "sortino": 12.606,
-      "calmar": 42.041,
-      "max_drawdown_pct": 1.07,
-      "volatility_pct": 9.51,
-      "total_commission_rmb": 180.16,
-      "total_slippage_rmb": 1801.55,
-      "avg_hold_bars": 22.1,
-      "max_consecutive_losses": 8,
-      "quality_score": 38.37
-    },
-    {
       "strategy": "SW_Original_IntradayAccumDip",
       "title": "隔夜错杀+主力盘中吸筹波段T",
       "category": "波段T",
@@ -114,6 +81,39 @@
       "quality_score": 25.99
     },
     {
+      "strategy": "IT_Original_OpeningGapFade",
+      "title": "早盘情绪缺口反人性T",
+      "category": "日内T",
+      "origin": "原创策略 #4",
+      "summary": "09:40-10:15识别高开跌破VWAP(倒T)或低开收复VWAP(正T)，吃情绪缺口回补。",
+      "window": "近41交易日 5m实盘K线",
+      "num_trades": 7,
+      "wins": 5,
+      "losses": 2,
+      "win_rate_pct": 71.43,
+      "wilson_ci_low_pct": 35.89,
+      "wilson_ci_high_pct": 91.78,
+      "profit_factor": 2.993,
+      "avg_win_pct": 0.736,
+      "avg_loss_pct": -0.612,
+      "payoff_ratio": 1.203,
+      "expectancy_pct": 0.351,
+      "expectancy_rmb": 70.62,
+      "total_net_pnl_rmb": 494.37,
+      "total_return_pct": 0.04,
+      "cagr_pct": 5.35,
+      "sharpe": 7.301,
+      "sortino": 0.0,
+      "calmar": 490.178,
+      "max_drawdown_pct": 0.01,
+      "volatility_pct": 0.71,
+      "total_commission_rmb": 14.06,
+      "total_slippage_rmb": 140.57,
+      "avg_hold_bars": 10.43,
+      "max_consecutive_losses": 1,
+      "quality_score": 15.69
+    },
+    {
       "strategy": "MU_Original_SmartIntradayLeader",
       "title": "Top2 R²主升轮动+主力日内正流入（主升冠军）",
       "category": "主升段",
@@ -145,72 +145,6 @@
       "avg_hold_bars": 12.3,
       "max_consecutive_losses": 13,
       "quality_score": 6.37
-    },
-    {
-      "strategy": "IT_Original_IOPV_SynthSpread",
-      "title": "合成IOPV/盘中折溢价脉冲回归T",
-      "category": "日内T",
-      "origin": "原创策略 #2",
-      "summary": "历史5m用龙头+宽基合成参考净值测算偏离回归；实盘Web直接切换实时IOPV折溢价。",
-      "window": "近41交易日 5m实盘K线",
-      "num_trades": 194,
-      "wins": 118,
-      "losses": 76,
-      "win_rate_pct": 60.82,
-      "wilson_ci_low_pct": 53.81,
-      "wilson_ci_high_pct": 67.42,
-      "profit_factor": 0.858,
-      "avg_win_pct": 0.769,
-      "avg_loss_pct": -1.393,
-      "payoff_ratio": 0.552,
-      "expectancy_pct": -0.0778,
-      "expectancy_rmb": -15.45,
-      "total_net_pnl_rmb": -2996.96,
-      "total_return_pct": -1.52,
-      "cagr_pct": -9.04,
-      "sharpe": -1.665,
-      "sortino": -1.864,
-      "calmar": -3.614,
-      "max_drawdown_pct": 2.5,
-      "volatility_pct": 5.6,
-      "total_commission_rmb": 387.4,
-      "total_slippage_rmb": 3873.97,
-      "avg_hold_bars": 15.78,
-      "max_consecutive_losses": 6,
-      "quality_score": 0.0
-    },
-    {
-      "strategy": "IT_Original_LeaderLeadLag",
-      "title": "权重中军龙头铅锤线 Lead-Lag T",
-      "category": "日内T",
-      "origin": "原创策略 #3",
-      "summary": "监控ETF与前3大权重龙头股的5分钟剪刀差，虚拉倒T、滞后错杀正T。",
-      "window": "近41交易日 5m实盘K线",
-      "num_trades": 360,
-      "wins": 216,
-      "losses": 144,
-      "win_rate_pct": 60.0,
-      "wilson_ci_low_pct": 54.86,
-      "wilson_ci_high_pct": 64.93,
-      "profit_factor": 0.866,
-      "avg_win_pct": 0.731,
-      "avg_loss_pct": -1.266,
-      "payoff_ratio": 0.577,
-      "expectancy_pct": -0.0678,
-      "expectancy_rmb": -13.55,
-      "total_net_pnl_rmb": -4877.5,
-      "total_return_pct": -2.56,
-      "cagr_pct": -14.51,
-      "sharpe": -3.044,
-      "sortino": -4.833,
-      "calmar": -3.759,
-      "max_drawdown_pct": 3.86,
-      "volatility_pct": 5.11,
-      "total_commission_rmb": 720.62,
-      "total_slippage_rmb": 7206.21,
-      "avg_hold_bars": 14.34,
-      "max_consecutive_losses": 8,
-      "quality_score": 0.0
     },
     {
       "strategy": "SW_HighWR_ConnorsDoubleDip",
@@ -312,6 +246,105 @@
       "quality_score": 0.0
     },
     {
+      "strategy": "IT_Baseline_VWAP_Filtered",
+      "title": "VWAP动态带+单边日过滤（日内基准）",
+      "category": "日内T",
+      "origin": "成熟基准",
+      "summary": "开盘30分钟判定单边趋势防反杀，震荡日围绕VWAP动态振幅带做T，14:50强平。",
+      "window": "近41交易日 5m实盘K线",
+      "num_trades": 10,
+      "wins": 5,
+      "losses": 5,
+      "win_rate_pct": 50.0,
+      "wilson_ci_low_pct": 23.66,
+      "wilson_ci_high_pct": 76.34,
+      "profit_factor": 0.457,
+      "avg_win_pct": 0.709,
+      "avg_loss_pct": -1.539,
+      "payoff_ratio": 0.461,
+      "expectancy_pct": -0.4151,
+      "expectancy_rmb": -85.37,
+      "total_net_pnl_rmb": -853.69,
+      "total_return_pct": -0.46,
+      "cagr_pct": -13.1,
+      "sharpe": -5.306,
+      "sortino": -9.25,
+      "calmar": -20.108,
+      "max_drawdown_pct": 0.65,
+      "volatility_pct": 2.64,
+      "total_commission_rmb": 20.42,
+      "total_slippage_rmb": 204.16,
+      "avg_hold_bars": 18.9,
+      "max_consecutive_losses": 4,
+      "quality_score": 0.0
+    },
+    {
+      "strategy": "IT_Original_IOPV_SynthSpread",
+      "title": "合成IOPV/盘中折溢价脉冲回归T",
+      "category": "日内T",
+      "origin": "原创策略 #2",
+      "summary": "历史5m用龙头+宽基合成参考净值测算偏离回归；实盘Web直接切换实时IOPV折溢价。",
+      "window": "近41交易日 5m实盘K线",
+      "num_trades": 30,
+      "wins": 15,
+      "losses": 15,
+      "win_rate_pct": 50.0,
+      "wilson_ci_low_pct": 33.15,
+      "wilson_ci_high_pct": 66.85,
+      "profit_factor": 0.836,
+      "avg_win_pct": 0.614,
+      "avg_loss_pct": -0.735,
+      "payoff_ratio": 0.836,
+      "expectancy_pct": -0.0602,
+      "expectancy_rmb": -12.03,
+      "total_net_pnl_rmb": -361.03,
+      "total_return_pct": -0.12,
+      "cagr_pct": -1.11,
+      "sharpe": -0.899,
+      "sortino": -1.551,
+      "calmar": -2.79,
+      "max_drawdown_pct": 0.4,
+      "volatility_pct": 1.23,
+      "total_commission_rmb": 59.96,
+      "total_slippage_rmb": 599.58,
+      "avg_hold_bars": 17.63,
+      "max_consecutive_losses": 3,
+      "quality_score": 0.0
+    },
+    {
+      "strategy": "IT_Original_LeaderLeadLag",
+      "title": "权重中军龙头铅锤线 Lead-Lag T",
+      "category": "日内T",
+      "origin": "原创策略 #3",
+      "summary": "监控ETF与前3大权重龙头股的5分钟剪刀差，虚拉倒T、滞后错杀正T。",
+      "window": "近41交易日 5m实盘K线",
+      "num_trades": 53,
+      "wins": 25,
+      "losses": 28,
+      "win_rate_pct": 47.17,
+      "wilson_ci_low_pct": 34.38,
+      "wilson_ci_high_pct": 60.34,
+      "profit_factor": 0.499,
+      "avg_win_pct": 0.531,
+      "avg_loss_pct": -0.955,
+      "payoff_ratio": 0.555,
+      "expectancy_pct": -0.2544,
+      "expectancy_rmb": -50.61,
+      "total_net_pnl_rmb": -2682.35,
+      "total_return_pct": -1.36,
+      "cagr_pct": -10.8,
+      "sharpe": -5.428,
+      "sortino": -7.915,
+      "calmar": -6.464,
+      "max_drawdown_pct": 1.67,
+      "volatility_pct": 2.1,
+      "total_commission_rmb": 106.35,
+      "total_slippage_rmb": 1063.52,
+      "avg_hold_bars": 17.64,
+      "max_consecutive_losses": 4,
+      "quality_score": 0.0
+    },
+    {
       "strategy": "MU_HighWR_PullbackIgnition",
       "title": "主升缩量回踩EMA10点火（高胜率优选）",
       "category": "主升段",
@@ -342,39 +375,6 @@
       "total_slippage_rmb": 18379.44,
       "avg_hold_bars": 5.09,
       "max_consecutive_losses": 10,
-      "quality_score": 0.0
-    },
-    {
-      "strategy": "IT_HighWR_ExhaustionRevert",
-      "title": "VWAP极值+5m衰竭拐头双确认（高胜率）",
-      "category": "日内T",
-      "origin": "高胜率优化",
-      "summary": "不接飞刀：等待偏离VWAP极值+5m RSI极值+首根反转K线确认，回归65%即锁利。",
-      "window": "近41交易日 5m实盘K线",
-      "num_trades": 15,
-      "wins": 7,
-      "losses": 8,
-      "win_rate_pct": 46.67,
-      "wilson_ci_low_pct": 24.81,
-      "wilson_ci_high_pct": 69.88,
-      "profit_factor": 0.416,
-      "avg_win_pct": 0.752,
-      "avg_loss_pct": -1.572,
-      "payoff_ratio": 0.478,
-      "expectancy_pct": -0.4877,
-      "expectancy_rmb": -100.86,
-      "total_net_pnl_rmb": -1512.97,
-      "total_return_pct": -0.36,
-      "cagr_pct": -10.36,
-      "sharpe": -4.549,
-      "sortino": -11.648,
-      "calmar": -17.812,
-      "max_drawdown_pct": 0.58,
-      "volatility_pct": 2.4,
-      "total_commission_rmb": 30.76,
-      "total_slippage_rmb": 307.6,
-      "avg_hold_bars": 10.33,
-      "max_consecutive_losses": 3,
       "quality_score": 0.0
     },
     {
@@ -444,36 +444,36 @@
       "quality_score": 0.0
     },
     {
-      "strategy": "IT_Baseline_VWAP_Filtered",
-      "title": "VWAP动态带+单边日过滤（日内基准）",
+      "strategy": "IT_HighWR_ExhaustionRevert",
+      "title": "VWAP极值+5m衰竭拐头双确认（高胜率）",
       "category": "日内T",
-      "origin": "成熟基准",
-      "summary": "开盘30分钟判定单边趋势防反杀，震荡日围绕VWAP动态振幅带做T，14:50强平。",
+      "origin": "高胜率优化",
+      "summary": "不接飞刀：等待偏离VWAP极值+5m RSI极值+首根反转K线确认，回归65%即锁利。",
       "window": "近41交易日 5m实盘K线",
-      "num_trades": 64,
-      "wins": 25,
-      "losses": 39,
-      "win_rate_pct": 39.06,
-      "wilson_ci_low_pct": 28.06,
-      "wilson_ci_high_pct": 51.31,
-      "profit_factor": 0.479,
-      "avg_win_pct": 1.336,
-      "avg_loss_pct": -1.787,
-      "payoff_ratio": 0.748,
-      "expectancy_pct": -0.5669,
-      "expectancy_rmb": -115.75,
-      "total_net_pnl_rmb": -7407.96,
-      "total_return_pct": -3.74,
-      "cagr_pct": -36.94,
-      "sharpe": -4.139,
-      "sortino": -4.1,
-      "calmar": -9.88,
-      "max_drawdown_pct": 3.74,
-      "volatility_pct": 10.99,
-      "total_commission_rmb": 130.78,
-      "total_slippage_rmb": 1307.79,
-      "avg_hold_bars": 14.98,
-      "max_consecutive_losses": 13,
+      "num_trades": 3,
+      "wins": 1,
+      "losses": 2,
+      "win_rate_pct": 33.33,
+      "wilson_ci_low_pct": 6.15,
+      "wilson_ci_high_pct": 79.23,
+      "profit_factor": 0.561,
+      "avg_win_pct": 1.225,
+      "avg_loss_pct": -1.106,
+      "payoff_ratio": 1.108,
+      "expectancy_pct": -0.3288,
+      "expectancy_rmb": -66.22,
+      "total_net_pnl_rmb": -198.67,
+      "total_return_pct": 0.01,
+      "cagr_pct": 1.13,
+      "sharpe": 0.426,
+      "sortino": 0.0,
+      "calmar": 9.658,
+      "max_drawdown_pct": 0.12,
+      "volatility_pct": 2.69,
+      "total_commission_rmb": 6.17,
+      "total_slippage_rmb": 61.7,
+      "avg_hold_bars": 9.67,
+      "max_consecutive_losses": 1,
       "quality_score": 0.0
     }
   ],
@@ -14133,77 +14133,45 @@
       "bucket": "intraday",
       "slippage_bps": 5.0,
       "metrics": {
-        "num_trades": 64,
-        "wins": 25,
-        "losses": 39,
-        "win_rate_pct": 39.06,
-        "wilson_ci_low_pct": 28.06,
-        "wilson_ci_high_pct": 51.31,
-        "profit_factor": 0.479,
-        "avg_win_pct": 1.336,
-        "avg_loss_pct": -1.787,
-        "payoff_ratio": 0.748,
-        "expectancy_pct": -0.5669,
-        "expectancy_rmb": -115.75,
-        "total_net_pnl_rmb": -7407.96,
-        "total_return_pct": -3.74,
-        "cagr_pct": -36.94,
-        "sharpe": -4.139,
-        "sortino": -4.1,
-        "calmar": -9.88,
-        "max_drawdown_pct": 3.74,
-        "volatility_pct": 10.99,
-        "total_commission_rmb": 130.78,
-        "total_slippage_rmb": 1307.79,
-        "avg_hold_bars": 14.98,
-        "max_consecutive_losses": 13,
+        "num_trades": 10,
+        "wins": 5,
+        "losses": 5,
+        "win_rate_pct": 50.0,
+        "wilson_ci_low_pct": 23.66,
+        "wilson_ci_high_pct": 76.34,
+        "profit_factor": 0.457,
+        "avg_win_pct": 0.709,
+        "avg_loss_pct": -1.539,
+        "payoff_ratio": 0.461,
+        "expectancy_pct": -0.4151,
+        "expectancy_rmb": -85.37,
+        "total_net_pnl_rmb": -853.69,
+        "total_return_pct": -0.46,
+        "cagr_pct": -13.1,
+        "sharpe": -5.306,
+        "sortino": -9.25,
+        "calmar": -20.108,
+        "max_drawdown_pct": 0.65,
+        "volatility_pct": 2.64,
+        "total_commission_rmb": 20.42,
+        "total_slippage_rmb": 204.16,
+        "avg_hold_bars": 18.9,
+        "max_consecutive_losses": 4,
         "quality_score": 0.0
       },
-      "pos_t_count": 4,
-      "pos_t_win_rate_pct": 50.0,
-      "rev_t_count": 60,
-      "rev_t_win_rate_pct": 38.33,
-      "eod_force_flat_rate_pct": 25.0,
+      "pos_t_count": 0,
+      "pos_t_win_rate_pct": 0.0,
+      "rev_t_count": 10,
+      "rev_t_win_rate_pct": 50.0,
+      "eod_force_flat_rate_pct": 40.0,
       "per_etf": [
-        {
-          "code": "515790",
-          "name": "光伏ETF",
-          "num_trades": 6,
-          "win_rate_pct": 66.67,
-          "expectancy_pct": 0.2578,
-          "net_pnl_rmb": 326.8
-        },
-        {
-          "code": "510300",
-          "name": "沪深300ETF",
-          "num_trades": 1,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 0.7169,
-          "net_pnl_rmb": 144.51
-        },
-        {
-          "code": "515030",
-          "name": "新能源车ETF",
-          "num_trades": 3,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": 0.1966,
-          "net_pnl_rmb": 118.92
-        },
         {
           "code": "512980",
           "name": "传媒ETF",
-          "num_trades": 3,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": -0.1566,
-          "net_pnl_rmb": -91.69
-        },
-        {
-          "code": "512880",
-          "name": "证券ETF",
-          "num_trades": 5,
-          "win_rate_pct": 40.0,
-          "expectancy_pct": -0.1405,
-          "net_pnl_rmb": -150.21
+          "num_trades": 1,
+          "win_rate_pct": 100.0,
+          "expectancy_pct": 1.9901,
+          "net_pnl_rmb": 402.76
         },
         {
           "code": "512690",
@@ -14214,22 +14182,6 @@
           "net_pnl_rmb": -258.1
         },
         {
-          "code": "512400",
-          "name": "有色金属ETF",
-          "num_trades": 4,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.3373,
-          "net_pnl_rmb": -277.34
-        },
-        {
-          "code": "512100",
-          "name": "中证1000ETF",
-          "num_trades": 3,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": -0.562,
-          "net_pnl_rmb": -336.79
-        },
-        {
           "code": "512010",
           "name": "医药ETF",
           "num_trades": 1,
@@ -14238,60 +14190,12 @@
           "net_pnl_rmb": -341.03
         },
         {
-          "code": "510500",
-          "name": "中证500ETF",
-          "num_trades": 3,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": -0.575,
-          "net_pnl_rmb": -348.71
-        },
-        {
-          "code": "512660",
-          "name": "军工ETF",
-          "num_trades": 1,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -1.7559,
-          "net_pnl_rmb": -352.05
-        },
-        {
-          "code": "515050",
-          "name": "5G通信ETF",
-          "num_trades": 9,
-          "win_rate_pct": 44.44,
-          "expectancy_pct": -0.3559,
-          "net_pnl_rmb": -675.31
-        },
-        {
-          "code": "159915",
-          "name": "创业板ETF",
-          "num_trades": 2,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -2.5045,
-          "net_pnl_rmb": -1021.17
-        },
-        {
-          "code": "159819",
-          "name": "人工智能ETF",
-          "num_trades": 2,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -2.6848,
-          "net_pnl_rmb": -1098.22
-        },
-        {
           "code": "588000",
           "name": "科创50ETF",
-          "num_trades": 5,
-          "win_rate_pct": 20.0,
-          "expectancy_pct": -1.2582,
-          "net_pnl_rmb": -1285.71
-        },
-        {
-          "code": "512480",
-          "name": "半导体ETF",
-          "num_trades": 9,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": -0.9614,
-          "net_pnl_rmb": -1761.86
+          "num_trades": 1,
+          "win_rate_pct": 0.0,
+          "expectancy_pct": -3.2197,
+          "net_pnl_rmb": -657.32
         }
       ],
       "equity_curve": [
@@ -14300,176 +14204,110 @@
           "equity": 200072.89
         },
         {
-          "date": "2026-10-23",
-          "equity": 195633.17
-        },
-        {
           "date": "2026-10-30",
-          "equity": 197641.65
+          "equity": 199807.04
         },
         {
           "date": "2026-11-02",
-          "equity": 197449.48
-        },
-        {
-          "date": "2026-11-03",
-          "equity": 197715.38
-        },
-        {
-          "date": "2026-11-04",
-          "equity": 194551.29
-        },
-        {
-          "date": "2026-11-05",
-          "equity": 193454.61
-        },
-        {
-          "date": "2026-11-06",
-          "equity": 194106.11
+          "equity": 199876.37
         },
         {
           "date": "2026-11-12",
-          "equity": 194387.95
-        },
-        {
-          "date": "2026-11-17",
-          "equity": 195339.5
-        },
-        {
-          "date": "2026-11-19",
-          "equity": 195379.45
+          "equity": 200279.13
         },
         {
           "date": "2026-11-23",
-          "equity": 194929.95
-        },
-        {
-          "date": "2026-11-25",
-          "equity": 195414.4
+          "equity": 200349.98
         },
         {
           "date": "2026-11-27",
-          "equity": 195073.37
-        },
-        {
-          "date": "2026-11-30",
-          "equity": 194946.63
-        },
-        {
-          "date": "2026-12-01",
-          "equity": 195076.11
+          "equity": 200008.95
         },
         {
           "date": "2026-12-07",
-          "equity": 194791.87
-        },
-        {
-          "date": "2026-12-08",
-          "equity": 194180.04
+          "equity": 199724.71
         },
         {
           "date": "2026-12-10",
-          "equity": 192616.68
+          "equity": 199044.67
         },
         {
           "date": "2026-12-11",
-          "equity": 192718.32
-        },
-        {
-          "date": "2026-12-14",
-          "equity": 192592.04
+          "equity": 199146.31
         }
       ],
       "recent_trades": [
         {
-          "symbol": "588000",
+          "symbol": "512690",
           "bucket": "intraday",
           "strategy": "IT_Baseline_VWAP_Filtered",
           "direction": "rev_t",
-          "entry_time": "2026-11-17 11:15:00",
-          "exit_time": "2026-11-17 14:10:00",
-          "shares": 15600,
-          "entry_price": 1.3183,
-          "exit_price": 1.2886,
-          "gross_pnl": 463.27,
-          "commission": 2.0334,
-          "slippage_cost": 20.3346,
-          "net_pnl": 461.23,
-          "return_pct": 2.2427,
-          "hold_bars": 17,
+          "entry_time": "2026-10-19 10:15:00",
+          "exit_time": "2026-10-19 11:00:00",
+          "shares": 47600,
+          "entry_price": 0.4268,
+          "exit_price": 0.4252,
+          "gross_pnl": 74.92,
+          "commission": 2.0278,
+          "slippage_cost": 20.2776,
+          "net_pnl": 72.89,
+          "return_pct": 0.3588,
+          "hold_bars": 9,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "512480",
+          "symbol": "512690",
           "bucket": "intraday",
           "strategy": "IT_Baseline_VWAP_Filtered",
           "direction": "rev_t",
-          "entry_time": "2026-11-17 11:15:00",
-          "exit_time": "2026-11-17 14:10:00",
-          "shares": 27000,
-          "entry_price": 0.7726,
-          "exit_price": 0.7544,
-          "gross_pnl": 492.39,
-          "commission": 2.0614,
-          "slippage_cost": 20.6145,
-          "net_pnl": 490.32,
-          "return_pct": 2.3505,
-          "hold_bars": 17,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "588000",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-19 13:15:00",
-          "exit_time": "2026-11-19 14:50:00",
-          "shares": 15200,
-          "entry_price": 1.3423,
-          "exit_price": 1.3467,
-          "gross_pnl": -66.04,
-          "commission": 2.0436,
-          "slippage_cost": 20.4364,
-          "net_pnl": -68.08,
-          "return_pct": -0.3337,
-          "hold_bars": 19,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-19 13:15:00",
-          "exit_time": "2026-11-19 14:50:00",
-          "shares": 26100,
-          "entry_price": 0.7846,
-          "exit_price": 0.7804,
-          "gross_pnl": 110.08,
-          "commission": 2.0423,
-          "slippage_cost": 20.4232,
-          "net_pnl": 108.03,
-          "return_pct": 0.5276,
-          "hold_bars": 19,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-23 11:25:00",
-          "exit_time": "2026-11-23 13:55:00",
-          "shares": 35500,
-          "entry_price": 0.5907,
-          "exit_price": 0.6053,
-          "gross_pnl": -518.23,
-          "commission": 2.1229,
-          "slippage_cost": 21.229,
-          "net_pnl": -520.35,
-          "return_pct": -2.4814,
-          "hold_bars": 12,
+          "entry_time": "2026-10-30 10:00:00",
+          "exit_time": "2026-10-30 13:15:00",
+          "shares": 48600,
+          "entry_price": 0.4248,
+          "exit_price": 0.4302,
+          "gross_pnl": -263.78,
+          "commission": 2.0777,
+          "slippage_cost": 20.7765,
+          "net_pnl": -265.85,
+          "return_pct": -1.2878,
+          "hold_bars": 21,
           "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Baseline_VWAP_Filtered",
+          "direction": "rev_t",
+          "entry_time": "2026-11-02 10:00:00",
+          "exit_time": "2026-11-02 14:50:00",
+          "shares": 46000,
+          "entry_price": 0.4488,
+          "exit_price": 0.4472,
+          "gross_pnl": 71.39,
+          "commission": 2.0608,
+          "slippage_cost": 20.608,
+          "net_pnl": 69.33,
+          "return_pct": 0.3358,
+          "hold_bars": 40,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512980",
+          "bucket": "intraday",
+          "strategy": "IT_Baseline_VWAP_Filtered",
+          "direction": "rev_t",
+          "entry_time": "2026-11-12 10:30:00",
+          "exit_time": "2026-11-12 13:10:00",
+          "shares": 23600,
+          "entry_price": 0.8576,
+          "exit_price": 0.8404,
+          "gross_pnl": 404.76,
+          "commission": 2.0036,
+          "slippage_cost": 20.0364,
+          "net_pnl": 402.76,
+          "return_pct": 1.9901,
+          "hold_bars": 14,
+          "exit_reason": "vwap_target"
         },
         {
           "symbol": "512690",
@@ -14490,24 +14328,6 @@
           "exit_reason": "eod_force_flat"
         },
         {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-25 09:55:00",
-          "exit_time": "2026-11-25 13:10:00",
-          "shares": 33800,
-          "entry_price": 0.6137,
-          "exit_price": 0.5993,
-          "gross_pnl": 486.5,
-          "commission": 2.05,
-          "slippage_cost": 20.4997,
-          "net_pnl": 484.45,
-          "return_pct": 2.3355,
-          "hold_bars": 21,
-          "exit_reason": "vwap_target"
-        },
-        {
           "symbol": "512010",
           "bucket": "intraday",
           "strategy": "IT_Baseline_VWAP_Filtered",
@@ -14524,78 +14344,6 @@
           "return_pct": -1.6865,
           "hold_bars": 8,
           "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-30 10:05:00",
-          "exit_time": "2026-11-30 10:25:00",
-          "shares": 24600,
-          "entry_price": 0.8366,
-          "exit_price": 0.8204,
-          "gross_pnl": 397.82,
-          "commission": 2.0381,
-          "slippage_cost": 20.3811,
-          "net_pnl": 395.78,
-          "return_pct": 1.9231,
-          "hold_bars": 4,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-30 11:20:00",
-          "exit_time": "2026-11-30 14:20:00",
-          "shares": 29800,
-          "entry_price": 0.6907,
-          "exit_price": 0.7074,
-          "gross_pnl": -497.63,
-          "commission": 2.083,
-          "slippage_cost": 20.8302,
-          "net_pnl": -499.71,
-          "return_pct": -2.428,
-          "hold_bars": 18,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-11-30 11:20:00",
-          "exit_time": "2026-11-30 14:50:00",
-          "shares": 24600,
-          "entry_price": 0.8426,
-          "exit_price": 0.8434,
-          "gross_pnl": -20.74,
-          "commission": 2.0738,
-          "slippage_cost": 20.7378,
-          "net_pnl": -22.81,
-          "return_pct": -0.1101,
-          "hold_bars": 24,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512400",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-12-01 14:15:00",
-          "exit_time": "2026-12-01 14:50:00",
-          "shares": 15200,
-          "entry_price": 1.3513,
-          "exit_price": 1.3427,
-          "gross_pnl": 131.53,
-          "commission": 2.0474,
-          "slippage_cost": 20.4744,
-          "net_pnl": 129.48,
-          "return_pct": 0.6304,
-          "hold_bars": 7,
-          "exit_reason": "eod_force_flat"
         },
         {
           "symbol": "512690",
@@ -14616,42 +14364,6 @@
           "exit_reason": "intraday_stop"
         },
         {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-12-08 10:15:00",
-          "exit_time": "2026-12-08 13:05:00",
-          "shares": 25100,
-          "entry_price": 0.8066,
-          "exit_price": 0.8274,
-          "gross_pnl": -522.51,
-          "commission": 2.0507,
-          "slippage_cost": 20.5067,
-          "net_pnl": -524.56,
-          "return_pct": -2.591,
-          "hold_bars": 16,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-12-08 11:10:00",
-          "exit_time": "2026-12-08 14:50:00",
-          "shares": 32300,
-          "entry_price": 0.6367,
-          "exit_price": 0.6393,
-          "gross_pnl": -85.21,
-          "commission": 2.0607,
-          "slippage_cost": 20.6074,
-          "net_pnl": -87.27,
-          "return_pct": -0.4244,
-          "hold_bars": 26,
-          "exit_reason": "eod_force_flat"
-        },
-        {
           "symbol": "588000",
           "bucket": "intraday",
           "strategy": "IT_Baseline_VWAP_Filtered",
@@ -14667,24 +14379,6 @@
           "net_pnl": -657.32,
           "return_pct": -3.2197,
           "hold_bars": 1,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "rev_t",
-          "entry_time": "2026-12-10 10:50:00",
-          "exit_time": "2026-12-10 11:00:00",
-          "shares": 23900,
-          "entry_price": 0.8536,
-          "exit_price": 0.8904,
-          "gross_pnl": -881.24,
-          "commission": 2.0841,
-          "slippage_cost": 20.8408,
-          "net_pnl": -883.32,
-          "return_pct": -4.3299,
-          "hold_bars": 2,
           "exit_reason": "intraday_stop"
         },
         {
@@ -14722,24 +14416,6 @@
           "return_pct": 0.5079,
           "hold_bars": 11,
           "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512980",
-          "bucket": "intraday",
-          "strategy": "IT_Baseline_VWAP_Filtered",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:10:00",
-          "exit_time": "2026-12-14 14:25:00",
-          "shares": 26100,
-          "entry_price": 0.7644,
-          "exit_price": 0.7596,
-          "gross_pnl": -124.29,
-          "commission": 1.9888,
-          "slippage_cost": 19.8882,
-          "net_pnl": -126.28,
-          "return_pct": -0.633,
-          "hold_bars": 33,
-          "exit_reason": "eod_force_flat"
         }
       ],
       "meta": {
@@ -14754,62 +14430,38 @@
       "bucket": "intraday",
       "slippage_bps": 5.0,
       "metrics": {
-        "num_trades": 15,
-        "wins": 7,
-        "losses": 8,
-        "win_rate_pct": 46.67,
-        "wilson_ci_low_pct": 24.81,
-        "wilson_ci_high_pct": 69.88,
-        "profit_factor": 0.416,
-        "avg_win_pct": 0.752,
-        "avg_loss_pct": -1.572,
-        "payoff_ratio": 0.478,
-        "expectancy_pct": -0.4877,
-        "expectancy_rmb": -100.86,
-        "total_net_pnl_rmb": -1512.97,
-        "total_return_pct": -0.36,
-        "cagr_pct": -10.36,
-        "sharpe": -4.549,
-        "sortino": -11.648,
-        "calmar": -17.812,
-        "max_drawdown_pct": 0.58,
-        "volatility_pct": 2.4,
-        "total_commission_rmb": 30.76,
-        "total_slippage_rmb": 307.6,
-        "avg_hold_bars": 10.33,
-        "max_consecutive_losses": 3,
+        "num_trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate_pct": 33.33,
+        "wilson_ci_low_pct": 6.15,
+        "wilson_ci_high_pct": 79.23,
+        "profit_factor": 0.561,
+        "avg_win_pct": 1.225,
+        "avg_loss_pct": -1.106,
+        "payoff_ratio": 1.108,
+        "expectancy_pct": -0.3288,
+        "expectancy_rmb": -66.22,
+        "total_net_pnl_rmb": -198.67,
+        "total_return_pct": 0.01,
+        "cagr_pct": 1.13,
+        "sharpe": 0.426,
+        "sortino": 0.0,
+        "calmar": 9.658,
+        "max_drawdown_pct": 0.12,
+        "volatility_pct": 2.69,
+        "total_commission_rmb": 6.17,
+        "total_slippage_rmb": 61.7,
+        "avg_hold_bars": 9.67,
+        "max_consecutive_losses": 1,
         "quality_score": 0.0
       },
-      "pos_t_count": 1,
-      "pos_t_win_rate_pct": 100.0,
-      "rev_t_count": 14,
-      "rev_t_win_rate_pct": 42.86,
-      "eod_force_flat_rate_pct": 20.0,
+      "pos_t_count": 0,
+      "pos_t_win_rate_pct": 0.0,
+      "rev_t_count": 3,
+      "rev_t_win_rate_pct": 33.33,
+      "eod_force_flat_rate_pct": 0.0,
       "per_etf": [
-        {
-          "code": "515790",
-          "name": "光伏ETF",
-          "num_trades": 2,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 0.7929,
-          "net_pnl_rmb": 325.05
-        },
-        {
-          "code": "512100",
-          "name": "中证1000ETF",
-          "num_trades": 1,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 1.3508,
-          "net_pnl_rmb": 274.22
-        },
-        {
-          "code": "515030",
-          "name": "新能源车ETF",
-          "num_trades": 1,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 0.7331,
-          "net_pnl_rmb": 148.33
-        },
         {
           "code": "512690",
           "name": "酒ETF",
@@ -14819,121 +14471,29 @@
           "net_pnl_rmb": 36.1
         },
         {
-          "code": "515220",
-          "name": "煤炭ETF",
-          "num_trades": 1,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -0.3705,
-          "net_pnl_rmb": -73.87
-        },
-        {
-          "code": "512880",
-          "name": "证券ETF",
-          "num_trades": 2,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.5143,
-          "net_pnl_rmb": -210.46
-        },
-        {
           "code": "512010",
           "name": "医药ETF",
           "num_trades": 1,
           "win_rate_pct": 0.0,
           "expectancy_pct": -1.161,
           "net_pnl_rmb": -234.77
-        },
-        {
-          "code": "512480",
-          "name": "半导体ETF",
-          "num_trades": 2,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.783,
-          "net_pnl_rmb": -316.99
-        },
-        {
-          "code": "515050",
-          "name": "5G通信ETF",
-          "num_trades": 3,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -2.3447,
-          "net_pnl_rmb": -1460.58
         }
       ],
       "equity_curve": [
         {
-          "date": "2026-10-23",
-          "equity": 199205.82
-        },
-        {
           "date": "2026-10-30",
-          "equity": 199411.09
+          "equity": 199782.72
         },
         {
           "date": "2026-11-02",
-          "equity": 199436.87
-        },
-        {
-          "date": "2026-11-03",
-          "equity": 199648.05
-        },
-        {
-          "date": "2026-11-04",
-          "equity": 199108.2
-        },
-        {
-          "date": "2026-11-05",
-          "equity": 199222.07
-        },
-        {
-          "date": "2026-11-17",
-          "equity": 199280.42
-        },
-        {
-          "date": "2026-11-23",
-          "equity": 198795.67
+          "equity": 200036.1
         },
         {
           "date": "2026-11-27",
-          "equity": 198487.03
+          "equity": 199801.33
         }
       ],
       "recent_trades": [
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-10-23 13:25:00",
-          "exit_time": "2026-10-23 14:15:00",
-          "shares": 25200,
-          "entry_price": 0.8056,
-          "exit_price": 0.8204,
-          "gross_pnl": -373.29,
-          "commission": 2.0488,
-          "slippage_cost": 20.4876,
-          "net_pnl": -375.34,
-          "return_pct": -1.8489,
-          "hold_bars": 10,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-10-23 13:25:00",
-          "exit_time": "2026-10-23 14:25:00",
-          "shares": 26400,
-          "entry_price": 0.7786,
-          "exit_price": 0.7944,
-          "gross_pnl": -416.76,
-          "commission": 2.0764,
-          "slippage_cost": 20.7636,
-          "net_pnl": -418.84,
-          "return_pct": -2.0376,
-          "hold_bars": 12,
-          "exit_reason": "intraday_stop"
-        },
         {
           "symbol": "512690",
           "bucket": "intraday",
@@ -14951,42 +14511,6 @@
           "return_pct": -1.05,
           "hold_bars": 19,
           "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512100",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-10-30 13:15:00",
-          "exit_time": "2026-10-30 13:50:00",
-          "shares": 7800,
-          "entry_price": 2.6027,
-          "exit_price": 2.5673,
-          "gross_pnl": 276.24,
-          "commission": 2.0163,
-          "slippage_cost": 20.163,
-          "net_pnl": 274.22,
-          "return_pct": 1.3508,
-          "hold_bars": 7,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515030",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-10-30 13:20:00",
-          "exit_time": "2026-10-30 14:05:00",
-          "shares": 15500,
-          "entry_price": 1.3053,
-          "exit_price": 1.2956,
-          "gross_pnl": 150.34,
-          "commission": 2.0158,
-          "slippage_cost": 20.1577,
-          "net_pnl": 148.33,
-          "return_pct": 0.7331,
-          "hold_bars": 9,
-          "exit_reason": "vwap_target"
         },
         {
           "symbol": "512690",
@@ -15007,132 +14531,6 @@
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "512880",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-02 10:25:00",
-          "exit_time": "2026-11-02 13:40:00",
-          "shares": 20500,
-          "entry_price": 0.9965,
-          "exit_price": 1.0075,
-          "gross_pnl": -225.54,
-          "commission": 2.0541,
-          "slippage_cost": 20.541,
-          "net_pnl": -227.6,
-          "return_pct": -1.1141,
-          "hold_bars": 21,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-03 10:05:00",
-          "exit_time": "2026-11-03 13:10:00",
-          "shares": 29200,
-          "entry_price": 0.7016,
-          "exit_price": 0.6943,
-          "gross_pnl": 213.22,
-          "commission": 2.0382,
-          "slippage_cost": 20.3816,
-          "net_pnl": 211.18,
-          "return_pct": 1.0307,
-          "hold_bars": 19,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-04 14:00:00",
-          "exit_time": "2026-11-04 14:10:00",
-          "shares": 31400,
-          "entry_price": 0.6627,
-          "exit_price": 0.6803,
-          "gross_pnl": -554.89,
-          "commission": 2.1085,
-          "slippage_cost": 21.0851,
-          "net_pnl": -556.99,
-          "return_pct": -2.6769,
-          "hold_bars": 2,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512880",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-04 13:55:00",
-          "exit_time": "2026-11-04 14:50:00",
-          "shares": 19600,
-          "entry_price": 1.0235,
-          "exit_price": 1.0225,
-          "gross_pnl": 19.15,
-          "commission": 2.0051,
-          "slippage_cost": 20.0508,
-          "net_pnl": 17.14,
-          "return_pct": 0.0855,
-          "hold_bars": 11,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "pos_t",
-          "entry_time": "2026-11-05 14:00:00",
-          "exit_time": "2026-11-05 14:50:00",
-          "shares": 27300,
-          "entry_price": 0.7514,
-          "exit_price": 0.7556,
-          "gross_pnl": 115.93,
-          "commission": 2.0571,
-          "slippage_cost": 20.5705,
-          "net_pnl": 113.87,
-          "return_pct": 0.5551,
-          "hold_bars": 10,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-17 13:10:00",
-          "exit_time": "2026-11-17 13:20:00",
-          "shares": 27000,
-          "entry_price": 0.7636,
-          "exit_price": 0.7614,
-          "gross_pnl": 60.41,
-          "commission": 2.0587,
-          "slippage_cost": 20.5875,
-          "net_pnl": 58.35,
-          "return_pct": 0.283,
-          "hold_bars": 2,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-23 11:30:00",
-          "exit_time": "2026-11-23 13:50:00",
-          "shares": 35500,
-          "entry_price": 0.5887,
-          "exit_price": 0.6023,
-          "gross_pnl": -482.64,
-          "commission": 2.114,
-          "slippage_cost": 21.1402,
-          "net_pnl": -484.75,
-          "return_pct": -2.3195,
-          "hold_bars": 10,
-          "exit_reason": "intraday_stop"
-        },
-        {
           "symbol": "512010",
           "bucket": "intraday",
           "strategy": "IT_HighWR_ExhaustionRevert",
@@ -15149,24 +14547,6 @@
           "return_pct": -1.161,
           "hold_bars": 4,
           "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515220",
-          "bucket": "intraday",
-          "strategy": "IT_HighWR_ExhaustionRevert",
-          "direction": "rev_t",
-          "entry_time": "2026-11-27 13:45:00",
-          "exit_time": "2026-11-27 14:50:00",
-          "shares": 17300,
-          "entry_price": 1.1524,
-          "exit_price": 1.1566,
-          "gross_pnl": -71.87,
-          "commission": 1.9973,
-          "slippage_cost": 19.9728,
-          "net_pnl": -73.87,
-          "return_pct": -0.3705,
-          "hold_bars": 13,
-          "exit_reason": "eod_force_flat"
         }
       ],
       "meta": {
@@ -15181,125 +14561,45 @@
       "bucket": "intraday",
       "slippage_bps": 5.0,
       "metrics": {
-        "num_trades": 90,
-        "wins": 60,
-        "losses": 30,
-        "win_rate_pct": 66.67,
-        "wilson_ci_low_pct": 56.42,
-        "wilson_ci_high_pct": 75.55,
-        "profit_factor": 1.464,
-        "avg_win_pct": 1.087,
-        "avg_loss_pct": -1.477,
-        "payoff_ratio": 0.736,
-        "expectancy_pct": 0.2326,
-        "expectancy_rmb": 45.92,
-        "total_net_pnl_rmb": 4132.98,
-        "total_return_pct": 2.17,
-        "cagr_pct": 44.94,
-        "sharpe": 3.949,
-        "sortino": 12.606,
-        "calmar": 42.041,
-        "max_drawdown_pct": 1.07,
-        "volatility_pct": 9.51,
-        "total_commission_rmb": 180.16,
-        "total_slippage_rmb": 1801.55,
-        "avg_hold_bars": 22.1,
-        "max_consecutive_losses": 8,
-        "quality_score": 38.37
+        "num_trades": 7,
+        "wins": 5,
+        "losses": 2,
+        "win_rate_pct": 71.43,
+        "wilson_ci_low_pct": 35.89,
+        "wilson_ci_high_pct": 91.78,
+        "profit_factor": 2.993,
+        "avg_win_pct": 0.736,
+        "avg_loss_pct": -0.612,
+        "payoff_ratio": 1.203,
+        "expectancy_pct": 0.351,
+        "expectancy_rmb": 70.62,
+        "total_net_pnl_rmb": 494.37,
+        "total_return_pct": 0.04,
+        "cagr_pct": 5.35,
+        "sharpe": 7.301,
+        "sortino": 0.0,
+        "calmar": 490.178,
+        "max_drawdown_pct": 0.01,
+        "volatility_pct": 0.71,
+        "total_commission_rmb": 14.06,
+        "total_slippage_rmb": 140.57,
+        "avg_hold_bars": 10.43,
+        "max_consecutive_losses": 1,
+        "quality_score": 15.69
       },
-      "pos_t_count": 66,
-      "pos_t_win_rate_pct": 59.09,
-      "rev_t_count": 24,
-      "rev_t_win_rate_pct": 87.5,
-      "eod_force_flat_rate_pct": 28.9,
+      "pos_t_count": 5,
+      "pos_t_win_rate_pct": 60.0,
+      "rev_t_count": 2,
+      "rev_t_win_rate_pct": 100.0,
+      "eod_force_flat_rate_pct": 14.3,
       "per_etf": [
-        {
-          "code": "159915",
-          "name": "创业板ETF",
-          "num_trades": 9,
-          "win_rate_pct": 77.78,
-          "expectancy_pct": 0.7995,
-          "net_pnl_rmb": 1437.84
-        },
-        {
-          "code": "515050",
-          "name": "5G通信ETF",
-          "num_trades": 13,
-          "win_rate_pct": 69.23,
-          "expectancy_pct": 0.3699,
-          "net_pnl_rmb": 934.81
-        },
-        {
-          "code": "512400",
-          "name": "有色金属ETF",
-          "num_trades": 9,
-          "win_rate_pct": 77.78,
-          "expectancy_pct": 0.3941,
-          "net_pnl_rmb": 691.17
-        },
-        {
-          "code": "159819",
-          "name": "人工智能ETF",
-          "num_trades": 8,
-          "win_rate_pct": 75.0,
-          "expectancy_pct": 0.3359,
-          "net_pnl_rmb": 535.7
-        },
-        {
-          "code": "512100",
-          "name": "中证1000ETF",
-          "num_trades": 5,
-          "win_rate_pct": 60.0,
-          "expectancy_pct": 0.4747,
-          "net_pnl_rmb": 461.92
-        },
         {
           "code": "512980",
           "name": "传媒ETF",
-          "num_trades": 4,
-          "win_rate_pct": 75.0,
-          "expectancy_pct": 0.4165,
-          "net_pnl_rmb": 341.89
-        },
-        {
-          "code": "515030",
-          "name": "新能源车ETF",
-          "num_trades": 3,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 0.5165,
-          "net_pnl_rmb": 308.15
-        },
-        {
-          "code": "510500",
-          "name": "中证500ETF",
-          "num_trades": 5,
-          "win_rate_pct": 60.0,
-          "expectancy_pct": 0.277,
-          "net_pnl_rmb": 264.74
-        },
-        {
-          "code": "515790",
-          "name": "光伏ETF",
           "num_trades": 2,
           "win_rate_pct": 100.0,
-          "expectancy_pct": 0.6132,
-          "net_pnl_rmb": 246.25
-        },
-        {
-          "code": "510300",
-          "name": "沪深300ETF",
-          "num_trades": 5,
-          "win_rate_pct": 60.0,
-          "expectancy_pct": 0.1644,
-          "net_pnl_rmb": 165.96
-        },
-        {
-          "code": "512660",
-          "name": "军工ETF",
-          "num_trades": 1,
-          "win_rate_pct": 100.0,
-          "expectancy_pct": 0.7672,
-          "net_pnl_rmb": 154.2
+          "expectancy_pct": 1.1961,
+          "net_pnl_rmb": 485.24
         },
         {
           "code": "512170",
@@ -15310,12 +14610,12 @@
           "net_pnl_rmb": 149.03
         },
         {
-          "code": "512880",
-          "name": "证券ETF",
-          "num_trades": 2,
+          "code": "588000",
+          "name": "科创50ETF",
+          "num_trades": 1,
           "win_rate_pct": 0.0,
-          "expectancy_pct": -0.2061,
-          "net_pnl_rmb": -82.69
+          "expectancy_pct": -0.1099,
+          "net_pnl_rmb": -21.88
         },
         {
           "code": "512010",
@@ -15324,291 +14624,57 @@
           "win_rate_pct": 66.67,
           "expectancy_pct": -0.1882,
           "net_pnl_rmb": -118.02
-        },
-        {
-          "code": "515220",
-          "name": "煤炭ETF",
-          "num_trades": 1,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -0.9587,
-          "net_pnl_rmb": -188.53
-        },
-        {
-          "code": "588000",
-          "name": "科创50ETF",
-          "num_trades": 9,
-          "win_rate_pct": 55.56,
-          "expectancy_pct": -0.1146,
-          "net_pnl_rmb": -203.35
-        },
-        {
-          "code": "512480",
-          "name": "半导体ETF",
-          "num_trades": 10,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.4865,
-          "net_pnl_rmb": -966.09
         }
       ],
       "equity_curve": [
         {
-          "date": "2026-10-23",
-          "equity": 199796.61
-        },
-        {
-          "date": "2026-10-28",
-          "equity": 199533.95
-        },
-        {
-          "date": "2026-10-30",
-          "equity": 199834.86
-        },
-        {
-          "date": "2026-11-05",
-          "equity": 201021.53
-        },
-        {
           "date": "2026-11-06",
-          "equity": 201887.52
-        },
-        {
-          "date": "2026-11-09",
-          "equity": 202087.43
+          "equity": 200408.05
         },
         {
           "date": "2026-11-10",
-          "equity": 202895.77
-        },
-        {
-          "date": "2026-11-11",
-          "equity": 203137.75
-        },
-        {
-          "date": "2026-11-20",
-          "equity": 201895.42
-        },
-        {
-          "date": "2026-11-23",
-          "equity": 200966.25
-        },
-        {
-          "date": "2026-11-24",
-          "equity": 204264.35
-        },
-        {
-          "date": "2026-11-25",
-          "equity": 203588.71
-        },
-        {
-          "date": "2026-11-30",
-          "equity": 202626.4
-        },
-        {
-          "date": "2026-12-01",
-          "equity": 202323.61
+          "equity": 200516.25
         },
         {
           "date": "2026-12-11",
-          "equity": 204132.98
+          "equity": 200494.37
         }
       ],
       "recent_trades": [
         {
-          "symbol": "515050",
+          "symbol": "512980",
           "bucket": "intraday",
           "strategy": "IT_Original_OpeningGapFade",
           "direction": "pos_t",
-          "entry_time": "2026-11-25 10:10:00",
-          "exit_time": "2026-11-25 10:15:00",
-          "shares": 33800,
-          "entry_price": 0.6103,
-          "exit_price": 0.6157,
-          "gross_pnl": 182.08,
-          "commission": 2.0719,
-          "slippage_cost": 20.7194,
-          "net_pnl": 180.01,
-          "return_pct": 0.8726,
-          "hold_bars": 1,
+          "entry_time": "2026-11-06 09:50:00",
+          "exit_time": "2026-11-06 10:00:00",
+          "shares": 24100,
+          "entry_price": 0.8404,
+          "exit_price": 0.8556,
+          "gross_pnl": 365.16,
+          "commission": 2.0437,
+          "slippage_cost": 20.4368,
+          "net_pnl": 363.12,
+          "return_pct": 1.7928,
+          "hold_bars": 2,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "512400",
+          "symbol": "512170",
           "bucket": "intraday",
           "strategy": "IT_Original_OpeningGapFade",
           "direction": "pos_t",
-          "entry_time": "2026-11-25 10:15:00",
-          "exit_time": "2026-11-25 13:50:00",
-          "shares": 16300,
-          "entry_price": 1.2476,
-          "exit_price": 1.2234,
-          "gross_pnl": -395.04,
-          "commission": 2.0139,
-          "slippage_cost": 20.1386,
-          "net_pnl": -397.05,
-          "return_pct": -1.9524,
-          "hold_bars": 25,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "510300",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-11-25 09:45:00",
-          "exit_time": "2026-11-25 14:05:00",
-          "shares": 4900,
-          "entry_price": 4.011,
-          "exit_price": 3.976,
-          "gross_pnl": -171.47,
-          "commission": 1.9568,
-          "slippage_cost": 19.5681,
-          "net_pnl": -173.42,
-          "return_pct": -0.8824,
-          "hold_bars": 34,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-11-25 09:45:00",
-          "exit_time": "2026-11-25 14:10:00",
-          "shares": 27000,
-          "entry_price": 0.7344,
-          "exit_price": 0.7176,
-          "gross_pnl": -451.6,
-          "commission": 1.9602,
-          "slippage_cost": 19.602,
-          "net_pnl": -453.56,
-          "return_pct": -2.2875,
-          "hold_bars": 35,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "588000",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-11-25 09:45:00",
-          "exit_time": "2026-11-25 14:50:00",
-          "shares": 15500,
-          "entry_price": 1.2846,
-          "exit_price": 1.2554,
-          "gross_pnl": -453.68,
-          "commission": 1.9685,
-          "slippage_cost": 19.685,
-          "net_pnl": -455.65,
-          "return_pct": -2.2883,
-          "hold_bars": 43,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "rev_t",
-          "entry_time": "2026-11-30 09:45:00",
-          "exit_time": "2026-11-30 10:00:00",
-          "shares": 24600,
-          "entry_price": 0.8116,
-          "exit_price": 0.8304,
-          "gross_pnl": -463.0,
-          "commission": 2.0197,
-          "slippage_cost": 20.1966,
-          "net_pnl": -465.02,
-          "return_pct": -2.3291,
+          "entry_time": "2026-11-06 09:45:00",
+          "exit_time": "2026-11-06 10:00:00",
+          "shares": 57100,
+          "entry_price": 0.3532,
+          "exit_price": 0.3558,
+          "gross_pnl": 151.06,
+          "commission": 2.0242,
+          "slippage_cost": 20.2419,
+          "net_pnl": 149.03,
+          "return_pct": 0.739,
           "hold_bars": 3,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "159819",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "rev_t",
-          "entry_time": "2026-11-30 09:45:00",
-          "exit_time": "2026-11-30 10:05:00",
-          "shares": 14400,
-          "entry_price": 1.3773,
-          "exit_price": 1.4117,
-          "gross_pnl": -495.28,
-          "commission": 2.0081,
-          "slippage_cost": 20.0808,
-          "net_pnl": -497.29,
-          "return_pct": -2.5073,
-          "hold_bars": 4,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-01 09:45:00",
-          "exit_time": "2026-12-01 10:15:00",
-          "shares": 28700,
-          "entry_price": 0.7044,
-          "exit_price": 0.7086,
-          "gross_pnl": 123.22,
-          "commission": 2.0277,
-          "slippage_cost": 20.2765,
-          "net_pnl": 121.2,
-          "return_pct": 0.5995,
-          "hold_bars": 6,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-01 10:20:00",
-          "exit_time": "2026-12-01 11:30:00",
-          "shares": 28700,
-          "entry_price": 0.7104,
-          "exit_price": 0.6957,
-          "gross_pnl": -421.98,
-          "commission": 2.0176,
-          "slippage_cost": 20.1761,
-          "net_pnl": -423.99,
-          "return_pct": -2.0797,
-          "hold_bars": 14,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "159915",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:00:00",
-          "shares": 8600,
-          "entry_price": 2.2931,
-          "exit_price": 2.3318,
-          "gross_pnl": 332.71,
-          "commission": 1.9887,
-          "slippage_cost": 19.8875,
-          "net_pnl": 330.72,
-          "return_pct": 1.677,
-          "hold_bars": 33,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512100",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:35:00",
-          "shares": 8000,
-          "entry_price": 2.4702,
-          "exit_price": 2.5067,
-          "gross_pnl": 292.09,
-          "commission": 1.9908,
-          "slippage_cost": 19.908,
-          "net_pnl": 290.1,
-          "return_pct": 1.468,
-          "hold_bars": 40,
           "exit_reason": "vwap_target"
         },
         {
@@ -15616,54 +14682,72 @@
           "bucket": "intraday",
           "strategy": "IT_Original_OpeningGapFade",
           "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:35:00",
-          "shares": 26800,
-          "entry_price": 0.7494,
-          "exit_price": 0.7576,
-          "gross_pnl": 221.01,
-          "commission": 2.0194,
-          "slippage_cost": 20.1938,
-          "net_pnl": 218.99,
-          "return_pct": 1.0904,
-          "hold_bars": 40,
+          "entry_time": "2026-11-06 10:20:00",
+          "exit_time": "2026-11-06 10:35:00",
+          "shares": 24100,
+          "entry_price": 0.8454,
+          "exit_price": 0.8506,
+          "gross_pnl": 124.16,
+          "commission": 2.0437,
+          "slippage_cost": 20.4368,
+          "net_pnl": 122.12,
+          "return_pct": 0.5994,
+          "hold_bars": 3,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "510500",
+          "symbol": "512010",
           "bucket": "intraday",
           "strategy": "IT_Original_OpeningGapFade",
           "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:45:00",
-          "shares": 3000,
-          "entry_price": 6.4752,
-          "exit_price": 6.5527,
-          "gross_pnl": 232.46,
-          "commission": 1.9542,
-          "slippage_cost": 19.542,
-          "net_pnl": 230.5,
-          "return_pct": 1.1866,
-          "hold_bars": 42,
+          "entry_time": "2026-11-06 09:50:00",
+          "exit_time": "2026-11-06 11:10:00",
+          "shares": 51000,
+          "entry_price": 0.3982,
+          "exit_price": 0.3938,
+          "gross_pnl": -224.2,
+          "commission": 2.0196,
+          "slippage_cost": 20.196,
+          "net_pnl": -226.22,
+          "return_pct": -1.1139,
+          "hold_bars": 16,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_OpeningGapFade",
+          "direction": "rev_t",
+          "entry_time": "2026-11-10 09:45:00",
+          "exit_time": "2026-11-10 10:10:00",
+          "shares": 50500,
+          "entry_price": 0.3908,
+          "exit_price": 0.3902,
+          "gross_pnl": 30.78,
+          "commission": 1.972,
+          "slippage_cost": 19.7202,
+          "net_pnl": 28.81,
+          "return_pct": 0.146,
+          "hold_bars": 5,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "510300",
+          "symbol": "512010",
           "bucket": "intraday",
           "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:05:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 4900,
-          "entry_price": 4.04,
-          "exit_price": 4.067,
-          "gross_pnl": 132.04,
-          "commission": 1.9862,
-          "slippage_cost": 19.8621,
-          "net_pnl": 130.05,
-          "return_pct": 0.657,
-          "hold_bars": 39,
-          "exit_reason": "eod_force_flat"
+          "direction": "rev_t",
+          "entry_time": "2026-11-10 10:15:00",
+          "exit_time": "2026-11-10 10:30:00",
+          "shares": 50500,
+          "entry_price": 0.3898,
+          "exit_price": 0.3882,
+          "gross_pnl": 81.36,
+          "commission": 1.9644,
+          "slippage_cost": 19.6445,
+          "net_pnl": 79.39,
+          "return_pct": 0.4033,
+          "hold_bars": 3,
+          "exit_reason": "vwap_target"
         },
         {
           "symbol": "588000",
@@ -15682,96 +14766,6 @@
           "return_pct": -0.1099,
           "hold_bars": 41,
           "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:55:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 24700,
-          "entry_price": 0.8074,
-          "exit_price": 0.8096,
-          "gross_pnl": 54.13,
-          "commission": 1.997,
-          "slippage_cost": 19.9699,
-          "net_pnl": 52.13,
-          "return_pct": 0.2614,
-          "hold_bars": 41,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "159819",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 14700,
-          "entry_price": 1.3527,
-          "exit_price": 1.3563,
-          "gross_pnl": 53.59,
-          "commission": 1.9911,
-          "slippage_cost": 19.9111,
-          "net_pnl": 51.6,
-          "return_pct": 0.2595,
-          "hold_bars": 43,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512880",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:55:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 20700,
-          "entry_price": 0.9645,
-          "exit_price": 0.9645,
-          "gross_pnl": 0.73,
-          "commission": 1.9965,
-          "slippage_cost": 19.9651,
-          "net_pnl": -1.26,
-          "return_pct": -0.0063,
-          "hold_bars": 41,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:45:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 32700,
-          "entry_price": 0.6103,
-          "exit_price": 0.6207,
-          "gross_pnl": 339.57,
-          "commission": 2.0127,
-          "slippage_cost": 20.1268,
-          "net_pnl": 337.56,
-          "return_pct": 1.6914,
-          "hold_bars": 43,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512400",
-          "bucket": "intraday",
-          "strategy": "IT_Original_OpeningGapFade",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 09:55:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 15200,
-          "entry_price": 1.3057,
-          "exit_price": 1.3183,
-          "gross_pnl": 192.86,
-          "commission": 1.9942,
-          "slippage_cost": 19.9424,
-          "net_pnl": 190.86,
-          "return_pct": 0.9617,
-          "hold_bars": 41,
-          "exit_reason": "eod_force_flat"
         }
       ],
       "meta": {
@@ -15786,133 +14780,61 @@
       "bucket": "intraday",
       "slippage_bps": 5.0,
       "metrics": {
-        "num_trades": 360,
-        "wins": 216,
-        "losses": 144,
-        "win_rate_pct": 60.0,
-        "wilson_ci_low_pct": 54.86,
-        "wilson_ci_high_pct": 64.93,
-        "profit_factor": 0.866,
-        "avg_win_pct": 0.731,
-        "avg_loss_pct": -1.266,
-        "payoff_ratio": 0.577,
-        "expectancy_pct": -0.0678,
-        "expectancy_rmb": -13.55,
-        "total_net_pnl_rmb": -4877.5,
-        "total_return_pct": -2.56,
-        "cagr_pct": -14.51,
-        "sharpe": -3.044,
-        "sortino": -4.833,
-        "calmar": -3.759,
-        "max_drawdown_pct": 3.86,
-        "volatility_pct": 5.11,
-        "total_commission_rmb": 720.62,
-        "total_slippage_rmb": 7206.21,
-        "avg_hold_bars": 14.34,
-        "max_consecutive_losses": 8,
+        "num_trades": 53,
+        "wins": 25,
+        "losses": 28,
+        "win_rate_pct": 47.17,
+        "wilson_ci_low_pct": 34.38,
+        "wilson_ci_high_pct": 60.34,
+        "profit_factor": 0.499,
+        "avg_win_pct": 0.531,
+        "avg_loss_pct": -0.955,
+        "payoff_ratio": 0.555,
+        "expectancy_pct": -0.2544,
+        "expectancy_rmb": -50.61,
+        "total_net_pnl_rmb": -2682.35,
+        "total_return_pct": -1.36,
+        "cagr_pct": -10.8,
+        "sharpe": -5.428,
+        "sortino": -7.915,
+        "calmar": -6.464,
+        "max_drawdown_pct": 1.67,
+        "volatility_pct": 2.1,
+        "total_commission_rmb": 106.35,
+        "total_slippage_rmb": 1063.52,
+        "avg_hold_bars": 17.64,
+        "max_consecutive_losses": 4,
         "quality_score": 0.0
       },
-      "pos_t_count": 185,
-      "pos_t_win_rate_pct": 54.05,
-      "rev_t_count": 175,
-      "rev_t_win_rate_pct": 66.29,
-      "eod_force_flat_rate_pct": 21.9,
+      "pos_t_count": 29,
+      "pos_t_win_rate_pct": 44.83,
+      "rev_t_count": 24,
+      "rev_t_win_rate_pct": 50.0,
+      "eod_force_flat_rate_pct": 37.7,
       "per_etf": [
-        {
-          "code": "515050",
-          "name": "5G通信ETF",
-          "num_trades": 31,
-          "win_rate_pct": 80.65,
-          "expectancy_pct": 0.4046,
-          "net_pnl_rmb": 2543.62
-        },
-        {
-          "code": "159819",
-          "name": "人工智能ETF",
-          "num_trades": 22,
-          "win_rate_pct": 86.36,
-          "expectancy_pct": 0.3831,
-          "net_pnl_rmb": 1674.3
-        },
-        {
-          "code": "512400",
-          "name": "有色金属ETF",
-          "num_trades": 13,
-          "win_rate_pct": 84.62,
-          "expectancy_pct": 0.2521,
-          "net_pnl_rmb": 634.56
-        },
         {
           "code": "588000",
           "name": "科创50ETF",
-          "num_trades": 19,
-          "win_rate_pct": 68.42,
-          "expectancy_pct": 0.151,
-          "net_pnl_rmb": 612.44
-        },
-        {
-          "code": "515790",
-          "name": "光伏ETF",
-          "num_trades": 25,
-          "win_rate_pct": 64.0,
-          "expectancy_pct": 0.0612,
-          "net_pnl_rmb": 307.51
+          "num_trades": 1,
+          "win_rate_pct": 100.0,
+          "expectancy_pct": 2.9932,
+          "net_pnl_rmb": 611.68
         },
         {
           "code": "512690",
           "name": "酒ETF",
-          "num_trades": 11,
-          "win_rate_pct": 72.73,
-          "expectancy_pct": 0.0723,
-          "net_pnl_rmb": 160.67
-        },
-        {
-          "code": "512100",
-          "name": "中证1000ETF",
-          "num_trades": 29,
-          "win_rate_pct": 58.62,
-          "expectancy_pct": 0.0223,
-          "net_pnl_rmb": 126.48
+          "num_trades": 9,
+          "win_rate_pct": 66.67,
+          "expectancy_pct": -0.01,
+          "net_pnl_rmb": -18.11
         },
         {
           "code": "515220",
           "name": "煤炭ETF",
-          "num_trades": 11,
-          "win_rate_pct": 54.55,
-          "expectancy_pct": -0.0798,
-          "net_pnl_rmb": -170.89
-        },
-        {
-          "code": "512880",
-          "name": "证券ETF",
-          "num_trades": 1,
-          "win_rate_pct": 0.0,
-          "expectancy_pct": -1.019,
-          "net_pnl_rmb": -213.76
-        },
-        {
-          "code": "510300",
-          "name": "沪深300ETF",
-          "num_trades": 25,
-          "win_rate_pct": 52.0,
-          "expectancy_pct": -0.0826,
-          "net_pnl_rmb": -410.66
-        },
-        {
-          "code": "159915",
-          "name": "创业板ETF",
-          "num_trades": 31,
-          "win_rate_pct": 58.06,
-          "expectancy_pct": -0.0846,
-          "net_pnl_rmb": -532.4
-        },
-        {
-          "code": "510500",
-          "name": "中证500ETF",
-          "num_trades": 33,
-          "win_rate_pct": 51.52,
-          "expectancy_pct": -0.0981,
-          "net_pnl_rmb": -645.01
+          "num_trades": 4,
+          "win_rate_pct": 25.0,
+          "expectancy_pct": -0.5039,
+          "net_pnl_rmb": -396.91
         },
         {
           "code": "512010",
@@ -15923,248 +14845,486 @@
           "net_pnl_rmb": -759.37
         },
         {
-          "code": "515030",
-          "name": "新能源车ETF",
-          "num_trades": 15,
-          "win_rate_pct": 53.33,
-          "expectancy_pct": -0.3383,
-          "net_pnl_rmb": -1020.83
-        },
-        {
-          "code": "512660",
-          "name": "军工ETF",
-          "num_trades": 20,
+          "code": "512980",
+          "name": "传媒ETF",
+          "num_trades": 6,
           "win_rate_pct": 50.0,
-          "expectancy_pct": -0.2821,
-          "net_pnl_rmb": -1126.79
+          "expectancy_pct": -0.666,
+          "net_pnl_rmb": -803.44
         },
         {
           "code": "512170",
           "name": "医疗ETF",
-          "num_trades": 24,
-          "win_rate_pct": 41.67,
-          "expectancy_pct": -0.3446,
-          "net_pnl_rmb": -1654.75
-        },
-        {
-          "code": "512980",
-          "name": "传媒ETF",
-          "num_trades": 17,
-          "win_rate_pct": 52.94,
-          "expectancy_pct": -0.5833,
-          "net_pnl_rmb": -1984.38
-        },
-        {
-          "code": "512480",
-          "name": "半导体ETF",
           "num_trades": 20,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.5998,
-          "net_pnl_rmb": -2418.24
+          "win_rate_pct": 40.0,
+          "expectancy_pct": -0.3297,
+          "net_pnl_rmb": -1316.2
         }
       ],
       "equity_curve": [
         {
-          "date": "2026-10-19",
-          "equity": 200244.36
-        },
-        {
-          "date": "2026-10-20",
-          "equity": 200453.42
-        },
-        {
           "date": "2026-10-21",
-          "equity": 201237.12
+          "equity": 200037.93
         },
         {
           "date": "2026-10-22",
-          "equity": 200595.35
-        },
-        {
-          "date": "2026-10-23",
-          "equity": 201380.97
+          "equity": 199835.51
         },
         {
           "date": "2026-10-26",
-          "equity": 201177.56
+          "equity": 200047.72
         },
         {
           "date": "2026-10-27",
-          "equity": 200153.58
+          "equity": 199409.94
         },
         {
           "date": "2026-10-28",
-          "equity": 200265.81
+          "equity": 199416.86
         },
         {
           "date": "2026-10-29",
-          "equity": 200424.94
+          "equity": 199447.41
         },
         {
           "date": "2026-10-30",
-          "equity": 201055.9
+          "equity": 199034.06
         },
         {
           "date": "2026-11-02",
-          "equity": 200192.2
+          "equity": 198498.82
         },
         {
           "date": "2026-11-03",
-          "equity": 199923.73
+          "equity": 198597.58
         },
         {
           "date": "2026-11-04",
-          "equity": 199931.71
+          "equity": 198573.35
         },
         {
           "date": "2026-11-05",
-          "equity": 199437.52
+          "equity": 198427.6
         },
         {
           "date": "2026-11-06",
-          "equity": 198415.59
+          "equity": 198507.44
         },
         {
           "date": "2026-11-09",
-          "equity": 198421.27
+          "equity": 198152.12
         },
         {
           "date": "2026-11-10",
-          "equity": 198544.71
-        },
-        {
-          "date": "2026-11-11",
-          "equity": 198941.66
+          "equity": 197870.97
         },
         {
           "date": "2026-11-12",
-          "equity": 198169.98
+          "equity": 197298.73
         },
         {
           "date": "2026-11-13",
-          "equity": 197347.65
+          "equity": 197335.26
         },
         {
           "date": "2026-11-16",
-          "equity": 196787.64
+          "equity": 197245.59
         },
         {
           "date": "2026-11-17",
-          "equity": 197527.3
+          "equity": 197497.83
         },
         {
           "date": "2026-11-18",
-          "equity": 197421.96
+          "equity": 197240.72
         },
         {
           "date": "2026-11-19",
-          "equity": 196873.44
+          "equity": 197309.45
         },
         {
           "date": "2026-11-20",
-          "equity": 196606.13
-        },
-        {
-          "date": "2026-11-23",
-          "equity": 196806.26
+          "equity": 197393.98
         },
         {
           "date": "2026-11-24",
-          "equity": 196130.62
+          "equity": 197563.72
         },
         {
           "date": "2026-11-25",
-          "equity": 195528.94
+          "equity": 197541.69
         },
         {
           "date": "2026-11-26",
-          "equity": 195415.22
-        },
-        {
-          "date": "2026-11-27",
-          "equity": 193608.54
+          "equity": 197625.87
         },
         {
           "date": "2026-11-30",
-          "equity": 194612.59
+          "equity": 197444.99
         },
         {
           "date": "2026-12-01",
-          "equity": 194195.45
-        },
-        {
-          "date": "2026-12-02",
-          "equity": 195545.14
-        },
-        {
-          "date": "2026-12-03",
-          "equity": 195741.75
+          "equity": 197187.01
         },
         {
           "date": "2026-12-04",
-          "equity": 195967.94
+          "equity": 196983.79
         },
         {
           "date": "2026-12-07",
-          "equity": 194855.43
+          "equity": 196848.21
         },
         {
           "date": "2026-12-08",
-          "equity": 194605.52
-        },
-        {
-          "date": "2026-12-09",
-          "equity": 194703.24
+          "equity": 196705.97
         },
         {
           "date": "2026-12-10",
-          "equity": 195100.51
-        },
-        {
-          "date": "2026-12-11",
-          "equity": 195484.29
-        },
-        {
-          "date": "2026-12-14",
-          "equity": 195122.5
+          "equity": 197317.65
         }
       ],
       "recent_trades": [
         {
-          "symbol": "515790",
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-16 10:00:00",
+          "exit_time": "2026-11-16 14:50:00",
+          "shares": 45500,
+          "entry_price": 0.4428,
+          "exit_price": 0.4442,
+          "gross_pnl": -65.68,
+          "commission": 2.0179,
+          "slippage_cost": 20.1792,
+          "net_pnl": -67.7,
+          "return_pct": -0.336,
+          "hold_bars": 40,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
           "bucket": "intraday",
           "strategy": "IT_Original_LeaderLeadLag",
           "direction": "pos_t",
-          "entry_time": "2026-12-10 10:25:00",
-          "exit_time": "2026-12-10 10:40:00",
-          "shares": 30700,
-          "entry_price": 0.6523,
-          "exit_price": 0.6557,
-          "gross_pnl": 102.72,
-          "commission": 2.0078,
-          "slippage_cost": 20.0778,
-          "net_pnl": 100.71,
-          "return_pct": 0.5029,
+          "entry_time": "2026-11-16 14:05:00",
+          "exit_time": "2026-11-16 14:50:00",
+          "shares": 59100,
+          "entry_price": 0.3382,
+          "exit_price": 0.3378,
+          "gross_pnl": -19.98,
+          "commission": 1.9976,
+          "slippage_cost": 19.9758,
+          "net_pnl": -21.97,
+          "return_pct": -0.1099,
+          "hold_bars": 9,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-17 10:30:00",
+          "exit_time": "2026-11-17 11:00:00",
+          "shares": 59300,
+          "entry_price": 0.3382,
+          "exit_price": 0.3408,
+          "gross_pnl": 157.77,
+          "commission": 2.0132,
+          "slippage_cost": 20.1323,
+          "net_pnl": 155.75,
+          "return_pct": 0.7767,
+          "hold_bars": 6,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-17 11:10:00",
+          "exit_time": "2026-11-17 14:15:00",
+          "shares": 59300,
+          "entry_price": 0.3398,
+          "exit_price": 0.3382,
+          "gross_pnl": 98.5,
+          "commission": 2.0103,
+          "slippage_cost": 20.1027,
+          "net_pnl": 96.49,
+          "return_pct": 0.4788,
+          "hold_bars": 19,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-18 09:55:00",
+          "exit_time": "2026-11-18 10:50:00",
+          "shares": 58900,
+          "entry_price": 0.3342,
+          "exit_price": 0.3298,
+          "gross_pnl": -255.15,
+          "commission": 1.9555,
+          "slippage_cost": 19.5548,
+          "net_pnl": -257.11,
+          "return_pct": -1.3063,
+          "hold_bars": 11,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-19 11:05:00",
+          "exit_time": "2026-11-19 13:10:00",
+          "shares": 45400,
+          "entry_price": 0.4428,
+          "exit_price": 0.4412,
+          "gross_pnl": 70.73,
+          "commission": 2.0067,
+          "slippage_cost": 20.0668,
+          "net_pnl": 68.73,
+          "return_pct": 0.3419,
+          "hold_bars": 7,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-20 10:00:00",
+          "exit_time": "2026-11-20 10:35:00",
+          "shares": 53100,
+          "entry_price": 0.3702,
+          "exit_price": 0.3718,
+          "gross_pnl": 86.5,
+          "commission": 1.97,
+          "slippage_cost": 19.7001,
+          "net_pnl": 84.53,
+          "return_pct": 0.43,
+          "hold_bars": 7,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-24 10:00:00",
+          "exit_time": "2026-11-24 13:40:00",
+          "shares": 46600,
+          "entry_price": 0.4312,
+          "exit_price": 0.4328,
+          "gross_pnl": 73.07,
+          "commission": 2.0131,
+          "slippage_cost": 20.1312,
+          "net_pnl": 71.06,
+          "return_pct": 0.3536,
+          "hold_bars": 26,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-24 13:15:00",
+          "exit_time": "2026-11-24 14:10:00",
+          "shares": 60200,
+          "entry_price": 0.3288,
+          "exit_price": 0.3272,
+          "gross_pnl": 100.65,
+          "commission": 1.9746,
+          "slippage_cost": 19.7456,
+          "net_pnl": 98.68,
+          "return_pct": 0.4985,
+          "hold_bars": 11,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-25 13:20:00",
+          "exit_time": "2026-11-25 14:50:00",
+          "shares": 53400,
+          "entry_price": 0.3752,
+          "exit_price": 0.3748,
+          "gross_pnl": -20.03,
+          "commission": 2.0025,
+          "slippage_cost": 20.025,
+          "net_pnl": -22.03,
+          "return_pct": -0.1099,
+          "hold_bars": 18,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-26 10:05:00",
+          "exit_time": "2026-11-26 10:10:00",
+          "shares": 53100,
+          "entry_price": 0.3778,
+          "exit_price": 0.3762,
+          "gross_pnl": 86.18,
+          "commission": 2.0019,
+          "slippage_cost": 20.0187,
+          "net_pnl": 84.18,
+          "return_pct": 0.4196,
+          "hold_bars": 1,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-11-30 10:05:00",
+          "exit_time": "2026-11-30 13:10:00",
+          "shares": 60000,
+          "entry_price": 0.3328,
+          "exit_price": 0.3372,
+          "gross_pnl": -260.1,
+          "commission": 2.01,
+          "slippage_cost": 20.1,
+          "net_pnl": -262.11,
+          "return_pct": -1.3125,
+          "hold_bars": 19,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-11-30 13:15:00",
+          "exit_time": "2026-11-30 14:50:00",
+          "shares": 51600,
+          "entry_price": 0.3862,
+          "exit_price": 0.3878,
+          "gross_pnl": 83.23,
+          "commission": 1.9969,
+          "slippage_cost": 19.9692,
+          "net_pnl": 81.23,
+          "return_pct": 0.4076,
+          "hold_bars": 19,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-12-01 10:00:00",
+          "exit_time": "2026-12-01 14:45:00",
+          "shares": 59100,
+          "entry_price": 0.3342,
+          "exit_price": 0.3298,
+          "gross_pnl": -256.02,
+          "commission": 1.9621,
+          "slippage_cost": 19.6212,
+          "net_pnl": -257.98,
+          "return_pct": -1.3063,
+          "hold_bars": 39,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "pos_t",
+          "entry_time": "2026-12-04 10:20:00",
+          "exit_time": "2026-12-04 11:30:00",
+          "shares": 60400,
+          "entry_price": 0.3332,
+          "exit_price": 0.3298,
+          "gross_pnl": -201.22,
+          "commission": 2.0023,
+          "slippage_cost": 20.0226,
+          "net_pnl": -203.22,
+          "return_pct": -1.0099,
+          "hold_bars": 14,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-12-07 10:00:00",
+          "exit_time": "2026-12-07 10:15:00",
+          "shares": 43600,
+          "entry_price": 0.4648,
+          "exit_price": 0.4632,
+          "gross_pnl": 66.97,
+          "commission": 2.023,
+          "slippage_cost": 20.2304,
+          "net_pnl": 64.95,
+          "return_pct": 0.3205,
           "hold_bars": 3,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "510500",
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-12-07 10:00:00",
+          "exit_time": "2026-12-07 14:50:00",
+          "shares": 52000,
+          "entry_price": 0.3868,
+          "exit_price": 0.3902,
+          "gross_pnl": -176.2,
+          "commission": 2.0202,
+          "slippage_cost": 20.202,
+          "net_pnl": -178.22,
+          "return_pct": -0.8861,
+          "hold_bars": 40,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
           "bucket": "intraday",
           "strategy": "IT_Original_LeaderLeadLag",
           "direction": "pos_t",
-          "entry_time": "2026-12-10 10:45:00",
-          "exit_time": "2026-12-10 10:55:00",
-          "shares": 3000,
-          "entry_price": 6.6253,
-          "exit_price": 6.6637,
-          "gross_pnl": 115.07,
-          "commission": 1.9933,
-          "slippage_cost": 19.9335,
-          "net_pnl": 113.07,
-          "return_pct": 0.5689,
-          "hold_bars": 2,
-          "exit_reason": "vwap_target"
+          "entry_time": "2026-12-07 10:35:00",
+          "exit_time": "2026-12-07 14:50:00",
+          "shares": 60900,
+          "entry_price": 0.3332,
+          "exit_price": 0.3328,
+          "gross_pnl": -20.28,
+          "commission": 2.028,
+          "slippage_cost": 20.2797,
+          "net_pnl": -22.31,
+          "return_pct": -0.1099,
+          "hold_bars": 33,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_LeaderLeadLag",
+          "direction": "rev_t",
+          "entry_time": "2026-12-08 10:15:00",
+          "exit_time": "2026-12-08 14:50:00",
+          "shares": 60000,
+          "entry_price": 0.3358,
+          "exit_price": 0.3382,
+          "gross_pnl": -140.22,
+          "commission": 2.022,
+          "slippage_cost": 20.22,
+          "net_pnl": -142.24,
+          "return_pct": -0.7059,
+          "hold_bars": 37,
+          "exit_reason": "eod_force_flat"
         },
         {
           "symbol": "588000",
@@ -16183,312 +15343,6 @@
           "return_pct": 2.9932,
           "hold_bars": 1,
           "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 11:30:00",
-          "exit_time": "2026-12-10 13:20:00",
-          "shares": 23900,
-          "entry_price": 0.8684,
-          "exit_price": 0.8496,
-          "gross_pnl": -450.73,
-          "commission": 2.053,
-          "slippage_cost": 20.5301,
-          "net_pnl": -452.78,
-          "return_pct": -2.1815,
-          "hold_bars": 4,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512100",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 11:00:00",
-          "exit_time": "2026-12-10 13:35:00",
-          "shares": 7900,
-          "entry_price": 2.5593,
-          "exit_price": 2.5137,
-          "gross_pnl": -359.74,
-          "commission": 2.0038,
-          "slippage_cost": 20.0383,
-          "net_pnl": -361.74,
-          "return_pct": -1.7892,
-          "hold_bars": 13,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "rev_t",
-          "entry_time": "2026-12-11 09:55:00",
-          "exit_time": "2026-12-11 10:10:00",
-          "shares": 32700,
-          "entry_price": 0.6067,
-          "exit_price": 0.6023,
-          "gross_pnl": 143.73,
-          "commission": 1.9767,
-          "slippage_cost": 19.7672,
-          "net_pnl": 141.76,
-          "return_pct": 0.7145,
-          "hold_bars": 3,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:45:00",
-          "exit_time": "2026-12-11 13:25:00",
-          "shares": 32700,
-          "entry_price": 0.6073,
-          "exit_price": 0.6117,
-          "gross_pnl": 143.57,
-          "commission": 1.9931,
-          "slippage_cost": 19.9306,
-          "net_pnl": 141.58,
-          "return_pct": 0.7129,
-          "hold_bars": 14,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "510300",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 11:25:00",
-          "exit_time": "2026-12-11 14:00:00",
-          "shares": 4900,
-          "entry_price": 4.049,
-          "exit_price": 4.068,
-          "gross_pnl": 92.81,
-          "commission": 1.9887,
-          "slippage_cost": 19.8866,
-          "net_pnl": 90.82,
-          "return_pct": 0.4578,
-          "hold_bars": 13,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512980",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 13:05:00",
-          "exit_time": "2026-12-11 14:00:00",
-          "shares": 26800,
-          "entry_price": 0.7494,
-          "exit_price": 0.7546,
-          "gross_pnl": 140.65,
-          "commission": 2.0154,
-          "slippage_cost": 20.1536,
-          "net_pnl": 138.63,
-          "return_pct": 0.6903,
-          "hold_bars": 11,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "510500",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "rev_t",
-          "entry_time": "2026-12-11 09:55:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 3000,
-          "entry_price": 6.4808,
-          "exit_price": 6.5533,
-          "gross_pnl": -217.55,
-          "commission": 1.9551,
-          "slippage_cost": 19.551,
-          "net_pnl": -219.51,
-          "return_pct": -1.129,
-          "hold_bars": 41,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512660",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "rev_t",
-          "entry_time": "2026-12-11 10:00:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 20800,
-          "entry_price": 0.9515,
-          "exit_price": 0.9535,
-          "gross_pnl": -40.61,
-          "commission": 1.9812,
-          "slippage_cost": 19.812,
-          "net_pnl": -42.59,
-          "return_pct": -0.2152,
-          "hold_bars": 40,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:00:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 31000,
-          "entry_price": 0.6403,
-          "exit_price": 0.6447,
-          "gross_pnl": 135.08,
-          "commission": 1.9917,
-          "slippage_cost": 19.9175,
-          "net_pnl": 133.09,
-          "return_pct": 0.6705,
-          "hold_bars": 40,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515030",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:05:00",
-          "exit_time": "2026-12-14 10:30:00",
-          "shares": 16300,
-          "entry_price": 1.2416,
-          "exit_price": 1.2494,
-          "gross_pnl": 126.4,
-          "commission": 2.0302,
-          "slippage_cost": 20.3016,
-          "net_pnl": 124.37,
-          "return_pct": 0.6145,
-          "hold_bars": 5,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512690",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:05:00",
-          "exit_time": "2026-12-14 10:35:00",
-          "shares": 41700,
-          "entry_price": 0.4852,
-          "exit_price": 0.4878,
-          "gross_pnl": 104.81,
-          "commission": 2.0287,
-          "slippage_cost": 20.287,
-          "net_pnl": 102.78,
-          "return_pct": 0.508,
-          "hold_bars": 6,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "159819",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "rev_t",
-          "entry_time": "2026-12-14 10:10:00",
-          "exit_time": "2026-12-14 13:10:00",
-          "shares": 14600,
-          "entry_price": 1.3583,
-          "exit_price": 1.3507,
-          "gross_pnl": 111.62,
-          "commission": 1.9776,
-          "slippage_cost": 19.7757,
-          "net_pnl": 109.65,
-          "return_pct": 0.5529,
-          "hold_bars": 18,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512100",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "rev_t",
-          "entry_time": "2026-12-14 10:15:00",
-          "exit_time": "2026-12-14 13:50:00",
-          "shares": 7900,
-          "entry_price": 2.5207,
-          "exit_price": 2.4932,
-          "gross_pnl": 217.19,
-          "commission": 1.9805,
-          "slippage_cost": 19.8053,
-          "net_pnl": 215.21,
-          "return_pct": 1.0807,
-          "hold_bars": 25,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "510500",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:05:00",
-          "exit_time": "2026-12-14 13:50:00",
-          "shares": 3000,
-          "entry_price": 6.6083,
-          "exit_price": 6.5157,
-          "gross_pnl": -277.69,
-          "commission": 1.9686,
-          "slippage_cost": 19.686,
-          "net_pnl": -279.65,
-          "return_pct": -1.4106,
-          "hold_bars": 27,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "512660",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:05:00",
-          "exit_time": "2026-12-14 13:50:00",
-          "shares": 20800,
-          "entry_price": 0.9695,
-          "exit_price": 0.9525,
-          "gross_pnl": -352.79,
-          "commission": 1.9989,
-          "slippage_cost": 19.9888,
-          "net_pnl": -354.79,
-          "return_pct": -1.7594,
-          "hold_bars": 27,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "159915",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:15:00",
-          "exit_time": "2026-12-14 14:10:00",
-          "shares": 8400,
-          "entry_price": 2.3482,
-          "exit_price": 2.3288,
-          "gross_pnl": -162.44,
-          "commission": 1.9643,
-          "slippage_cost": 19.6434,
-          "net_pnl": -164.41,
-          "return_pct": -0.8335,
-          "hold_bars": 29,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_Original_LeaderLeadLag",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:30:00",
-          "exit_time": "2026-12-14 14:10:00",
-          "shares": 30900,
-          "entry_price": 0.6563,
-          "exit_price": 0.6527,
-          "gross_pnl": -112.92,
-          "commission": 2.0224,
-          "slippage_cost": 20.2241,
-          "net_pnl": -114.95,
-          "return_pct": -0.5668,
-          "hold_bars": 26,
-          "exit_reason": "eod_force_flat"
         }
       ],
       "meta": {
@@ -16503,78 +15357,38 @@
       "bucket": "intraday",
       "slippage_bps": 5.0,
       "metrics": {
-        "num_trades": 194,
-        "wins": 118,
-        "losses": 76,
-        "win_rate_pct": 60.82,
-        "wilson_ci_low_pct": 53.81,
-        "wilson_ci_high_pct": 67.42,
-        "profit_factor": 0.858,
-        "avg_win_pct": 0.769,
-        "avg_loss_pct": -1.393,
-        "payoff_ratio": 0.552,
-        "expectancy_pct": -0.0778,
-        "expectancy_rmb": -15.45,
-        "total_net_pnl_rmb": -2996.96,
-        "total_return_pct": -1.52,
-        "cagr_pct": -9.04,
-        "sharpe": -1.665,
-        "sortino": -1.864,
-        "calmar": -3.614,
-        "max_drawdown_pct": 2.5,
-        "volatility_pct": 5.6,
-        "total_commission_rmb": 387.4,
-        "total_slippage_rmb": 3873.97,
-        "avg_hold_bars": 15.78,
-        "max_consecutive_losses": 6,
+        "num_trades": 30,
+        "wins": 15,
+        "losses": 15,
+        "win_rate_pct": 50.0,
+        "wilson_ci_low_pct": 33.15,
+        "wilson_ci_high_pct": 66.85,
+        "profit_factor": 0.836,
+        "avg_win_pct": 0.614,
+        "avg_loss_pct": -0.735,
+        "payoff_ratio": 0.836,
+        "expectancy_pct": -0.0602,
+        "expectancy_rmb": -12.03,
+        "total_net_pnl_rmb": -361.03,
+        "total_return_pct": -0.12,
+        "cagr_pct": -1.11,
+        "sharpe": -0.899,
+        "sortino": -1.551,
+        "calmar": -2.79,
+        "max_drawdown_pct": 0.4,
+        "volatility_pct": 1.23,
+        "total_commission_rmb": 59.96,
+        "total_slippage_rmb": 599.58,
+        "avg_hold_bars": 17.63,
+        "max_consecutive_losses": 3,
         "quality_score": 0.0
       },
-      "pos_t_count": 87,
-      "pos_t_win_rate_pct": 52.87,
-      "rev_t_count": 107,
-      "rev_t_win_rate_pct": 67.29,
-      "eod_force_flat_rate_pct": 23.2,
+      "pos_t_count": 15,
+      "pos_t_win_rate_pct": 40.0,
+      "rev_t_count": 15,
+      "rev_t_win_rate_pct": 60.0,
+      "eod_force_flat_rate_pct": 40.0,
       "per_etf": [
-        {
-          "code": "515050",
-          "name": "5G通信ETF",
-          "num_trades": 14,
-          "win_rate_pct": 85.71,
-          "expectancy_pct": 0.5628,
-          "net_pnl_rmb": 1611.71
-        },
-        {
-          "code": "515790",
-          "name": "光伏ETF",
-          "num_trades": 11,
-          "win_rate_pct": 81.82,
-          "expectancy_pct": 0.3777,
-          "net_pnl_rmb": 838.26
-        },
-        {
-          "code": "512660",
-          "name": "军工ETF",
-          "num_trades": 13,
-          "win_rate_pct": 69.23,
-          "expectancy_pct": 0.2751,
-          "net_pnl_rmb": 711.49
-        },
-        {
-          "code": "510500",
-          "name": "中证500ETF",
-          "num_trades": 6,
-          "win_rate_pct": 66.67,
-          "expectancy_pct": 0.3272,
-          "net_pnl_rmb": 392.45
-        },
-        {
-          "code": "159915",
-          "name": "创业板ETF",
-          "num_trades": 12,
-          "win_rate_pct": 66.67,
-          "expectancy_pct": 0.1247,
-          "net_pnl_rmb": 292.34
-        },
         {
           "code": "512010",
           "name": "医药ETF",
@@ -16584,317 +15398,467 @@
           "net_pnl_rmb": 234.75
         },
         {
-          "code": "510300",
-          "name": "沪深300ETF",
-          "num_trades": 10,
-          "win_rate_pct": 60.0,
-          "expectancy_pct": 0.0889,
-          "net_pnl_rmb": 177.47
-        },
-        {
-          "code": "159819",
-          "name": "人工智能ETF",
-          "num_trades": 14,
-          "win_rate_pct": 71.43,
-          "expectancy_pct": -0.0489,
-          "net_pnl_rmb": -119.53
-        },
-        {
           "code": "512690",
           "name": "酒ETF",
-          "num_trades": 6,
-          "win_rate_pct": 33.33,
-          "expectancy_pct": -0.1147,
-          "net_pnl_rmb": -141.27
-        },
-        {
-          "code": "512400",
-          "name": "有色金属ETF",
           "num_trades": 5,
           "win_rate_pct": 40.0,
-          "expectancy_pct": -0.1933,
-          "net_pnl_rmb": -203.4
+          "expectancy_pct": 0.0312,
+          "net_pnl_rmb": 28.2
         },
         {
           "code": "515220",
           "name": "煤炭ETF",
-          "num_trades": 12,
+          "num_trades": 4,
           "win_rate_pct": 50.0,
-          "expectancy_pct": -0.12,
-          "net_pnl_rmb": -297.6
-        },
-        {
-          "code": "515030",
-          "name": "新能源车ETF",
-          "num_trades": 15,
-          "win_rate_pct": 60.0,
-          "expectancy_pct": -0.1005,
-          "net_pnl_rmb": -307.1
-        },
-        {
-          "code": "588000",
-          "name": "科创50ETF",
-          "num_trades": 16,
-          "win_rate_pct": 68.75,
-          "expectancy_pct": -0.1744,
-          "net_pnl_rmb": -542.79
-        },
-        {
-          "code": "512170",
-          "name": "医疗ETF",
-          "num_trades": 12,
-          "win_rate_pct": 50.0,
-          "expectancy_pct": -0.2666,
-          "net_pnl_rmb": -631.24
-        },
-        {
-          "code": "512880",
-          "name": "证券ETF",
-          "num_trades": 3,
-          "win_rate_pct": 66.67,
-          "expectancy_pct": -1.2218,
-          "net_pnl_rmb": -735.07
+          "expectancy_pct": -0.1087,
+          "net_pnl_rmb": -86.17
         },
         {
           "code": "512980",
           "name": "传媒ETF",
-          "num_trades": 13,
-          "win_rate_pct": 46.15,
-          "expectancy_pct": -0.3092,
-          "net_pnl_rmb": -818.44
+          "num_trades": 5,
+          "win_rate_pct": 40.0,
+          "expectancy_pct": -0.2037,
+          "net_pnl_rmb": -208.7
         },
         {
-          "code": "512100",
-          "name": "中证1000ETF",
-          "num_trades": 14,
+          "code": "512170",
+          "name": "医疗ETF",
+          "num_trades": 10,
           "win_rate_pct": 50.0,
-          "expectancy_pct": -0.3909,
-          "net_pnl_rmb": -1087.69
-        },
-        {
-          "code": "512480",
-          "name": "半导体ETF",
-          "num_trades": 12,
-          "win_rate_pct": 41.67,
-          "expectancy_pct": -0.9837,
-          "net_pnl_rmb": -2371.3
+          "expectancy_pct": -0.169,
+          "net_pnl_rmb": -329.11
         }
       ],
       "equity_curve": [
         {
-          "date": "2026-10-19",
-          "equity": 200033.86
-        },
-        {
           "date": "2026-10-20",
-          "equity": 199639.75
-        },
-        {
-          "date": "2026-10-21",
-          "equity": 199912.01
+          "equity": 199869.24
         },
         {
           "date": "2026-10-22",
-          "equity": 199940.58
-        },
-        {
-          "date": "2026-10-23",
-          "equity": 200212.15
+          "equity": 199727.19
         },
         {
           "date": "2026-10-26",
-          "equity": 200510.71
+          "equity": 199864.96
         },
         {
           "date": "2026-10-27",
-          "equity": 200254.78
+          "equity": 199609.03
         },
         {
           "date": "2026-10-28",
-          "equity": 200253.96
+          "equity": 199707.84
         },
         {
           "date": "2026-10-29",
-          "equity": 200406.6
+          "equity": 199866.49
         },
         {
           "date": "2026-10-30",
-          "equity": 201752.37
+          "equity": 199990.45
         },
         {
           "date": "2026-11-02",
-          "equity": 199959.56
+          "equity": 199921.86
         },
         {
           "date": "2026-11-03",
-          "equity": 200000.17
+          "equity": 200031.3
         },
         {
           "date": "2026-11-04",
-          "equity": 200261.81
-        },
-        {
-          "date": "2026-11-06",
-          "equity": 200102.06
+          "equity": 200065.61
         },
         {
           "date": "2026-11-09",
-          "equity": 200706.7
+          "equity": 200436.3
         },
         {
           "date": "2026-11-10",
-          "equity": 200863.02
+          "equity": 200360.59
         },
         {
           "date": "2026-11-11",
-          "equity": 201034.47
+          "equity": 200315.05
         },
         {
           "date": "2026-11-12",
-          "equity": 200754.76
+          "equity": 200035.34
         },
         {
           "date": "2026-11-13",
-          "equity": 200382.88
-        },
-        {
-          "date": "2026-11-16",
-          "equity": 199653.19
-        },
-        {
-          "date": "2026-11-17",
-          "equity": 199098.27
-        },
-        {
-          "date": "2026-11-18",
-          "equity": 198892.94
-        },
-        {
-          "date": "2026-11-19",
-          "equity": 198610.88
+          "equity": 199966.8
         },
         {
           "date": "2026-11-20",
-          "equity": 199226.83
-        },
-        {
-          "date": "2026-11-23",
-          "equity": 200449.23
+          "equity": 200104.4
         },
         {
           "date": "2026-11-24",
-          "equity": 200796.55
+          "equity": 200203.08
         },
         {
           "date": "2026-11-25",
-          "equity": 200594.82
+          "equity": 200287.85
         },
         {
           "date": "2026-11-26",
-          "equity": 200478.34
+          "equity": 200053.43
         },
         {
           "date": "2026-11-27",
-          "equity": 197988.65
-        },
-        {
-          "date": "2026-11-30",
-          "equity": 197665.25
+          "equity": 200169.95
         },
         {
           "date": "2026-12-01",
-          "equity": 197591.82
+          "equity": 199911.97
         },
         {
           "date": "2026-12-02",
-          "equity": 198209.7
-        },
-        {
-          "date": "2026-12-03",
-          "equity": 198374.99
+          "equity": 199829.34
         },
         {
           "date": "2026-12-04",
-          "equity": 198174.59
-        },
-        {
-          "date": "2026-12-07",
-          "equity": 198730.01
+          "equity": 199867.65
         },
         {
           "date": "2026-12-08",
-          "equity": 197102.8
+          "equity": 199725.41
         },
         {
           "date": "2026-12-09",
-          "equity": 196922.87
+          "equity": 199661.12
         },
         {
           "date": "2026-12-10",
-          "equity": 196707.03
-        },
-        {
-          "date": "2026-12-11",
-          "equity": 197490.18
-        },
-        {
-          "date": "2026-12-14",
-          "equity": 197003.04
+          "equity": 199638.97
         }
       ],
       "recent_trades": [
         {
-          "symbol": "588000",
+          "symbol": "512980",
           "bucket": "intraday",
           "strategy": "IT_Original_IOPV_SynthSpread",
           "direction": "pos_t",
-          "entry_time": "2026-12-09 10:00:00",
-          "exit_time": "2026-12-09 14:25:00",
-          "shares": 13900,
-          "entry_price": 1.4627,
-          "exit_price": 1.4693,
-          "gross_pnl": 90.82,
-          "commission": 2.0377,
-          "slippage_cost": 20.3774,
-          "net_pnl": 88.78,
-          "return_pct": 0.4367,
-          "hold_bars": 35,
+          "entry_time": "2026-11-04 14:10:00",
+          "exit_time": "2026-11-04 14:50:00",
+          "shares": 25100,
+          "entry_price": 0.8194,
+          "exit_price": 0.8146,
+          "gross_pnl": -120.91,
+          "commission": 2.0507,
+          "slippage_cost": 20.5067,
+          "net_pnl": -122.96,
+          "return_pct": -0.5978,
+          "hold_bars": 8,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512980",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-09 10:00:00",
+          "exit_time": "2026-11-09 10:05:00",
+          "shares": 23800,
+          "entry_price": 0.8464,
+          "exit_price": 0.8566,
+          "gross_pnl": 241.53,
+          "commission": 2.0266,
+          "slippage_cost": 20.2657,
+          "net_pnl": 239.51,
+          "return_pct": 1.1889,
+          "hold_bars": 1,
           "exit_reason": "vwap_target"
         },
         {
-          "symbol": "512100",
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-11-09 10:00:00",
+          "exit_time": "2026-11-09 10:15:00",
+          "shares": 51100,
+          "entry_price": 0.3948,
+          "exit_price": 0.3922,
+          "gross_pnl": 133.19,
+          "commission": 2.0108,
+          "slippage_cost": 20.1078,
+          "net_pnl": 131.18,
+          "return_pct": 0.6502,
+          "hold_bars": 3,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-11-10 10:00:00",
+          "exit_time": "2026-11-10 10:40:00",
+          "shares": 45000,
+          "entry_price": 0.4438,
+          "exit_price": 0.4412,
+          "gross_pnl": 115.09,
+          "commission": 1.9912,
+          "slippage_cost": 19.9125,
+          "net_pnl": 113.1,
+          "return_pct": 0.5663,
+          "hold_bars": 8,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "515220",
           "bucket": "intraday",
           "strategy": "IT_Original_IOPV_SynthSpread",
           "direction": "pos_t",
-          "entry_time": "2026-12-09 10:00:00",
-          "exit_time": "2026-12-09 14:50:00",
-          "shares": 7900,
-          "entry_price": 2.5023,
-          "exit_price": 2.4888,
-          "gross_pnl": -106.61,
-          "commission": 1.9714,
-          "slippage_cost": 19.7144,
-          "net_pnl": -108.59,
-          "return_pct": -0.5493,
+          "entry_time": "2026-11-10 10:05:00",
+          "exit_time": "2026-11-10 14:50:00",
+          "shares": 16700,
+          "entry_price": 1.1926,
+          "exit_price": 1.1814,
+          "gross_pnl": -186.82,
+          "commission": 1.9823,
+          "slippage_cost": 19.8229,
+          "net_pnl": -188.81,
+          "return_pct": -0.948,
+          "hold_bars": 39,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512980",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-11-11 11:30:00",
+          "exit_time": "2026-11-11 14:50:00",
+          "shares": 23500,
+          "entry_price": 0.8516,
+          "exit_price": 0.8534,
+          "gross_pnl": -43.53,
+          "commission": 2.0034,
+          "slippage_cost": 20.0337,
+          "net_pnl": -45.54,
+          "return_pct": -0.2275,
+          "hold_bars": 22,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512980",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-12 10:00:00",
+          "exit_time": "2026-11-12 10:10:00",
+          "shares": 23600,
+          "entry_price": 0.8374,
+          "exit_price": 0.8416,
+          "gross_pnl": 98.19,
+          "commission": 1.9812,
+          "slippage_cost": 19.8122,
+          "net_pnl": 96.21,
+          "return_pct": 0.4868,
+          "hold_bars": 2,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512980",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-12 10:15:00",
+          "exit_time": "2026-11-12 13:20:00",
+          "shares": 23600,
+          "entry_price": 0.8524,
+          "exit_price": 0.8366,
+          "gross_pnl": -373.93,
+          "commission": 1.993,
+          "slippage_cost": 19.9302,
+          "net_pnl": -375.92,
+          "return_pct": -1.8687,
+          "hold_bars": 19,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-13 13:50:00",
+          "exit_time": "2026-11-13 14:50:00",
+          "shares": 46200,
+          "entry_price": 0.4402,
+          "exit_price": 0.4388,
+          "gross_pnl": -66.5,
+          "commission": 2.0305,
+          "slippage_cost": 20.3049,
+          "net_pnl": -68.54,
+          "return_pct": -0.337,
+          "hold_bars": 12,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-20 13:45:00",
+          "exit_time": "2026-11-20 14:40:00",
+          "shares": 53100,
+          "entry_price": 0.3702,
+          "exit_price": 0.3728,
+          "gross_pnl": 139.57,
+          "commission": 1.9727,
+          "slippage_cost": 19.7266,
+          "net_pnl": 137.6,
+          "return_pct": 0.7,
+          "hold_bars": 11,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-11-24 13:15:00",
+          "exit_time": "2026-11-24 14:10:00",
+          "shares": 60200,
+          "entry_price": 0.3288,
+          "exit_price": 0.3272,
+          "gross_pnl": 100.65,
+          "commission": 1.9746,
+          "slippage_cost": 19.7456,
+          "net_pnl": 98.68,
+          "return_pct": 0.4985,
+          "hold_bars": 11,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-11-25 10:10:00",
+          "exit_time": "2026-11-25 14:30:00",
+          "shares": 53400,
+          "entry_price": 0.3758,
+          "exit_price": 0.3742,
+          "gross_pnl": 86.78,
+          "commission": 2.0025,
+          "slippage_cost": 20.025,
+          "net_pnl": 84.77,
+          "return_pct": 0.4224,
+          "hold_bars": 34,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512010",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-26 10:50:00",
+          "exit_time": "2026-11-26 14:10:00",
+          "shares": 53100,
+          "entry_price": 0.3792,
+          "exit_price": 0.3748,
+          "gross_pnl": -232.42,
+          "commission": 2.0019,
+          "slippage_cost": 20.0187,
+          "net_pnl": -234.42,
+          "return_pct": -1.1642,
+          "hold_bars": 22,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512690",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-11-27 13:15:00",
+          "exit_time": "2026-11-27 14:50:00",
+          "shares": 46200,
+          "entry_price": 0.4332,
+          "exit_price": 0.4358,
+          "gross_pnl": 118.53,
+          "commission": 2.0074,
+          "slippage_cost": 20.0739,
+          "net_pnl": 116.52,
+          "return_pct": 0.5822,
+          "hold_bars": 19,
+          "exit_reason": "eod_force_flat"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "pos_t",
+          "entry_time": "2026-12-01 10:00:00",
+          "exit_time": "2026-12-01 14:45:00",
+          "shares": 59100,
+          "entry_price": 0.3342,
+          "exit_price": 0.3298,
+          "gross_pnl": -256.02,
+          "commission": 1.9621,
+          "slippage_cost": 19.6212,
+          "net_pnl": -257.98,
+          "return_pct": -1.3063,
+          "hold_bars": 39,
+          "exit_reason": "intraday_stop"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-12-02 10:00:00",
+          "exit_time": "2026-12-02 14:50:00",
+          "shares": 60600,
+          "entry_price": 0.3298,
+          "exit_price": 0.3312,
+          "gross_pnl": -80.63,
+          "commission": 2.0028,
+          "slippage_cost": 20.0283,
+          "net_pnl": -82.63,
+          "return_pct": -0.4134,
           "hold_bars": 40,
           "exit_reason": "eod_force_flat"
         },
         {
-          "symbol": "512480",
+          "symbol": "512170",
           "bucket": "intraday",
           "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-09 10:00:00",
-          "exit_time": "2026-12-09 14:50:00",
-          "shares": 24500,
-          "entry_price": 0.8304,
-          "exit_price": 0.8266,
-          "gross_pnl": -93.8,
-          "commission": 2.0298,
-          "slippage_cost": 20.2982,
-          "net_pnl": -95.83,
-          "return_pct": -0.471,
-          "hold_bars": 40,
+          "direction": "rev_t",
+          "entry_time": "2026-12-04 10:00:00",
+          "exit_time": "2026-12-04 10:55:00",
+          "shares": 60400,
+          "entry_price": 0.3328,
+          "exit_price": 0.3322,
+          "gross_pnl": 40.32,
+          "commission": 2.0083,
+          "slippage_cost": 20.083,
+          "net_pnl": 38.31,
+          "return_pct": 0.1906,
+          "hold_bars": 11,
+          "exit_reason": "vwap_target"
+        },
+        {
+          "symbol": "512170",
+          "bucket": "intraday",
+          "strategy": "IT_Original_IOPV_SynthSpread",
+          "direction": "rev_t",
+          "entry_time": "2026-12-08 10:15:00",
+          "exit_time": "2026-12-08 14:50:00",
+          "shares": 60000,
+          "entry_price": 0.3358,
+          "exit_price": 0.3382,
+          "gross_pnl": -140.22,
+          "commission": 2.022,
+          "slippage_cost": 20.22,
+          "net_pnl": -142.24,
+          "return_pct": -0.7059,
+          "hold_bars": 37,
           "exit_reason": "eod_force_flat"
         },
         {
@@ -16916,96 +15880,6 @@
           "exit_reason": "eod_force_flat"
         },
         {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 10:10:00",
-          "exit_time": "2026-12-10 10:35:00",
-          "shares": 31500,
-          "entry_price": 0.6323,
-          "exit_price": 0.6357,
-          "gross_pnl": 106.03,
-          "commission": 1.9971,
-          "slippage_cost": 19.971,
-          "net_pnl": 104.03,
-          "return_pct": 0.5223,
-          "hold_bars": 5,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 10:20:00",
-          "exit_time": "2026-12-10 10:40:00",
-          "shares": 30700,
-          "entry_price": 0.6503,
-          "exit_price": 0.6557,
-          "gross_pnl": 164.15,
-          "commission": 2.0047,
-          "slippage_cost": 20.0471,
-          "net_pnl": 162.15,
-          "return_pct": 0.8122,
-          "hold_bars": 4,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512480",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "rev_t",
-          "entry_time": "2026-12-10 10:50:00",
-          "exit_time": "2026-12-10 11:00:00",
-          "shares": 23900,
-          "entry_price": 0.8536,
-          "exit_price": 0.8904,
-          "gross_pnl": -881.24,
-          "commission": 2.0841,
-          "slippage_cost": 20.8408,
-          "net_pnl": -883.32,
-          "return_pct": -4.3299,
-          "hold_bars": 2,
-          "exit_reason": "intraday_stop"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 10:40:00",
-          "exit_time": "2026-12-10 11:00:00",
-          "shares": 31500,
-          "entry_price": 0.6403,
-          "exit_price": 0.6517,
-          "gross_pnl": 357.65,
-          "commission": 2.0349,
-          "slippage_cost": 20.349,
-          "net_pnl": 355.62,
-          "return_pct": 1.7631,
-          "hold_bars": 4,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "512980",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "rev_t",
-          "entry_time": "2026-12-10 10:10:00",
-          "exit_time": "2026-12-10 14:50:00",
-          "shares": 26600,
-          "entry_price": 0.7606,
-          "exit_price": 0.7604,
-          "gross_pnl": 6.37,
-          "commission": 2.0229,
-          "slippage_cost": 20.2293,
-          "net_pnl": 4.35,
-          "return_pct": 0.0215,
-          "hold_bars": 38,
-          "exit_reason": "eod_force_flat"
-        },
-        {
           "symbol": "512010",
           "bucket": "intraday",
           "strategy": "IT_Original_IOPV_SynthSpread",
@@ -17022,186 +15896,6 @@
           "return_pct": -0.1101,
           "hold_bars": 10,
           "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515220",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-10 13:10:00",
-          "exit_time": "2026-12-10 14:50:00",
-          "shares": 17100,
-          "entry_price": 1.1686,
-          "exit_price": 1.1724,
-          "gross_pnl": 65.48,
-          "commission": 2.0016,
-          "slippage_cost": 20.0155,
-          "net_pnl": 63.48,
-          "return_pct": 0.3177,
-          "hold_bars": 20,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "159915",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:10:00",
-          "exit_time": "2026-12-11 11:25:00",
-          "shares": 8600,
-          "entry_price": 2.2851,
-          "exit_price": 2.3088,
-          "gross_pnl": 203.85,
-          "commission": 1.9754,
-          "slippage_cost": 19.7542,
-          "net_pnl": 201.87,
-          "return_pct": 1.0272,
-          "hold_bars": 15,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515030",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:05:00",
-          "exit_time": "2026-12-11 11:25:00",
-          "shares": 16600,
-          "entry_price": 1.1946,
-          "exit_price": 1.2074,
-          "gross_pnl": 212.46,
-          "commission": 1.9937,
-          "slippage_cost": 19.9366,
-          "net_pnl": 210.47,
-          "return_pct": 1.0614,
-          "hold_bars": 16,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "159819",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 10:15:00",
-          "exit_time": "2026-12-11 13:20:00",
-          "shares": 14700,
-          "entry_price": 1.3387,
-          "exit_price": 1.3463,
-          "gross_pnl": 112.57,
-          "commission": 1.9735,
-          "slippage_cost": 19.7348,
-          "net_pnl": 110.59,
-          "return_pct": 0.562,
-          "hold_bars": 19,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "515050",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 13:10:00",
-          "exit_time": "2026-12-11 13:25:00",
-          "shares": 32700,
-          "entry_price": 0.6063,
-          "exit_price": 0.6117,
-          "gross_pnl": 176.29,
-          "commission": 1.9914,
-          "slippage_cost": 19.9143,
-          "net_pnl": 174.29,
-          "return_pct": 0.8791,
-          "hold_bars": 3,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "510300",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-11 11:25:00",
-          "exit_time": "2026-12-11 14:50:00",
-          "shares": 4900,
-          "entry_price": 4.049,
-          "exit_price": 4.067,
-          "gross_pnl": 87.92,
-          "commission": 1.9884,
-          "slippage_cost": 19.8842,
-          "net_pnl": 85.93,
-          "return_pct": 0.4331,
-          "hold_bars": 23,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512170",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:10:00",
-          "exit_time": "2026-12-14 10:40:00",
-          "shares": 58900,
-          "entry_price": 0.3402,
-          "exit_price": 0.3418,
-          "gross_pnl": 97.72,
-          "commission": 2.0085,
-          "slippage_cost": 20.0849,
-          "net_pnl": 95.71,
-          "return_pct": 0.4777,
-          "hold_bars": 6,
-          "exit_reason": "vwap_target"
-        },
-        {
-          "symbol": "588000",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:00:00",
-          "exit_time": "2026-12-14 14:10:00",
-          "shares": 13900,
-          "entry_price": 1.4247,
-          "exit_price": 1.3993,
-          "gross_pnl": -353.23,
-          "commission": 1.9627,
-          "slippage_cost": 19.6268,
-          "net_pnl": -355.19,
-          "return_pct": -1.7936,
-          "hold_bars": 32,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "515790",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:40:00",
-          "exit_time": "2026-12-14 14:10:00",
-          "shares": 30900,
-          "entry_price": 0.6563,
-          "exit_price": 0.6527,
-          "gross_pnl": -112.92,
-          "commission": 2.0224,
-          "slippage_cost": 20.2241,
-          "net_pnl": -114.95,
-          "return_pct": -0.5668,
-          "hold_bars": 24,
-          "exit_reason": "eod_force_flat"
-        },
-        {
-          "symbol": "512400",
-          "bucket": "intraday",
-          "strategy": "IT_Original_IOPV_SynthSpread",
-          "direction": "pos_t",
-          "entry_time": "2026-12-14 10:00:00",
-          "exit_time": "2026-12-14 14:10:00",
-          "shares": 15100,
-          "entry_price": 1.3347,
-          "exit_price": 1.3273,
-          "gross_pnl": -110.7,
-          "commission": 2.0098,
-          "slippage_cost": 20.0981,
-          "net_pnl": -112.71,
-          "return_pct": -0.5592,
-          "hold_bars": 32,
-          "exit_reason": "eod_force_flat"
         }
       ],
       "meta": {
@@ -17216,171 +15910,171 @@
     "IT_Baseline_VWAP_Filtered": [
       {
         "slippage_bps": 0.0,
-        "num_trades": 64,
-        "win_rate_pct": 39.06,
-        "profit_factor": 0.545,
-        "expectancy_pct": -0.4664,
-        "net_pnl_rmb": -6100.16
+        "num_trades": 10,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.558,
+        "expectancy_pct": -0.3147,
+        "net_pnl_rmb": -649.52
       },
       {
         "slippage_bps": 5.0,
-        "num_trades": 64,
-        "win_rate_pct": 39.06,
-        "profit_factor": 0.479,
-        "expectancy_pct": -0.5669,
-        "net_pnl_rmb": -7407.96
+        "num_trades": 10,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.457,
+        "expectancy_pct": -0.4151,
+        "net_pnl_rmb": -853.69
       },
       {
         "slippage_bps": 10.0,
-        "num_trades": 64,
-        "win_rate_pct": 39.06,
-        "profit_factor": 0.42,
-        "expectancy_pct": -0.6675,
-        "net_pnl_rmb": -8715.78
+        "num_trades": 10,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.368,
+        "expectancy_pct": -0.5156,
+        "net_pnl_rmb": -1057.85
       },
       {
         "slippage_bps": 15.0,
-        "num_trades": 64,
-        "win_rate_pct": 39.06,
-        "profit_factor": 0.367,
-        "expectancy_pct": -0.7682,
-        "net_pnl_rmb": -10023.54
+        "num_trades": 10,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.29,
+        "expectancy_pct": -0.6161,
+        "net_pnl_rmb": -1262.0
       }
     ],
     "IT_HighWR_ExhaustionRevert": [
       {
         "slippage_bps": 0.0,
-        "num_trades": 15,
-        "win_rate_pct": 46.67,
-        "profit_factor": 0.503,
-        "expectancy_pct": -0.3872,
-        "net_pnl_rmb": -1205.38
+        "num_trades": 3,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.667,
+        "expectancy_pct": -0.2285,
+        "net_pnl_rmb": -136.97
       },
       {
         "slippage_bps": 5.0,
-        "num_trades": 15,
-        "win_rate_pct": 46.67,
-        "profit_factor": 0.416,
-        "expectancy_pct": -0.4877,
-        "net_pnl_rmb": -1512.97
+        "num_trades": 3,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.561,
+        "expectancy_pct": -0.3288,
+        "net_pnl_rmb": -198.67
       },
       {
         "slippage_bps": 10.0,
-        "num_trades": 15,
-        "win_rate_pct": 40.0,
-        "profit_factor": 0.34,
-        "expectancy_pct": -0.5883,
-        "net_pnl_rmb": -1820.55
+        "num_trades": 3,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.472,
+        "expectancy_pct": -0.4291,
+        "net_pnl_rmb": -260.37
       },
       {
         "slippage_bps": 15.0,
-        "num_trades": 15,
-        "win_rate_pct": 40.0,
-        "profit_factor": 0.277,
-        "expectancy_pct": -0.689,
-        "net_pnl_rmb": -2128.17
+        "num_trades": 3,
+        "win_rate_pct": 33.33,
+        "profit_factor": 0.397,
+        "expectancy_pct": -0.5296,
+        "net_pnl_rmb": -322.07
       }
     ],
     "IT_Original_OpeningGapFade": [
       {
         "slippage_bps": 0.0,
-        "num_trades": 90,
-        "win_rate_pct": 67.78,
-        "profit_factor": 1.713,
-        "expectancy_pct": 0.3325,
-        "net_pnl_rmb": 5934.55
+        "num_trades": 7,
+        "win_rate_pct": 71.43,
+        "profit_factor": 4.053,
+        "expectancy_pct": 0.4512,
+        "net_pnl_rmb": 634.96
       },
       {
         "slippage_bps": 5.0,
-        "num_trades": 90,
-        "win_rate_pct": 66.67,
-        "profit_factor": 1.464,
-        "expectancy_pct": 0.2326,
-        "net_pnl_rmb": 4132.98
+        "num_trades": 7,
+        "win_rate_pct": 71.43,
+        "profit_factor": 2.993,
+        "expectancy_pct": 0.351,
+        "net_pnl_rmb": 494.37
       },
       {
         "slippage_bps": 10.0,
-        "num_trades": 90,
-        "win_rate_pct": 66.67,
-        "profit_factor": 1.245,
-        "expectancy_pct": 0.1327,
-        "net_pnl_rmb": 2331.45
+        "num_trades": 7,
+        "win_rate_pct": 71.43,
+        "profit_factor": 2.228,
+        "expectancy_pct": 0.2508,
+        "net_pnl_rmb": 353.81
       },
       {
         "slippage_bps": 15.0,
-        "num_trades": 90,
-        "win_rate_pct": 65.56,
-        "profit_factor": 1.052,
-        "expectancy_pct": 0.0329,
-        "net_pnl_rmb": 529.89
+        "num_trades": 7,
+        "win_rate_pct": 57.14,
+        "profit_factor": 1.629,
+        "expectancy_pct": 0.1506,
+        "net_pnl_rmb": 213.25
       }
     ],
     "IT_Original_LeaderLeadLag": [
       {
         "slippage_bps": 0.0,
-        "num_trades": 360,
-        "win_rate_pct": 61.11,
-        "profit_factor": 1.069,
-        "expectancy_pct": 0.0321,
-        "net_pnl_rmb": 2328.71
+        "num_trades": 53,
+        "win_rate_pct": 47.17,
+        "profit_factor": 0.663,
+        "expectancy_pct": -0.1545,
+        "net_pnl_rmb": -1618.83
       },
       {
         "slippage_bps": 5.0,
-        "num_trades": 360,
-        "win_rate_pct": 60.0,
-        "profit_factor": 0.866,
-        "expectancy_pct": -0.0678,
-        "net_pnl_rmb": -4877.5
+        "num_trades": 53,
+        "win_rate_pct": 47.17,
+        "profit_factor": 0.499,
+        "expectancy_pct": -0.2544,
+        "net_pnl_rmb": -2682.35
       },
       {
         "slippage_bps": 10.0,
-        "num_trades": 360,
-        "win_rate_pct": 58.89,
-        "profit_factor": 0.694,
-        "expectancy_pct": -0.1678,
-        "net_pnl_rmb": -12083.75
+        "num_trades": 53,
+        "win_rate_pct": 47.17,
+        "profit_factor": 0.367,
+        "expectancy_pct": -0.3544,
+        "net_pnl_rmb": -3745.91
       },
       {
         "slippage_bps": 15.0,
-        "num_trades": 360,
-        "win_rate_pct": 56.67,
-        "profit_factor": 0.546,
-        "expectancy_pct": -0.2677,
-        "net_pnl_rmb": -19289.96
+        "num_trades": 53,
+        "win_rate_pct": 39.62,
+        "profit_factor": 0.261,
+        "expectancy_pct": -0.4543,
+        "net_pnl_rmb": -4809.41
       }
     ],
     "IT_Original_IOPV_SynthSpread": [
       {
         "slippage_bps": 0.0,
-        "num_trades": 194,
-        "win_rate_pct": 60.82,
-        "profit_factor": 1.045,
-        "expectancy_pct": 0.0222,
-        "net_pnl_rmb": 877.08
+        "num_trades": 30,
+        "win_rate_pct": 50.0,
+        "profit_factor": 1.125,
+        "expectancy_pct": 0.0396,
+        "net_pnl_rmb": 238.56
       },
       {
         "slippage_bps": 5.0,
-        "num_trades": 194,
-        "win_rate_pct": 60.82,
-        "profit_factor": 0.858,
-        "expectancy_pct": -0.0778,
-        "net_pnl_rmb": -2996.96
+        "num_trades": 30,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.836,
+        "expectancy_pct": -0.0602,
+        "net_pnl_rmb": -361.03
       },
       {
         "slippage_bps": 10.0,
-        "num_trades": 194,
-        "win_rate_pct": 59.79,
-        "profit_factor": 0.697,
-        "expectancy_pct": -0.1778,
-        "net_pnl_rmb": -6870.85
+        "num_trades": 30,
+        "win_rate_pct": 50.0,
+        "profit_factor": 0.616,
+        "expectancy_pct": -0.16,
+        "net_pnl_rmb": -960.62
       },
       {
         "slippage_bps": 15.0,
-        "num_trades": 194,
-        "win_rate_pct": 59.28,
-        "profit_factor": 0.557,
-        "expectancy_pct": -0.2778,
-        "net_pnl_rmb": -10744.83
+        "num_trades": 30,
+        "win_rate_pct": 46.67,
+        "profit_factor": 0.444,
+        "expectancy_pct": -0.2598,
+        "net_pnl_rmb": -1560.19
       }
     ]
   }

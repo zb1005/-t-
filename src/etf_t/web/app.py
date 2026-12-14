@@ -1,4 +1,4 @@
-"""FastAPI backend serving empirical backtest reports, EOD scans, and real-time Intraday T radar."""
+"""FastAPI backend serving empirical backtest reports, EOD scans, live Intraday T radar, K-line markers, watchlist & archives."""
 
 from __future__ import annotations
 
@@ -13,9 +13,18 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-from etf_t.config import AccountConfig, DEFAULT_ACCOUNT, DEFAULT_ETF_UNIVERSE, REPORTS_DIR, SHARES_DIR
-from etf_t.data.fetcher import fetch_all_daily
+from etf_t.config import AccountConfig, DEFAULT_ACCOUNT, PROJECT_ROOT, REPORTS_DIR, SHARES_DIR
+from etf_t.data.fetcher import fetch_all_daily, fetch_daily_etf
+from etf_t.data.recorder import get_archive_status, record_daily_snapshot
+from etf_t.data.watchlist import (
+    add_watchlist_etf,
+    get_combined_universe,
+    load_watchlist,
+    remove_watchlist_etf,
+)
+from etf_t.scanner.kline_signals import build_kline_chart_payload
 from etf_t.scanner.live_scanner import (
     compute_position_sizing,
     scan_eod_signals,
@@ -32,16 +41,23 @@ def _sanitize_json(obj: Any) -> Any:
         return [_sanitize_json(v) for v in obj]
     return obj
 
+
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 BENCHMARK_PATH = REPORTS_DIR / "latest_benchmark.json"
 
 app = FastAPI(
     title="A股 T+1 ETF 量化做T与主升段监控系统",
-    description="20万实盘版（万0.5免5）｜主升段 + 高胜率波段T + 严格T+1日内T 实证回测与实时Web监控看板",
-    version="1.0.0",
+    description="20万实盘版（万0.5免5）｜主升/蓄势阶段精选日内T + 自选ETF + 实时K线买卖点 + 每日自动归档进化",
+    version="1.2.0",
 )
 
-# Lightweight in-memory TTL caches so live dashboard polling stays fast and avoids API bursts
+
+class WatchlistAddRequest(BaseModel):
+    code: str = Field(..., min_length=4, max_length=12)
+    name: Optional[str] = Field(default=None, max_length=40)
+    note: str = Field(default="", max_length=80)
+
+
 _CACHE: Dict[str, Any] = {
     "daily_map": None,
     "daily_ts": 0.0,
@@ -52,11 +68,26 @@ _CACHE: Dict[str, Any] = {
 }
 
 
+def _invalidate_scan_caches() -> None:
+    _CACHE["eod_scan"] = None
+    _CACHE["eod_ts"] = 0.0
+    _CACHE["realtime"] = None
+    _CACHE["realtime_ts"] = 0.0
+
+
 def _get_daily_map(force: bool = False) -> Dict[str, pd.DataFrame]:
     now = time.time()
+    universe = get_combined_universe()
     if not force and _CACHE["daily_map"] is not None and (now - _CACHE["daily_ts"]) < 1800:
-        return _CACHE["daily_map"]
-    daily = fetch_all_daily(DEFAULT_ETF_UNIVERSE, start_date="2021-01-01", use_cache=not force)
+        # Ensure any newly added custom ETF is fetched into cached daily_map
+        dm: Dict[str, pd.DataFrame] = _CACHE["daily_map"]
+        for m in universe:
+            if m.code not in dm:
+                df = fetch_daily_etf(m.code, start_date="2021-01-01", use_cache=True)
+                if df is not None and not df.empty:
+                    dm[m.code] = df
+        return dm
+    daily = fetch_all_daily(universe, start_date="2021-01-01", use_cache=not force)
     _CACHE["daily_map"] = daily
     _CACHE["daily_ts"] = now
     return daily
@@ -64,12 +95,21 @@ def _get_daily_map(force: bool = False) -> Dict[str, pd.DataFrame]:
 
 def _load_shares_cache() -> Optional[pd.DataFrame]:
     p = SHARES_DIR / "etf_shares_daily.parquet"
+    arch_csv = PROJECT_ROOT / "archive" / "shares" / "etf_shares_history.csv"
+    parts = []
+    if arch_csv.exists():
+        try:
+            parts.append(pd.read_csv(arch_csv, dtype={"code": str}))
+        except Exception:
+            pass
     if p.exists():
         try:
-            return pd.read_parquet(p)
+            parts.append(pd.read_parquet(p))
         except Exception:
-            return None
-    return None
+            pass
+    if not parts:
+        return None
+    return pd.concat(parts, ignore_index=True).drop_duplicates(subset=["date", "code"], keep="last")
 
 
 @app.get("/api/health")
@@ -77,6 +117,7 @@ def health() -> Dict[str, Any]:
     return {
         "status": "ok",
         "benchmark_ready": BENCHMARK_PATH.exists(),
+        "custom_watchlist_count": len(load_watchlist()),
         "account": {
             "initial_capital": DEFAULT_ACCOUNT.initial_capital,
             "commission_rate": DEFAULT_ACCOUNT.commission_rate,
@@ -125,14 +166,77 @@ def get_eod_scan(refresh: bool = False) -> JSONResponse:
 @app.get("/api/scan/realtime")
 def get_realtime_scan(force: bool = False) -> JSONResponse:
     now = time.time()
-    # Respect 3-second minimum cache to avoid hammering quote servers
     if not force and _CACHE["realtime"] is not None and (now - _CACHE["realtime_ts"]) < 3.0:
         return JSONResponse(content=_CACHE["realtime"])
     daily_map = _get_daily_map(force=False)
-    res = _sanitize_json(scan_realtime_intraday_signals(daily_map, account_config=DEFAULT_ACCOUNT))
+    shares_df = _load_shares_cache()
+    res = _sanitize_json(
+        scan_realtime_intraday_signals(daily_map, shares_df=shares_df, account_config=DEFAULT_ACCOUNT)
+    )
     _CACHE["realtime"] = res
     _CACHE["realtime_ts"] = now
     return JSONResponse(content=res)
+
+
+@app.get("/api/kline")
+def get_kline(
+    code: str = Query(..., min_length=6, max_length=6),
+    period: str = Query(default="5m", pattern="^(1m|5m|15m|daily)$"),
+) -> JSONResponse:
+    """Return real-time K-line candlestick OHLCV + VWAP/EMA overlays + explicit buy/sell markers."""
+    daily_map = _get_daily_map(force=False)
+    shares_df = _load_shares_cache()
+    payload = build_kline_chart_payload(code=code, period=period, daily_map=daily_map, shares_df=shares_df)
+    return JSONResponse(content=_sanitize_json(payload))
+
+
+@app.get("/api/watchlist")
+def get_watchlist_api() -> JSONResponse:
+    return JSONResponse(content={"items": load_watchlist()})
+
+
+@app.post("/api/watchlist")
+def add_watchlist_api(req: WatchlistAddRequest) -> JSONResponse:
+    try:
+        entry = add_watchlist_etf(code=req.code, name=req.name, note=req.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # Warm daily cache for newly added custom ETF immediately
+    df = fetch_daily_etf(entry["code"], start_date="2021-01-01", use_cache=True)
+    if _CACHE["daily_map"] is not None and df is not None and not df.empty:
+        _CACHE["daily_map"][entry["code"]] = df
+    _invalidate_scan_caches()
+    return JSONResponse(content={"added": entry, "items": load_watchlist()})
+
+
+@app.delete("/api/watchlist/{code}")
+def delete_watchlist_api(code: str) -> JSONResponse:
+    removed = remove_watchlist_etf(code)
+    if not removed:
+        raise HTTPException(status_code=404, detail=f"自选池中未找到代码 {code}")
+    _invalidate_scan_caches()
+    return JSONResponse(content={"removed": code, "items": load_watchlist()})
+
+
+@app.get("/api/archive/status")
+def archive_status_api() -> JSONResponse:
+    return JSONResponse(content=_sanitize_json(get_archive_status()))
+
+
+@app.post("/api/archive/record")
+def archive_record_api(
+    evolve: bool = Query(default=False),
+    push: bool = Query(default=False),
+) -> JSONResponse:
+    res = record_daily_snapshot(
+        include_1m=True,
+        write_archive=True,
+        run_evolution=evolve,
+        push_to_git=push,
+    )
+    _invalidate_scan_caches()
+    return JSONResponse(content=_sanitize_json({"record": res, "status": get_archive_status()}))
 
 
 @app.get("/api/calculator")
@@ -153,7 +257,6 @@ def position_calculator(
     swing = compute_position_sizing(price, capital_rmb, "swing", cfg)
     intraday = compute_position_sizing(price, capital_rmb, "intraday", cfg)
 
-    # Round-trip breakeven % = 2 * commission + 2 * slippage
     rt_cost_bps = 2.0 * commission_bps + 2.0 * slippage_bps
     breakeven_pct = rt_cost_bps / 100.0
     breakeven_ticks = price * (rt_cost_bps / 10_000.0)

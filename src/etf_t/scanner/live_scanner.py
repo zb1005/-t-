@@ -8,10 +8,17 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from etf_t.config import AccountConfig, DEFAULT_ACCOUNT, DEFAULT_ETF_UNIVERSE, ETF_MAP
+from etf_t.config import AccountConfig, DEFAULT_ACCOUNT, ETFMeta
 from etf_t.data.fetcher import fetch_realtime_quotes
 from etf_t.data.universe import profile_universe
+from etf_t.data.watchlist import get_combined_universe, get_custom_codes
 from etf_t.strategies.main_uptrend import generate_main_uptrend_signals
+from etf_t.strategies.phase import (
+    PHASE_MAIN_UPTREND,
+    PHASE_PRE_CONSOLIDATION,
+    PHASE_WEAK,
+    classify_universe_phases,
+)
 from etf_t.strategies.regime import compute_meta_regime_series, summarize_latest_regime
 from etf_t.strategies.swing_t import generate_swing_t_signals
 
@@ -49,10 +56,14 @@ def scan_eod_signals(
     shares_df: Optional[pd.DataFrame] = None,
     account_config: AccountConfig = DEFAULT_ACCOUNT,
 ) -> Dict[str, Any]:
-    """Scan all 20 ETFs at latest daily bar for Meta-Regime, Main Uptrend, and Swing T signals."""
+    """Scan core + custom watchlist ETFs at latest daily bar for Meta-Regime, Phase, Main Uptrend, and Swing T."""
+    universe = get_combined_universe()
+    custom_codes = get_custom_codes()
+
     regime_df = compute_meta_regime_series(daily_map)
     regime_summary = summarize_latest_regime(regime_df, total_capital=account_config.initial_capital)
     univ_profile = profile_universe(daily_map)
+    phase_map = classify_universe_phases(daily_map, shares_df=shares_df, custom_codes=custom_codes)
 
     mu_pullback = generate_main_uptrend_signals("MU_HighWR_PullbackIgnition", daily_map, shares_df, regime_df)
     mu_r2 = generate_main_uptrend_signals("MU_Baseline_R2Momentum", daily_map, shares_df, regime_df)
@@ -67,7 +78,7 @@ def scan_eod_signals(
     swing_board: List[Dict[str, Any]] = []
     active_alerts: List[Dict[str, Any]] = []
 
-    for meta in DEFAULT_ETF_UNIVERSE:
+    for meta in universe:
         code = meta.code
         if code not in mu_pullback:
             continue
@@ -78,36 +89,30 @@ def scan_eod_signals(
         f_sw = sw_connors[code].iloc[-1]
         f_ac = sw_accum[code].iloc[-1]
         f_ss = sw_share[code].iloc[-1]
+        ph = phase_map.get(code, {})
 
         px = float(f_mu["close"])
         atr14 = float(f_mu["atr14"]) if pd.notna(f_mu["atr14"]) else px * 0.018
         ema5 = float(f_mu["ema5"]) if pd.notna(f_mu["ema5"]) else px
-        ema20 = float(f_mu["ema20"]) if pd.notna(f_mu["ema20"]) else px
-        ema60 = float(f_mu["ema60"]) if pd.notna(f_mu["ema60"]) else px
 
         mu_triggers = []
+        if bool(f_sm["entry_signal"]):
+            mu_triggers.append("Top2主升轮动(冠军)")
         if bool(f_mu["entry_signal"]):
-            mu_triggers.append("主升回踩点火(高胜率)")
+            mu_triggers.append("主升回踩点火")
         if bool(f_r2["entry_signal"]):
             mu_triggers.append("R²放量突破")
         if bool(f_sh["entry_signal"]):
             mu_triggers.append("份额吸筹点火(原创#1)")
-        if bool(f_sm["entry_signal"]):
-            mu_triggers.append("盘中隐蔽吸筹(原创#4)")
 
         sw_triggers = []
-        if bool(f_sw["entry_signal"]):
-            sw_triggers.append("Connors连阴极值(高胜率)")
         if bool(f_ac["entry_signal"]):
-            sw_triggers.append("隔夜错杀+主力吸筹(原创#4)")
+            sw_triggers.append("隔夜错杀+主力吸筹(冠军)")
+        if bool(f_sw["entry_signal"]):
+            sw_triggers.append("Connors连阴极值")
         if bool(f_ss["entry_signal"]):
             sw_triggers.append("份额逆势抄底(原创#1)")
 
-        trend_state = (
-            "多头主升"
-            if (px > ema20 and ema20 > ema60)
-            else ("震荡整理" if px > ema60 * 0.97 else "弱势偏空")
-        )
         flow5 = round(float(f_mu["flow_5d"]) * 100.0, 2) if pd.notna(f_mu["flow_5d"]) else None
         flow15 = round(float(f_mu["flow_15d"]) * 100.0, 2) if pd.notna(f_mu["flow_15d"]) else None
         smart15 = round(float(f_mu["smart_accum_15"]) * 100.0, 2) if pd.notna(f_mu["smart_accum_15"]) else 0.0
@@ -120,9 +125,13 @@ def scan_eod_signals(
                 "code": code,
                 "name": meta.name,
                 "category": meta.category,
+                "is_custom": code in custom_codes,
                 "date": str(f_mu["date"]),
                 "close": round(px, 4),
-                "trend_state": trend_state,
+                "phase": ph.get("phase", PHASE_WEAK),
+                "trend_state": ph.get("phase_zh", "弱势下跌"),
+                "eligible_for_intraday_t": bool(ph.get("eligible_for_intraday_t", False)),
+                "phase_reasons": ph.get("reasons", []),
                 "r2_score": round(float(f_mu["r2_combo"]), 2) if pd.notna(f_mu["r2_combo"]) else 0.0,
                 "bias20_pct": round(float(f_mu["bias20"]) * 100.0, 2) if pd.notna(f_mu["bias20"]) else 0.0,
                 "flow_5d_pct": flow5,
@@ -140,6 +149,9 @@ def scan_eod_signals(
                 "code": code,
                 "name": meta.name,
                 "category": meta.category,
+                "is_custom": code in custom_codes,
+                "phase": ph.get("phase", PHASE_WEAK),
+                "phase_zh": ph.get("phase_zh", "弱势下跌"),
                 "date": str(f_sw["date"]),
                 "close": round(px, 4),
                 "rsi2": round(float(f_sw["rsi2"]), 1) if pd.notna(f_sw["rsi2"]) else 50.0,
@@ -162,6 +174,7 @@ def scan_eod_signals(
                     "type": "主升段",
                     "code": code,
                     "name": meta.name,
+                    "phase_zh": ph.get("phase_zh", ""),
                     "signal": t,
                     "action": "次日开盘附近分批建核心仓",
                     "ref_price": round(px, 4),
@@ -177,6 +190,7 @@ def scan_eod_signals(
                     "type": "波段T低吸",
                     "code": code,
                     "name": meta.name,
+                    "phase_zh": ph.get("phase_zh", ""),
                     "signal": t,
                     "action": "次日开盘/回踩介入波段仓，站回EMA5速锁利",
                     "ref_price": round(px, 4),
@@ -186,12 +200,18 @@ def scan_eod_signals(
                 }
             )
 
-    uptrend_board.sort(key=lambda x: (len(x["triggers"]) > 0, x["r2_score"]), reverse=True)
-    swing_board.sort(key=lambda x: (len(x["triggers"]) > 0, -x["crsi"]), reverse=True)
+    uptrend_board.sort(key=lambda x: (len(x["triggers"]) > 0, x["eligible_for_intraday_t"], x["r2_score"]), reverse=True)
+    swing_board.sort(key=lambda x: (len(x["triggers"]) > 0, x["smart_accum_10d_pct"]), reverse=True)
 
     return {
         "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "regime": regime_summary,
+        "phase_summary": {
+            "main_uptrend_count": sum(1 for p in phase_map.values() if p["phase"] == PHASE_MAIN_UPTREND),
+            "pre_consolidation_count": sum(1 for p in phase_map.values() if p["phase"] == PHASE_PRE_CONSOLIDATION),
+            "weak_filtered_count": sum(1 for p in phase_map.values() if p["phase"] == PHASE_WEAK and not p["is_custom"]),
+            "custom_count": len(custom_codes),
+        },
         "active_alerts": active_alerts,
         "uptrend_board": uptrend_board,
         "swing_board": swing_board,
@@ -201,14 +221,25 @@ def scan_eod_signals(
 
 def scan_realtime_intraday_signals(
     daily_map: Dict[str, pd.DataFrame],
+    shares_df: Optional[pd.DataFrame] = None,
     account_config: AccountConfig = DEFAULT_ACCOUNT,
 ) -> Dict[str, Any]:
-    """Fetch live batch quotes for all 20 ETFs + leader stocks and emit real-time Intraday T signals."""
-    etf_codes = [m.code for m in DEFAULT_ETF_UNIVERSE]
-    leader_codes = sorted({lc for m in DEFAULT_ETF_UNIVERSE for lc in m.leaders})
+    """Fetch live batch quotes for core + custom ETFs and emit Intraday T signals ONLY for eligible phases/watchlist.
+
+    Eligibility rule:
+    - `MAIN_UPTREND` (主升段) -> Eligible (bias toward positive T on dips; protect base against squeeze)
+    - `PRE_UPTREND_CONSOLIDATION` (主升前震荡整理) -> Eligible (full two-sided high-WR Intraday T)
+    - User Custom Watchlist -> Eligible (marked clearly with custom badge & current phase risk warning if weak)
+    - `WEAK_DOWNTREND` (non-custom) -> Blocked from Intraday T alerts to avoid catching falling knives!
+    """
+    universe = get_combined_universe()
+    custom_codes = get_custom_codes()
+    phase_map = classify_universe_phases(daily_map, shares_df=shares_df, custom_codes=custom_codes)
+
+    etf_codes = [m.code for m in universe]
+    leader_codes = sorted({lc for m in universe for lc in m.leaders})
     quotes = fetch_realtime_quotes(etf_codes + leader_codes)
 
-    # Pre-compute previous-day 20d ATR% for dynamic intraday thresholds
     atr_map: Dict[str, float] = {}
     for code, df in daily_map.items():
         if df is None or len(df) < 25:
@@ -224,7 +255,7 @@ def scan_realtime_intraday_signals(
     rows: List[Dict[str, Any]] = []
     live_alerts: List[Dict[str, Any]] = []
 
-    for meta in DEFAULT_ETF_UNIVERSE:
+    for meta in universe:
         q = quotes.get(meta.code)
         if not q or q["price"] <= 0:
             continue
@@ -236,6 +267,21 @@ def scan_realtime_intraday_signals(
         open_gap_pct = (open_p / prev_c - 1.0) * 100.0 if prev_c > 0 else 0.0
         atrp_pct = max(0.9, atr_map.get(meta.code, 0.018) * 100.0)
         vwap_thresh = max(0.55, 0.45 * atrp_pct)
+
+        is_custom = meta.code in custom_codes
+        ph = phase_map.get(meta.code)
+        if ph is None:
+            ph = {
+                "phase": PHASE_PRE_CONSOLIDATION if is_custom else PHASE_WEAK,
+                "phase_zh": "自选监控" if is_custom else "弱势下跌(已过滤)",
+                "t_guidance": "自选实时监控",
+                "eligible_for_intraday_t": is_custom,
+                "eligibility_source": "自选强制监控" if is_custom else "已过滤(缺历史日线)",
+                "reasons": [],
+            }
+
+        phase = str(ph["phase"])
+        eligible = bool(ph["eligible_for_intraday_t"]) and (meta.intraday_suitable or is_custom)
 
         # Leader stock basket return (Original #3 Lead-Lag)
         l_rets = []
@@ -254,46 +300,50 @@ def scan_realtime_intraday_signals(
 
         prem_pct = q.get("premium_pct")
         signals: List[str] = []
-        action_badge = "观望"
+        action_badge = "观望" if eligible else "屏蔽(弱势)"
 
-        if meta.intraday_suitable:
-            # 1) Live IOPV Premium/Discount Arbitrage Pulse (Original #2)
-            if prem_pct is not None and prem_pct >= 0.30:
-                signals.append(f"IOPV异常溢价+{prem_pct:.2f}% → 倒T卖出(原创#2)")
+        if eligible:
+            # 1) Original #4 (Champion): Morning Gap Fade / Reclaim
+            if open_gap_pct >= max(0.68, 0.46 * atrp_pct) and px < vwap:
+                if phase == PHASE_MAIN_UPTREND:
+                    signals.append(f"高开+{open_gap_pct:.2f}%跌破VWAP → 主升减阻轻仓倒T(原创#4)")
+                else:
+                    signals.append(f"高开+{open_gap_pct:.2f}%跌破VWAP → 缺口回补倒T(冠军原创#4)")
                 action_badge = "倒T卖"
-            elif prem_pct is not None and prem_pct <= -0.30:
-                signals.append(f"IOPV恐慌折价{prem_pct:.2f}% → 正T低吸(原创#2)")
+            elif open_gap_pct <= -max(0.68, 0.46 * atrp_pct) and px > vwap:
+                signals.append(f"低开{open_gap_pct:.2f}%站上VWAP → 缺口修复正T(冠军原创#4)")
                 action_badge = "正T买"
 
-            # 2) Live VWAP Dynamic Deviation
+            # 2) Original #2: Live IOPV Premium/Discount Arbitrage Pulse
+            if prem_pct is not None and prem_pct >= 0.30:
+                signals.append(f"IOPV异常溢价+{prem_pct:.2f}% → 限价倒T卖(原创#2)")
+                if action_badge == "观望":
+                    action_badge = "倒T卖"
+            elif prem_pct is not None and prem_pct <= -0.30:
+                signals.append(f"IOPV恐慌折价{prem_pct:.2f}% → 限价正T买(原创#2)")
+                if action_badge == "观望":
+                    action_badge = "正T买"
+
+            # 3) Original #3: Live Leader Lead-Lag Gap
+            if leadlag_gap_pct is not None and leadlag_gap_pct <= -0.50:
+                signals.append(f"跑输中军龙头 {leadlag_gap_pct:.2f}% → 补涨正T(原创#3)")
+                if action_badge == "观望":
+                    action_badge = "正T买"
+            elif leadlag_gap_pct is not None and leadlag_gap_pct >= 0.50:
+                if phase != PHASE_MAIN_UPTREND or vwap_dev_pct > vwap_thresh:
+                    signals.append(f"虚拉跑赢龙头 +{leadlag_gap_pct:.2f}% → 虚高倒T(原创#3)")
+                    if action_badge == "观望":
+                        action_badge = "倒T卖"
+
+            # 4) Dynamic VWAP Excursion
             if vwap_dev_pct <= -vwap_thresh:
                 signals.append(f"跌破VWAP {vwap_dev_pct:.2f}% (阈值-{vwap_thresh:.2f}%) → 关注企稳正T")
                 if action_badge == "观望":
                     action_badge = "正T观察"
-            elif vwap_dev_pct >= vwap_thresh:
+            elif vwap_dev_pct >= vwap_thresh and phase != PHASE_MAIN_UPTREND:
                 signals.append(f"偏离VWAP +{vwap_dev_pct:.2f}% (阈值+{vwap_thresh:.2f}%) → 关注滞涨倒T")
                 if action_badge == "观望":
                     action_badge = "倒T观察"
-
-            # 3) Live Leader Lead-Lag Gap (Original #3)
-            if leadlag_gap_pct is not None and leadlag_gap_pct <= -0.45:
-                signals.append(f"跑输中军龙头 {leadlag_gap_pct:.2f}% → 补涨正T(原创#3)")
-                if action_badge == "观望":
-                    action_badge = "正T买"
-            elif leadlag_gap_pct is not None and leadlag_gap_pct >= 0.45:
-                signals.append(f"虚拉跑赢龙头 +{leadlag_gap_pct:.2f}% → 虚高倒T(原创#3)")
-                if action_badge == "观望":
-                    action_badge = "倒T卖"
-
-            # 4) Morning Gap Fade/Reclaim (Original #4)
-            if open_gap_pct >= 0.75 and px < vwap:
-                signals.append(f"高开+{open_gap_pct:.2f}%跌破VWAP → 缺口回补倒T(原创#4)")
-                if action_badge == "观望":
-                    action_badge = "倒T卖"
-            elif open_gap_pct <= -0.75 and px > vwap:
-                signals.append(f"低开{open_gap_pct:.2f}%站上VWAP → 缺口修复正T(原创#4)")
-                if action_badge == "观望":
-                    action_badge = "正T买"
 
         sizing = compute_position_sizing(px, account_config.initial_capital, "intraday", account_config)
 
@@ -301,6 +351,13 @@ def scan_realtime_intraday_signals(
             "code": meta.code,
             "name": meta.name,
             "category": meta.category,
+            "is_custom": is_custom,
+            "phase": phase,
+            "phase_zh": ph["phase_zh"],
+            "eligibility_source": ph["eligibility_source"],
+            "phase_reasons": ph.get("reasons", []),
+            "t_guidance": ph.get("t_guidance", ""),
+            "eligible_for_intraday_t": eligible,
             "intraday_suitable": meta.intraday_suitable,
             "price": px,
             "pct_chg": q["pct_chg"],
@@ -324,11 +381,14 @@ def scan_realtime_intraday_signals(
         }
         rows.append(row_obj)
 
-        if signals:
+        if eligible and signals:
             live_alerts.append(
                 {
                     "code": meta.code,
                     "name": meta.name,
+                    "is_custom": is_custom,
+                    "phase_zh": ph["phase_zh"],
+                    "eligibility_source": ph["eligibility_source"],
                     "action_badge": action_badge,
                     "price": px,
                     "vwap": vwap,
@@ -341,10 +401,18 @@ def scan_realtime_intraday_signals(
                 }
             )
 
-    rows.sort(key=lambda x: (len(x["signals"]) > 0, abs(x["vwap_dev_pct"])), reverse=True)
+    rows.sort(
+        key=lambda x: (x["eligible_for_intraday_t"], len(x["signals"]) > 0, x["is_custom"], abs(x["vwap_dev_pct"])),
+        reverse=True,
+    )
+    eligible_count = sum(1 for r in rows if r["eligible_for_intraday_t"])
     return {
         "fetched_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "source": "Tencent qt.gtimg.cn (实时含VWAP/IOPV/5档盘口)",
+        "filter_rule": "仅对「主升段」「主升前震荡整理」及「用户自选」ETF 启用日内T信号，自动屏蔽弱势下跌标的",
+        "eligible_count": eligible_count,
+        "filtered_out_count": len(rows) - eligible_count,
+        "custom_count": len(custom_codes),
         "live_alerts": live_alerts,
         "etfs": rows,
     }

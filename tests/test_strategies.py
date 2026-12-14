@@ -93,3 +93,60 @@ def test_split_auto_repair():
     assert jump < 0.02
     assert repaired["volume"].iloc[1] > 195.0
 
+
+def test_phase_classifier_and_custom_override():
+    from etf_t.strategies.phase import (
+        PHASE_MAIN_UPTREND,
+        PHASE_WEAK,
+        classify_single_etf_phase,
+        compute_historical_intraday_eligibility_mask,
+    )
+
+    dates = pd.bdate_range("2025-01-02", periods=100).strftime("%Y-%m-%d")
+    # Smooth strong uptrend -> MAIN_UPTREND (eligible)
+    up_c = np.linspace(1.0, 1.55, 100)
+    df_up = pd.DataFrame(
+        {
+            "date": dates,
+            "open": up_c * 0.996,
+            "high": up_c * 1.006,
+            "low": up_c * 0.993,
+            "close": up_c,
+            "volume": 1e8,
+            "amount": 1e8 * up_c,
+        }
+    )
+    ph_up = classify_single_etf_phase(df_up, is_custom=False)
+    assert ph_up["phase"] == PHASE_MAIN_UPTREND
+    assert ph_up["eligible_for_intraday_t"] is True
+
+    # Smooth downtrend -> WEAK_DOWNTREND (blocked unless custom watchlist!)
+    dn_c = np.linspace(1.6, 1.0, 100)
+    df_dn = pd.DataFrame(
+        {
+            "date": dates,
+            "open": dn_c * 1.004,
+            "high": dn_c * 1.006,
+            "low": dn_c * 0.994,
+            "close": dn_c,
+            "volume": 1e8,
+            "amount": 1e8 * dn_c,
+        }
+    )
+    ph_dn = classify_single_etf_phase(df_dn, is_custom=False)
+    assert ph_dn["phase"] == PHASE_WEAK
+    assert ph_dn["eligible_for_intraday_t"] is False
+
+    ph_dn_custom = classify_single_etf_phase(df_dn, is_custom=True)
+    assert ph_dn_custom["phase"] == PHASE_WEAK
+    assert ph_dn_custom["eligible_for_intraday_t"] is True
+
+    # Zero-lookahead check on historical mask: mutating day 95 must NOT change day 95's known morning phase
+    df_mut = df_up.copy()
+    df_mut.loc[95:, "close"] *= 0.4
+    df_mut.loc[95:, "open"] *= 0.4
+    m_orig = compute_historical_intraday_eligibility_mask(df_up)
+    m_mut = compute_historical_intraday_eligibility_mask(df_mut)
+    assert m_orig[dates[95]] == m_mut[dates[95]]
+
+

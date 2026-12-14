@@ -196,23 +196,28 @@ def run_full_benchmark(
         res["meta"] = STRATEGY_META[name]
         sw_results[name] = res
 
-    # 3) Intraday T strategies + Slippage stress test (0, 5, 10, 15 bps)
+    # 3) Intraday T strategies + Slippage stress test (0, 5, 10, 15 bps) with T-1 Phase Eligibility Gate
     from etf_t.config import ETF_MAP
     from etf_t.strategies.intraday_t import prepare_intraday_frame
+    from etf_t.strategies.phase import compute_historical_intraday_eligibility_mask
 
     bench_bars = intraday_map.get("510300")
     prepared_intraday: Dict[str, Any] = {}
+    prepared_phase_masks: Dict[str, Dict[str, str]] = {}
     for code, idf in intraday_map.items():
         meta = ETF_MAP.get(code)
         if meta is None or not meta.intraday_suitable or idf is None or len(idf) < 60:
             continue
         leaders_list = [leader_intraday_map[lc] for lc in meta.leaders if lc in leader_intraday_map]
+        ddf = daily_map.get(code)
         prepared_intraday[code] = prepare_intraday_frame(
             idf,
-            daily_df=daily_map.get(code),
+            daily_df=ddf,
             leader_bars=leaders_list if leaders_list else None,
             bench_bars=bench_bars,
         )
+        if ddf is not None:
+            prepared_phase_masks[code] = compute_historical_intraday_eligibility_mask(ddf, code=code)
 
     it_names = [
         "IT_Baseline_VWAP_Filtered",
@@ -235,6 +240,7 @@ def run_full_benchmark(
             t_config=t_cfg,
             slippage_bps=slippage_bps,
             prepared_intraday_map=prepared_intraday,
+            prepared_phase_masks=prepared_phase_masks,
         )
         base_res["meta"] = STRATEGY_META[name]
         it_results[name] = base_res
@@ -253,6 +259,7 @@ def run_full_benchmark(
                     t_config=t_cfg,
                     slippage_bps=sbps,
                     prepared_intraday_map=prepared_intraday,
+                    prepared_phase_masks=prepared_phase_masks,
                 )
             )
             m = sr["metrics"]

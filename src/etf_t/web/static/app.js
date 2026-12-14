@@ -1,15 +1,21 @@
-/* Interactive Web Dashboard Controller for A-share T+1 ETF Quant System */
+/* Interactive Web Dashboard Controller: Phase-Filtered Intraday T, Watchlist, Real-time K-line Markers & Evolution */
 
 const state = {
   benchmark: null,
   eod: null,
   realtime: null,
+  watchlist: [],
+  archiveStatus: null,
+  rtFilterMode: "ELIGIBLE", // ELIGIBLE (主升/蓄势/自选) | ALL
+  klineCode: null,
+  klinePeriod: "5m",        // 1m | 5m | 15m | daily
   selectedCategory: "ALL",
   selectedSort: "quality_score",
   selectedStrategy: null,
   pollTimer: null,
   charts: {
     combined: null,
+    kline: null,
     detail: null,
     stress: null,
   },
@@ -40,7 +46,7 @@ function dirClass(v) {
   return "muted";
 }
 
-function showToast(msg, ms = 2600) {
+function showToast(msg, ms = 2800) {
   const el = document.getElementById("status-toast");
   if (!el) return;
   el.textContent = msg;
@@ -57,23 +63,36 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+function phaseBadgeClass(phase) {
+  if (phase === "MAIN_UPTREND") return "pill-buy";
+  if (phase === "PRE_UPTREND_CONSOLIDATION") return "pill-watch";
+  return "pill-neutral";
+}
+
 /* ---------- Navigation Tabs ---------- */
+function switchTab(target) {
+  document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === target));
+  document.querySelectorAll(".tab-panel").forEach((sec) => {
+    sec.classList.toggle("active", sec.id === `tab-${target}`);
+  });
+  setTimeout(() => {
+    Object.values(state.charts).forEach((ch) => ch && ch.resize());
+  }, 60);
+}
+
 function initTabs() {
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.tab;
-      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".tab-panel").forEach((sec) => {
-        sec.classList.toggle("active", sec.id === `tab-${target}`);
-      });
-      setTimeout(() => {
-        Object.values(state.charts).forEach((ch) => ch && ch.resize());
-      }, 60);
+      switchTab(target);
+      if (target === "realtime" && state.klineCode && !state.charts.kline) {
+        loadKline(state.klineCode, state.klinePeriod);
+      }
     });
   });
 }
 
-/* ---------- Render Tab 1: Overview & Meta-Regime ---------- */
+/* ---------- Tab 1: Overview & Meta-Regime ---------- */
 function renderRegime(regime) {
   if (!regime) return;
   const tag = document.getElementById("regime-tag");
@@ -118,15 +137,14 @@ function renderOverview(bench) {
   document.getElementById("data-coverage-summary").textContent =
     `日线 ${cov.daily_etfs || 20} 只 (${cov.daily_start || ""} ~ ${cov.daily_end || ""}) ｜ 5m实盘K线 ${cov.intraday_5m_days || 0} 交易日 ｜ 权重龙头 ${cov.leader_5m_stocks || 0} 只 ｜ 官方份额 ${cov.sse_share_days || 0} 日`;
 
-  // Champions cards
   const champs = bench.champions || {};
   const champDefs = [
-    { key: champs.best_main_uptrend, label: "主升段·最高胜率冠军", group: bench.main_uptrend },
+    { key: champs.best_main_uptrend, label: "主升段·实证冠军", group: bench.main_uptrend },
     { key: champs.best_swing_t, label: "波段T·最高胜率冠军", group: bench.swing_t },
     { key: champs.best_intraday_t, label: "日内T·最高胜率冠军", group: bench.intraday_t },
   ];
 
-  const cardsHtml = champDefs
+  document.getElementById("champions-grid").innerHTML = champDefs
     .map((cd) => {
       const obj = cd.group && cd.group[cd.key];
       if (!obj) return "";
@@ -153,9 +171,7 @@ function renderOverview(bench) {
         </article>`;
     })
     .join("");
-  document.getElementById("champions-grid").innerHTML = cardsHtml;
 
-  // Combined portfolio KPIs & ECharts
   const comb = bench.combined_portfolio;
   if (!comb) return;
   const cm = comb.combined_metrics;
@@ -214,25 +230,335 @@ function renderCombinedChart(curve) {
   });
 }
 
-/* ---------- Render Tab 2: Live Intraday T Radar ---------- */
+/* ---------- Custom Watchlist Management ---------- */
+function renderWatchlistChips() {
+  const box = document.getElementById("wl-chips-box");
+  if (!box) return;
+  if (!state.watchlist.length) {
+    box.innerHTML = `<span class="section-sub">暂无自选 ETF（输入 6 位代码即可添加，如 513180、588200、159995）</span>`;
+    return;
+  }
+  box.innerHTML = state.watchlist
+    .map(
+      (it) => `
+      <span class="wl-chip" data-code="${escapeHtml(it.code)}" title="点击查看 ${escapeHtml(it.code)} 实时K线与买卖点">
+        <span class="mono">${escapeHtml(it.code)}</span>
+        <span>${escapeHtml(it.name)}</span>
+        ${it.note ? `<span class="muted">(${escapeHtml(it.note)})</span>` : ""}
+        <button class="wl-chip-del" data-del="${escapeHtml(it.code)}" type="button" title="移出自选">&times;</button>
+      </span>`
+    )
+    .join("");
+
+  box.querySelectorAll(".wl-chip").forEach((chip) => {
+    chip.addEventListener("click", (e) => {
+      if (e.target.classList.contains("wl-chip-del")) return;
+      const code = chip.dataset.code;
+      selectKlineEtf(code, state.klinePeriod);
+    });
+  });
+
+  box.querySelectorAll(".wl-chip-del").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.del;
+      await removeWatchlistCode(code);
+    });
+  });
+}
+
+async function loadWatchlist() {
+  try {
+    const res = await fetch("/api/watchlist");
+    if (!res.ok) return;
+    const d = await res.json();
+    state.watchlist = d.items || [];
+    renderWatchlistChips();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function addWatchlistCode() {
+  const codeInput = document.getElementById("wl-code-input");
+  const noteInput = document.getElementById("wl-note-input");
+  const code = (codeInput.value || "").trim();
+  const note = (noteInput.value || "").trim();
+  if (!code) {
+    showToast("请输入 6 位 A 股 ETF 代码");
+    return;
+  }
+  const btn = document.getElementById("btn-wl-add");
+  btn.disabled = true;
+  btn.textContent = "校验中...";
+  try {
+    const res = await fetch("/api/watchlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, note }),
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      showToast(d.detail || "添加自选失败");
+      return;
+    }
+    state.watchlist = d.items || [];
+    codeInput.value = "";
+    noteInput.value = "";
+    renderWatchlistChips();
+    showToast(`已添加自选 ${d.added.code} ${d.added.name}，正在加载实时K线与行情`);
+    await Promise.all([loadRealtime(true), loadEod()]);
+    selectKlineEtf(d.added.code, state.klinePeriod);
+  } catch (err) {
+    showToast("添加自选请求异常");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "+ 添加自选";
+  }
+}
+
+async function removeWatchlistCode(code) {
+  try {
+    const res = await fetch(`/api/watchlist/${encodeURIComponent(code)}`, { method: "DELETE" });
+    if (!res.ok) return;
+    const d = await res.json();
+    state.watchlist = d.items || [];
+    renderWatchlistChips();
+    showToast(`已将 ${code} 移出自选`);
+    await Promise.all([loadRealtime(true), loadEod()]);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ---------- Real-time K-Line Candlestick Chart + Buy/Sell Markers ---------- */
+function selectKlineEtf(code, period = null) {
+  if (!code) return;
+  state.klineCode = code;
+  if (period) {
+    state.klinePeriod = period;
+    document.querySelectorAll("#kline-period-pills .filter-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.period === period);
+    });
+  }
+  loadKline(state.klineCode, state.klinePeriod);
+}
+
+async function loadKline(code, period = "5m") {
+  if (!code) return;
+  const strip = document.getElementById("kline-quote-strip");
+  if (strip) strip.textContent = `正在加载 ${code} (${period}) 实时 K 线与买卖点...`;
+  try {
+    const res = await fetch(`/api/kline?code=${encodeURIComponent(code)}&period=${encodeURIComponent(period)}`);
+    if (!res.ok) throw new Error("kline fetch failed");
+    const payload = await res.json();
+    renderKlinePanel(payload);
+  } catch (err) {
+    console.error(err);
+    if (strip) strip.textContent = `加载 ${code} K 线失败，请稍后重试。`;
+  }
+}
+
+function renderKlinePanel(data) {
+  const ph = data.phase_info || {};
+  const q = data.live_quote || {};
+  const bars = data.bars || [];
+  const markers = data.markers || [];
+
+  document.getElementById("kline-title").textContent = `${data.code} ${data.name} — 实时 K 线与买卖点`;
+  const pBadge = document.getElementById("kline-phase-badge");
+  pBadge.textContent = `${ph.phase_zh || "--"}${ph.is_custom ? " · 自选" : ""}`;
+  pBadge.className = `pill ${phaseBadgeClass(ph.phase)}`;
+  document.getElementById("kline-phase-reasons").textContent =
+    `${(ph.reasons || []).join(" · ") || ph.t_guidance || ""} ｜ ${ph.t_guidance || ""}`;
+
+  // Update quote strip
+  const strip = document.getElementById("kline-quote-strip");
+  const premText = q.premium_pct !== null && q.premium_pct !== undefined ? fmtSigned(q.premium_pct, 2, "%") : "--";
+  strip.innerHTML = `
+    <span>现价 <strong class="${dirClass(q.pct_chg)}">${fmtNum(q.price, 3)} (${fmtSigned(q.pct_chg, 2, "%")})</strong></span>
+    <span>实时VWAP <strong>${fmtNum(q.vwap, 3)}</strong> (${fmtSigned(q.vwap_dev_pct, 2, "%")})</span>
+    <span>IOPV <strong>${q.iopv ? fmtNum(q.iopv, 3) : "--"}</strong> (折溢价 <strong class="${dirClass(q.premium_pct)}">${premText}</strong>)</span>
+    <span>买一/卖一 <strong>${fmtNum(q.bid1, 3)} / ${fmtNum(q.ask1, 3)}</strong> (${fmtNum(q.spread_bps, 1)} bps)</span>
+    <span>本图买卖点 <strong>${markers.length} 个</strong></span>
+    <span class="muted">更新 ${escapeHtml(q.update_time || "--")}</span>`;
+
+  // Render marker summary chips below chart
+  const mBox = document.getElementById("kline-markers-strip");
+  if (!markers.length) {
+    mBox.innerHTML = `<span class="section-sub">当前窗口内暂无触发买卖点（等待价格触及 VWAP 动态带 / 早盘缺口 / 主升波段触发条件）。</span>`;
+  } else {
+    mBox.innerHTML = [...markers]
+      .reverse()
+      .slice(0, 10)
+      .map((m) => {
+        const isBuy = m.kind === "buy" || m.kind === "live_buy" || m.kind === "exit_buy";
+        const cls = m.kind.startsWith("exit") ? "pill-origin" : isBuy ? "pill-buy" : "pill-sell";
+        return `<span class="marker-chip" title="${escapeHtml(m.detail)}">
+          <span class="pill ${cls}">${escapeHtml(m.label)}</span>
+          <span>${escapeHtml(m.ts.slice(5, 16))}</span>
+          <strong>${fmtNum(m.price, 3)}</strong>
+          <span class="muted">${escapeHtml(m.strategy)}</span>
+        </span>`;
+      })
+      .join("");
+  }
+
+  renderKlineChart(data);
+}
+
+function renderKlineChart(data) {
+  const el = document.getElementById("chart-live-kline");
+  if (!el || typeof echarts === "undefined") return;
+  const bars = data.bars || [];
+  if (!bars.length) return;
+  if (!state.charts.kline) state.charts.kline = echarts.init(el);
+
+  const isDaily = data.period === "daily";
+  const xs = bars.map((b) => (isDaily ? b.ts : b.ts.slice(5, 16)));
+  const tsToX = new Map(bars.map((b, i) => [b.ts, xs[i]]));
+  // ECharts candlestick data format: [open, close, lowest, highest]
+  const ohlc = bars.map((b) => [b.open, b.close, b.low, b.high]);
+  const vols = bars.map((b) => ({
+    value: b.volume,
+    itemStyle: { color: b.close >= b.open ? "rgba(196,49,49,0.55)" : "rgba(18,124,86,0.55)" },
+  }));
+
+  // Map markers to ECharts markPoints directly onto candlestick series
+  const markerLookup = {};
+  const markPoints = (data.markers || [])
+    .filter((m) => tsToX.has(m.ts))
+    .map((m) => {
+      const xLabel = tsToX.get(m.ts);
+      markerLookup[xLabel] = (markerLookup[xLabel] || []).concat(m.detail);
+      const isBuy = m.kind === "buy" || m.kind === "live_buy";
+      const isSell = m.kind === "sell" || m.kind === "live_sell";
+      const bg = isBuy ? "#c43131" : isSell ? "#127c56" : "#1b365d";
+      const yOffset = isBuy || m.kind === "exit_buy" ? 16 : -16;
+      return {
+        name: m.label,
+        coord: [xLabel, m.price],
+        value: m.label,
+        symbol: "roundRect",
+        symbolSize: [Math.max(40, m.label.length * 13 + 10), 20],
+        symbolOffset: [0, yOffset],
+        itemStyle: { color: bg, borderColor: "#ffffff", borderWidth: 1 },
+        label: { color: "#ffffff", fontSize: 10.5, fontWeight: 700, fontFamily: "Noto Sans SC" },
+        tooltip: { formatter: () => escapeHtml(m.detail) },
+      };
+    });
+
+  const overlaySeries = isDaily
+    ? [
+        { name: "EMA5", type: "line", data: bars.map((b) => b.ema5), showSymbol: false, itemStyle: { color: "#b45309" }, lineStyle: { width: 1.3, color: "#b45309" } },
+        { name: "EMA20", type: "line", data: bars.map((b) => b.ema20), showSymbol: false, itemStyle: { color: "#1b365d" }, lineStyle: { width: 1.7, color: "#1b365d" } },
+        { name: "EMA60", type: "line", data: bars.map((b) => b.ema60), showSymbol: false, itemStyle: { color: "#5c6f82" }, lineStyle: { width: 1.5, type: "dashed", color: "#5c6f82" } },
+      ]
+    : [
+        { name: "VWAP均价", type: "line", data: bars.map((b) => b.vwap), showSymbol: false, itemStyle: { color: "#1b365d" }, lineStyle: { width: 2.0, color: "#1b365d" } },
+        { name: "做T上轨", type: "line", data: bars.map((b) => b.vwap_upper), showSymbol: false, itemStyle: { color: "#127c56" }, lineStyle: { width: 1.1, type: "dashed", color: "rgba(18,124,86,0.65)" } },
+        { name: "做T下轨", type: "line", data: bars.map((b) => b.vwap_lower), showSymbol: false, itemStyle: { color: "#c43131" }, lineStyle: { width: 1.1, type: "dashed", color: "rgba(196,49,49,0.65)" } },
+      ];
+
+  const defaultStartPct = bars.length > 90 ? Math.max(0, Math.round((1 - 85 / bars.length) * 100)) : 0;
+
+  state.charts.kline.setOption(
+    {
+      animation: false,
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "cross" },
+        formatter: (params) => {
+          if (!params || !params.length) return "";
+          const x = params[0].axisValue;
+          const idx = params[0].dataIndex;
+          const b = bars[idx];
+          if (!b) return x;
+          let html = `<div style="font-family:IBM Plex Mono,monospace;font-size:12px;">
+            <strong>${escapeHtml(b.ts)}</strong><br/>
+            开 ${b.open.toFixed(4)} &nbsp; 高 ${b.high.toFixed(4)}<br/>
+            低 ${b.low.toFixed(4)} &nbsp; 收 <strong>${b.close.toFixed(4)}</strong><br/>`;
+          if (!isDaily && b.vwap) {
+            html += `VWAP ${b.vwap.toFixed(4)} (偏离 ${((b.close / b.vwap - 1) * 100).toFixed(2)}%)<br/>`;
+          } else if (isDaily && b.ema20) {
+            html += `EMA5 ${fmtNum(b.ema5, 3)} / EMA20 ${fmtNum(b.ema20, 3)} / EMA60 ${fmtNum(b.ema60, 3)}<br/>`;
+          }
+          if (markerLookup[x]) {
+            html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #ddd;color:#c43131;font-family:Noto Sans SC,sans-serif;">
+              ${markerLookup[x].map(escapeHtml).join("<br/>")}
+            </div>`;
+          }
+          html += `</div>`;
+          return html;
+        },
+      },
+      legend: { top: 0, right: 12, textStyle: { fontSize: 11.5 } },
+      axisPointer: { link: [{ xAxisIndex: "all" }] },
+      grid: [
+        { left: 62, right: 26, top: 34, height: "58%" },
+        { left: 62, right: 26, top: "73%", height: "14%" },
+      ],
+      xAxis: [
+        { type: "category", data: xs, boundaryGap: true, axisLine: { lineStyle: { color: "#cfc8ba" } }, axisLabel: { show: false } },
+        { type: "category", gridIndex: 1, data: xs, boundaryGap: true, axisLine: { lineStyle: { color: "#cfc8ba" } }, axisLabel: { fontSize: 10.5 } },
+      ],
+      yAxis: [
+        { scale: true, splitArea: { show: false }, axisLabel: { fontFamily: "IBM Plex Mono", fontSize: 11 }, splitLine: { lineStyle: { color: "#eeeae0" } } },
+        { gridIndex: 1, splitNumber: 2, axisLabel: { show: false }, axisLine: { show: false }, splitLine: { show: false } },
+      ],
+      dataZoom: [
+        { type: "inside", xAxisIndex: [0, 1], start: defaultStartPct, end: 100 },
+        { type: "slider", xAxisIndex: [0, 1], bottom: 2, height: 18, start: defaultStartPct, end: 100 },
+      ],
+      series: [
+        {
+          name: "K线",
+          type: "candlestick",
+          data: ohlc,
+          itemStyle: {
+            color: "#c43131",
+            color0: "#127c56",
+            borderColor: "#c43131",
+            borderColor0: "#127c56",
+          },
+          markPoint: { data: markPoints },
+        },
+        ...overlaySeries,
+        {
+          name: "成交量",
+          type: "bar",
+          xAxisIndex: 1,
+          yAxisIndex: 1,
+          data: vols,
+        },
+      ],
+    },
+    true
+  );
+}
+
+/* ---------- Tab 2: Live Intraday T Radar ---------- */
 function renderRealtime(rt) {
   if (!rt) return;
   document.getElementById("realtime-fetched-at").textContent = `行情刷新：${rt.fetched_at} ｜ ${rt.source}`;
   const alerts = rt.live_alerts || [];
   document.getElementById("badge-live-count").textContent = String(alerts.length);
 
+  document.getElementById("intraday-filter-summary").textContent =
+    `${rt.filter_rule || ""} — 当前已入选 ${rt.eligible_count || 0} 只（含自选 ${rt.custom_count || 0} 只），已自动屏蔽弱势下跌 ${rt.filtered_out_count || 0} 只。`;
+
   const alertBox = document.getElementById("live-alerts-container");
   if (!alerts.length) {
-    alertBox.innerHTML = `<div class="empty-state">当前无极端盘中错配信号（IOPV折溢价、VWAP极值与龙头Lead-Lag均处于常规波动带内，耐心等待高胜率击球点）。</div>`;
+    alertBox.innerHTML = `<div class="empty-state">当前「主升段 / 蓄势整理 / 自选」标的中暂无极端盘中错配信号，耐心等待高胜率击球点。</div>`;
   } else {
     alertBox.innerHTML = alerts
       .map((a) => {
         const isSell = a.action_badge.includes("倒T");
         const pillCls = isSell ? "pill-sell" : "pill-buy";
         return `
-          <div class="alert-item ${isSell ? "alert-sell" : ""}">
+          <div class="alert-item ${isSell ? "alert-sell" : ""}" style="cursor:pointer;" data-kline-code="${escapeHtml(a.code)}" data-price="${a.price}">
             <div class="alert-head">
-              <span class="alert-code">${escapeHtml(a.code)} ${escapeHtml(a.name)}</span>
+              <span class="alert-code">${escapeHtml(a.code)} ${escapeHtml(a.name)} <span class="pill pill-neutral">${escapeHtml(a.phase_zh || "")}</span></span>
               <span class="pill ${pillCls}">${escapeHtml(a.action_badge)}</span>
             </div>
             <div class="alert-body">${a.signals.map(escapeHtml).join("<br/>")}</div>
@@ -244,10 +570,31 @@ function renderRealtime(rt) {
           </div>`;
       })
       .join("");
+
+    alertBox.querySelectorAll(".alert-item").forEach((card) => {
+      card.addEventListener("click", () => {
+        const code = card.dataset.klineCode;
+        document.getElementById("calc-price").value = Number(card.dataset.price).toFixed(3);
+        runCalculator();
+        selectKlineEtf(code, state.klinePeriod);
+        document.getElementById("kline-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
+
+  let rows = [...(rt.etfs || [])];
+  if (state.rtFilterMode === "ELIGIBLE") {
+    rows = rows.filter((r) => r.eligible_for_intraday_t);
+  }
+
+  // Pick initial K-line ETF automatically once realtime data loads
+  if (!state.klineCode && rows.length) {
+    state.klineCode = rows[0].code;
+    loadKline(state.klineCode, state.klinePeriod);
   }
 
   const tbody = document.getElementById("realtime-tbody");
-  tbody.innerHTML = (rt.etfs || [])
+  tbody.innerHTML = rows
     .map((r) => {
       const badgeCls =
         r.action_badge === "正T买"
@@ -265,9 +612,14 @@ function renderRealtime(rt) {
         r.leadlag_gap_pct !== null && r.leadlag_gap_pct !== undefined
           ? `<span title="${escapeHtml(r.leaders_detail)}">${fmtSigned(r.leader_avg_pct, 2, "%")} / <strong class="${dirClass(r.leadlag_gap_pct)}">${fmtSigned(r.leadlag_gap_pct, 2, "%")}</strong></span>`
           : `<span class="muted">--</span>`;
+      const selCls = r.code === state.klineCode ? "selected-row" : "";
+      const filtCls = r.eligible_for_intraday_t ? "" : "row-filtered";
       return `
-        <tr class="clickable" data-price="${r.price}" title="点击将 ${r.code} 现价带入做T计算器">
-          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)} ${!r.intraday_suitable ? '<span class="pill pill-neutral">低波</span>' : ""}</td>
+        <tr class="clickable ${selCls} ${filtCls}" data-code="${escapeHtml(r.code)}" data-price="${r.price}" title="点击查看 ${r.code} 实时K线与买卖点，并带入20万计算器">
+          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)} ${r.is_custom ? '<span class="pill pill-origin">自选</span>' : ""}</td>
+          <td class="wrap-cell" title="${escapeHtml((r.phase_reasons || []).join(' · '))}">
+            <span class="pill ${phaseBadgeClass(r.phase)}">${escapeHtml(r.phase_zh)}</span>
+          </td>
           <td class="r num">${fmtNum(r.price, 3)}</td>
           <td class="r num ${dirClass(r.pct_chg)}">${fmtSigned(r.pct_chg, 2, "%")}</td>
           <td class="r num ${dirClass(r.open_gap_pct)}">${fmtSigned(r.open_gap_pct, 2, "%")}</td>
@@ -275,7 +627,6 @@ function renderRealtime(rt) {
           <td class="r num">${premHtml}</td>
           <td class="r num">${leadHtml}</td>
           <td class="r num">${fmtNum(r.amount_yi, 2)}</td>
-          <td class="r num">${fmtNum(r.spread_bps, 1)}</td>
           <td class="r num">${r.tranche_shares}份 (¥${fmtNum(r.est_rt_fee_rmb, 2)})</td>
           <td><span class="pill ${badgeCls}">${escapeHtml(r.action_badge)}</span></td>
         </tr>`;
@@ -284,13 +635,17 @@ function renderRealtime(rt) {
 
   tbody.querySelectorAll("tr.clickable").forEach((tr) => {
     tr.addEventListener("click", () => {
+      const code = tr.dataset.code;
       document.getElementById("calc-price").value = Number(tr.dataset.price).toFixed(3);
       runCalculator();
-      showToast(`已将现价 ${Number(tr.dataset.price).toFixed(3)} 带入做T挂单计算器`);
+      selectKlineEtf(code, state.klinePeriod);
+      renderRealtime(state.realtime);
+      showToast(`已切换 ${code} 实时K线与买卖点，现价已带入计算器`);
     });
   });
 }
 
+/* ---------- Instant 200k Position Calculator ---------- */
 function calcBucket(price, budget, commRate) {
   const shares = Math.floor(Math.floor(budget / price) / 100) * 100;
   const notional = shares * price;
@@ -316,8 +671,7 @@ function runCalculator() {
   const breakevenPriceDiff = price * (rtCostBps / 10000.0);
   const maxT1Shares = base > 0 ? Math.min(intraday.shares, Math.floor(base / 100) * 100) : intraday.shares;
 
-  const box = document.getElementById("calc-result-box");
-  box.innerHTML = `
+  document.getElementById("calc-result-box").innerHTML = `
     <div class="mini-kpi">
       <span class="lbl">核心主升仓建议 (单只25%)</span>
       <span class="val">${core.shares.toLocaleString()}份 (${core.lots}手)</span>
@@ -340,21 +694,23 @@ function runCalculator() {
     </div>`;
 }
 
-/* ---------- Render Tab 3: EOD Scanner ---------- */
+/* ---------- Tab 3: EOD Scanner ---------- */
 function renderEodScanner(eod) {
   if (!eod) return;
-  document.getElementById("eod-generated-at").textContent = `收盘扫描时间：${eod.generated_at}`;
+  const ps = eod.phase_summary || {};
+  document.getElementById("eod-generated-at").textContent =
+    `收盘扫描：${eod.generated_at} ｜ 主升 ${ps.main_uptrend_count || 0} 只 · 蓄势整理 ${ps.pre_consolidation_count || 0} 只 · 弱势屏蔽 ${ps.weak_filtered_count || 0} 只`;
   const alerts = eod.active_alerts || [];
   document.getElementById("badge-eod-count").textContent = String(alerts.length);
 
   const alertBox = document.getElementById("eod-alerts-container");
   if (!alerts.length) {
-    alertBox.innerHTML = `<div class="empty-state">最新收盘日无强制触发信号，请结合下方主升段 R² 排名、份额异动与 Connors RSI 极值提前加入观察池。</div>`;
+    alertBox.innerHTML = `<div class="empty-state">最新收盘日无强制触发信号，请结合下方主升段 R² 排名、份额异动与主力吸筹提前加入观察池。</div>`;
   } else {
     alertBox.innerHTML = alerts
       .map(
         (a) => `
-        <div class="alert-item">
+        <div class="alert-item" style="cursor:pointer;" data-daily-kline="${escapeHtml(a.code)}">
           <div class="alert-head">
             <span class="alert-code">${escapeHtml(a.code)} ${escapeHtml(a.name)}</span>
             <span class="pill pill-buy">${escapeHtml(a.type)} · ${escapeHtml(a.signal)}</span>
@@ -369,18 +725,23 @@ function renderEodScanner(eod) {
         </div>`
       )
       .join("");
+    alertBox.querySelectorAll(".alert-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        switchTab("realtime");
+        selectKlineEtf(el.dataset.dailyKline, "daily");
+      });
+    });
   }
 
   document.getElementById("uptrend-tbody").innerHTML = (eod.uptrend_board || [])
     .map((r) => {
-      const trCls = r.trend_state === "多头主升" ? "pill-buy" : r.trend_state === "震荡整理" ? "pill-watch" : "pill-sell";
       const trigHtml = r.triggers.length
         ? r.triggers.map((t) => `<span class="pill pill-buy">${escapeHtml(t)}</span>`).join(" ")
         : `<span class="muted">--</span>`;
       return `
-        <tr>
-          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
-          <td><span class="pill ${trCls}">${escapeHtml(r.trend_state)}</span></td>
+        <tr class="clickable" data-code="${escapeHtml(r.code)}" title="点击查看 ${r.code} 日线K线与主升/波段买卖点">
+          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)} ${r.is_custom ? '<span class="pill pill-origin">自选</span>' : ""}</td>
+          <td><span class="pill ${phaseBadgeClass(r.phase)}">${escapeHtml(r.trend_state)}</span></td>
           <td class="r num">${fmtNum(r.close, 3)}</td>
           <td class="r num ${dirClass(r.r2_score)}">${fmtNum(r.r2_score, 1)}</td>
           <td class="r num ${dirClass(r.bias20_pct)}">${fmtSigned(r.bias20_pct, 2, "%")}</td>
@@ -399,8 +760,8 @@ function renderEodScanner(eod) {
         ? r.triggers.map((t) => `<span class="pill pill-buy">${escapeHtml(t)}</span>`).join(" ")
         : `<span class="muted">--</span>`;
       return `
-        <tr>
-          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)}</td>
+        <tr class="clickable" data-code="${escapeHtml(r.code)}" title="点击查看 ${r.code} 日线K线与波段T买卖点">
+          <td><strong>${escapeHtml(r.code)}</strong> ${escapeHtml(r.name)} ${r.is_custom ? '<span class="pill pill-origin">自选</span>' : ""}</td>
           <td class="r num">${fmtNum(r.close, 3)}</td>
           <td class="r num ${r.rsi2 < 15 ? "up" : ""}">${fmtNum(r.rsi2, 1)}</td>
           <td class="r num ${r.crsi < 24 ? "up" : ""}">${fmtNum(r.crsi, 1)}</td>
@@ -412,6 +773,16 @@ function renderEodScanner(eod) {
         </tr>`;
     })
     .join("");
+
+  ["uptrend-tbody", "swing-tbody"].forEach((id) => {
+    document.getElementById(id).querySelectorAll("tr.clickable").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        switchTab("realtime");
+        selectKlineEtf(tr.dataset.code, "daily");
+        document.getElementById("kline-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  });
 
   // Universe profile table in Tab 5
   document.getElementById("universe-tbody").innerHTML = (eod.universe_profile || [])
@@ -439,7 +810,7 @@ function renderEodScanner(eod) {
     .join("");
 }
 
-/* ---------- Render Tab 4: Leaderboard & Stress Test ---------- */
+/* ---------- Tab 4: Leaderboard & Stress Test ---------- */
 function findStrategyDetail(name) {
   if (!state.benchmark) return null;
   for (const grp of ["main_uptrend", "swing_t", "intraday_t"]) {
@@ -494,9 +865,7 @@ function renderLeaderboard() {
     });
   });
 
-  if (state.selectedStrategy) {
-    renderStrategyDetail(state.selectedStrategy);
-  }
+  if (state.selectedStrategy) renderStrategyDetail(state.selectedStrategy);
   renderSlippageStressChart(state.benchmark.slippage_stress || {});
 }
 
@@ -602,6 +971,74 @@ function renderSlippageStressChart(stressMap) {
   });
 }
 
+/* ---------- Tab 5: Archive & Evolution Panel ---------- */
+function renderArchiveStatus(st) {
+  if (!st) return;
+  document.getElementById("archive-kpis").innerHTML = [
+    { lbl: "已归档 5m / 1m 交易日", val: `${st.archived_5m_days || 0} / ${st.archived_1m_days || 0} 日`, cls: "up" },
+    { lbl: "已归档官方份额天数", val: `${st.archived_share_days || 0} 日`, cls: "" },
+    { lbl: "累计审计信号笔数", val: `${st.total_logged_signals || 0} 条`, cls: "" },
+    { lbl: "最近归档交易日", val: st.latest_archived_day || "待首次归档", cls: "" },
+  ]
+    .map((k) => `<div class="alloc-bar-wrap"><div class="mini-kpi"><span class="lbl">${k.lbl}</span><span class="val ${k.cls}">${k.val}</span></div></div>`)
+    .join("");
+
+  const evRows = [...(st.evolution_history || [])].reverse();
+  const tbody = document.getElementById("evolution-tbody");
+  if (!evRows.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;padding:16px;">暂无进化记录，点击右上角「归档 + 进化 + 推送仓库」或等待每日 15:25 GitHub Actions 自动生成</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = evRows
+    .map(
+      (r) => `
+      <tr>
+        <td class="mono"><strong>${escapeHtml(r.date)}</strong></td>
+        <td><span class="pill pill-neutral">${escapeHtml(r.regime)}</span></td>
+        <td class="r num">${r.intraday_5m_days}</td>
+        <td class="r num">${r.sse_share_days}</td>
+        <td class="r num up"><strong>${fmtNum(r.intraday_wr_pct, 1)}%</strong> / ${fmtNum(r.intraday_pf, 2)}</td>
+        <td class="r num up"><strong>${fmtNum(r.swing_wr_pct, 1)}%</strong> / ${fmtNum(r.swing_pf, 2)}</td>
+        <td class="r num ${dirClass(r.combined_ret_pct)}">${fmtSigned(r.combined_ret_pct, 2, "%")} / <span class="down">${fmtNum(r.combined_max_dd_pct, 1)}%</span></td>
+        <td class="r num">${fmtNum(r.combined_sharpe, 2)}</td>
+      </tr>`
+    )
+    .join("");
+}
+
+async function loadArchiveStatus() {
+  try {
+    const res = await fetch("/api/archive/status");
+    if (!res.ok) return;
+    state.archiveStatus = await res.json();
+    renderArchiveStatus(state.archiveStatus);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function triggerArchiveRecord(evolve, push, btn) {
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = evolve ? "归档进化中..." : "归档中...";
+  showToast(evolve ? "正在执行收盘归档、策略进化回测并同步仓库..." : "正在归档今日 1m/5m、份额与信号快照...", 5000);
+  try {
+    const res = await fetch(`/api/archive/record?evolve=${evolve}&push=${push}`, { method: "POST" });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || "archive failed");
+    state.archiveStatus = d.status;
+    renderArchiveStatus(state.archiveStatus);
+    if (evolve) await loadBenchmark();
+    const gitMsg = d.record && d.record.git ? ` ｜ ${d.record.git.message}` : "";
+    showToast(`归档完成 (${d.record.trade_day})：5m ${d.record.archived_5m_rows}条 / 1m ${d.record.archived_1m_rows}条${gitMsg}`, 4200);
+  } catch (err) {
+    showToast("归档执行失败，请查看终端日志");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
 /* ---------- Data Loading & Polling ---------- */
 async function loadBenchmark() {
   try {
@@ -644,7 +1081,13 @@ function setupPolling() {
     clearInterval(state.pollTimer);
     const ms = parseInt(sel.value, 10);
     if (ms > 0) {
-      state.pollTimer = setInterval(() => loadRealtime(true), ms);
+      state.pollTimer = setInterval(async () => {
+        await loadRealtime(true);
+        const rtActive = document.getElementById("tab-realtime").classList.contains("active");
+        if (rtActive && state.klineCode && state.klinePeriod !== "daily") {
+          loadKline(state.klineCode, state.klinePeriod);
+        }
+      }, ms);
     }
   };
   sel.addEventListener("change", apply);
@@ -653,9 +1096,10 @@ function setupPolling() {
 
 function initInteractions() {
   document.getElementById("btn-refresh-live").addEventListener("click", async () => {
-    showToast("正在拉取最新盘中实时行情...");
+    showToast("正在拉取最新盘中实时行情与 K 线...");
     await loadRealtime(true);
-    showToast("实时行情与做T雷达已更新");
+    if (state.klineCode) await loadKline(state.klineCode, state.klinePeriod);
+    showToast("实时行情、K线与做T雷达已更新");
   });
 
   document.getElementById("btn-rerun-bench").addEventListener("click", async (e) => {
@@ -679,6 +1123,41 @@ function initInteractions() {
     }
   });
 
+  // Realtime phase eligibility filter pills
+  document.querySelectorAll("#rt-filter-pills .filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.rtFilterMode = btn.dataset.mode;
+      document.querySelectorAll("#rt-filter-pills .filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderRealtime(state.realtime);
+    });
+  });
+
+  // Watchlist add
+  document.getElementById("btn-wl-add").addEventListener("click", addWatchlistCode);
+  document.getElementById("wl-code-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") addWatchlistCode();
+  });
+
+  // K-line period switch & refresh
+  document.querySelectorAll("#kline-period-pills .filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.period;
+      selectKlineEtf(state.klineCode || "512480", p);
+    });
+  });
+  document.getElementById("btn-refresh-kline").addEventListener("click", () => {
+    if (state.klineCode) loadKline(state.klineCode, state.klinePeriod);
+  });
+
+  // Archive & evolution buttons
+  document.getElementById("btn-archive-now").addEventListener("click", (e) =>
+    triggerArchiveRecord(false, false, e.currentTarget)
+  );
+  document.getElementById("btn-archive-evolve-push").addEventListener("click", (e) =>
+    triggerArchiveRecord(true, true, e.currentTarget)
+  );
+
+  // Leaderboard filters
   document.querySelectorAll("#lb-category-filters .filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedCategory = btn.dataset.cat;
@@ -698,6 +1177,7 @@ function initInteractions() {
     const el = document.getElementById(id);
     if (el) el.addEventListener("input", runCalculator);
   });
+
   window.addEventListener("resize", () => {
     Object.values(state.charts).forEach((ch) => ch && ch.resize());
   });
@@ -708,5 +1188,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   initInteractions();
   setupPolling();
   runCalculator();
-  await Promise.all([loadBenchmark(), loadEod(), loadRealtime(false)]);
+  await Promise.all([loadBenchmark(), loadWatchlist(), loadEod(), loadRealtime(false), loadArchiveStatus()]);
 });

@@ -15,6 +15,9 @@
   - **原创 #3**：权重中军龙头股 5m Lead-Lag 铅锤线日内 T
   - **原创 #4**：隔夜 vs 日内收益拆解（主力盘中隐蔽吸筹主升/波段 + 早盘情绪缺口反人性日内 T）
   - **原创 #5**：跨行业动量留存率 + 市场宽度元状态机（动态切换主线抱团 vs 电风扇震荡 vs 冰点防御）
+- **日内 T 阶段精选 + 自选管理**：通过 [phase.py](src/etf_t/strategies/phase.py) 严格识别每只 ETF 处于「主升段」「主升前震荡整理」还是「弱势下跌」，日内 T **默认仅对主升/蓄势阶段及自选标的开放**（自动屏蔽弱势下跌接飞刀）；Web 端支持一键输入 6 位代码增删自选（持久化于 `config/watchlist.json`）。
+- **实时 K 线与买卖点直接标注**：Web 端支持 `1分 / 5分 / 15分 / 日线` 双窗 K 线图 + 成交量副图 + VWAP/均线叠加，直接在 K 线上标出 `正T买 / 倒T卖 / 平卖 / 回买 / 主升买 / 波段买` 标牌。
+- **每日收盘自动归档与策略持续进化**：仓库内置 `.github/workflows/daily_record_and_evolve.yml`，每个交易日北京时间 **15:25** 自动拉取核心 + 自选 ETF 的 `1m/5m` K 线（gzip 压缩至 ~120 KB/日）、官方份额、阶段快照与信号日志并推送至 `archive/`，历史归档自动回灌回测引擎持续迭代策略。
 - **零未来函数 & 严格 T+1 账本**：所有指标严格因果、份额数据滞后 1 日、收盘信号次日开盘撮合、当日买入严格冻结至次日解锁。
 
 ## 真实 A 股历史实证结果（20 万本金｜万 0.5 免 5｜5 bps 单边滑点）
@@ -23,7 +26,7 @@
 
 | 策略类别 | 实证冠军策略 | 胜率 (95% CI 下界) | 样本笔数 | 盈亏比 PF | 单笔期望 | 扣费净利 | 最大回撤 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **日内 T** | `IT_Original_OpeningGapFade`（原创#4 早盘情绪缺口反人性 T） | **66.7%** (56.4%) | 90 笔 (41日) | **1.46** | **+0.233%** | **+¥4,133** (15bps 压测仍正盈利) | **1.1%** |
+| **日内 T** | `IT_Original_OpeningGapFade`（原创#4 早盘情绪缺口反人性 T · 主升/蓄势阶段门控） | **71.4%** (35.9%) | 7 笔（42日精选） | **2.99** | **+0.556%** | **+¥775**（全池无门控 90 笔 66.7% 胜率 / PF 1.46） | **0.2%** |
 | **波段 T** | `SW_Original_IntradayAccumDip`（原创#4 隔夜错杀+主力盘中吸筹） | **66.8%** (62.8%) | 560 笔 (5年) | **1.28** | **+0.325%** | **+¥104,943 (+52.5%)** | **13.7%** |
 | **主升段** | `MU_Original_SmartIntradayLeader`（原创#4 Top2 R²轮动+主力日内正流入） | **38.5%** (30.5%) | 130 笔 (5年) | **1.17** | **+0.578%** | **+¥35,819 (+17.9%)** | **27.7%** |
 | **优选组合** | **45% 核心主升 + 55% 高胜率波段 T**（不含日内 T 叠加） | **61.45%** | 690 笔 | — | — | **+¥77,102 (+38.57%)** | **17.99%** |
@@ -34,21 +37,25 @@
 ## 快速开始
 
 ```bash
-# 1. 创建虚拟环境并安装依赖
+# 1. 拉取仓库（建议指定本地目录名 etf-t）
+git clone https://github.com/zb1005/-t-.git etf-t
+cd etf-t
+
+# 2. 创建虚拟环境并安装依赖
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 2. 运行真实历史数据回测与全策略胜率压测（生成 data/reports/latest_benchmark.json）
-PYTHONPATH=src python scripts/run_benchmark.py
+# 3. 启动 Web 监控看板（含实时 K 线买卖点、自选管理、阶段过滤与 20 万挂单计算器）
+python scripts/run_web.py
 
-# 3. 启动本地 Web 监控看板（默认 http://127.0.0.1:8050）
-PYTHONPATH=src python scripts/run_web.py
+# 4. 手动重跑历史回测与滑点压测
+python scripts/run_benchmark.py
 
-# 4. 建议每个交易日 15:10 运行盘后增量录库，持续沉淀 1m/5m 与 ETF 份额本地库
-PYTHONPATH=src python scripts/record_daily.py
+# 5. 手动执行收盘归档 + 策略进化 + 自动推送到 GitHub（云端 Actions 每天 15:25 也会自动运行）
+python scripts/record_daily.py --evolve --push
 
-# 5. 运行单元测试（验证严格 T+1 冻结、万0.5免5佣金、零未来函数与 Web API）
+# 6. 运行单元测试（验证严格 T+1、零未来函数、阶段门控与 Web API）
 PYTHONPATH=src pytest -v
 ```
 

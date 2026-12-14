@@ -169,11 +169,14 @@ def simulate_intraday_t_on_etf(
     t_config: IntradayTConfig = IntradayTConfig(),
     slippage_bps: float = 5.0,
     prepared_df: Optional[object] = None,
+    phase_by_day: Optional[Dict[str, str]] = None,
 ) -> List[TradeRecord]:
     """Run strictly causal, EOD-neutral T+1 Intraday T simulation on one ETF's 5m bars.
 
     Execution realism:
     - Signal evaluated at bar `i` close -> filled at bar `i+1` open (+ slippage_bps).
+    - If `phase_by_day` is provided (strictly T-1 lagged), ONLY days in `MAIN_UPTREND` or
+      `PRE_UPTREND_CONSOLIDATION` are traded; `WEAK_DOWNTREND` days are skipped.
     - Every trading day starts with fresh T+1 sellable base shares (`base_position_rmb / open`).
     - Any open T leg not exited by `14:50` is force-closed at `14:50` bar close (EOD neutral).
     """
@@ -191,10 +194,13 @@ def simulate_intraday_t_on_etf(
         return []
 
     from etf_t.backtest.ledger import PositionState
+    from etf_t.strategies.phase import PHASE_WEAK
 
     ledger = T1AccountLedger(config=account_config, slippage_bps=slippage_bps)
 
     for day, records in day_groups:
+        if phase_by_day is not None and phase_by_day.get(str(day), PHASE_WEAK) == PHASE_WEAK:
+            continue
         first_px = float(records[0]["open"])
         if first_px <= 0:
             continue
