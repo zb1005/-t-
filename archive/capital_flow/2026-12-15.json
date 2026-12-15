@@ -1,6 +1,6 @@
 {
   "trade_date": "2026-12-15",
-  "archived_at": "2026-12-15 01:57:54",
+  "archived_at": "2026-12-15 02:24:31",
   "account": {
     "total_capital": 200000.0,
     "available_cash": 0.0,
@@ -16,203 +16,203 @@
       "avg_cost": 0.887,
       "live_snapshot": {
         "code": "159558",
-        "update_time": "2026-12-15 09:57:48",
+        "update_time": "2026-12-15 10:24:24",
         "engine_a": {
-          "price": 0.887,
-          "iopv": 0.888,
-          "premium_pct": -0.113,
-          "vwap": 0.882,
-          "vwap_dev_pct": 0.567,
-          "outer_vol_wan_shares": 12468.9,
-          "inner_vol_wan_shares": 12223.4,
-          "active_buy_ratio_pct": 50.5,
-          "active_net_wan": 217.8,
-          "orderbook_imbalance_pct": -35.7,
+          "price": 0.898,
+          "iopv": 0.8976,
+          "premium_pct": 0.045,
+          "vwap": 0.887,
+          "vwap_dev_pct": 1.24,
+          "outer_vol_wan_shares": 27636.4,
+          "inner_vol_wan_shares": 21182.5,
+          "active_buy_ratio_pct": 56.6,
+          "active_net_wan": 5795.5,
+          "orderbook_imbalance_pct": -27.5,
           "bids": [
             {
-              "price": 0.886,
-              "vol": 19600.0
+              "price": 0.898,
+              "vol": 424600.0
             },
             {
-              "price": 0.885,
-              "vol": 3873400.0
+              "price": 0.897,
+              "vol": 5131200.0
             },
             {
-              "price": 0.884,
-              "vol": 3171000.0
+              "price": 0.896,
+              "vol": 3807600.0
             },
             {
-              "price": 0.883,
-              "vol": 1459100.0
+              "price": 0.895,
+              "vol": 1460000.0
             },
             {
-              "price": 0.882,
-              "vol": 1408800.0
+              "price": 0.894,
+              "vol": 652800.0
             }
           ],
           "asks": [
             {
-              "price": 0.887,
-              "vol": 4254300.0
+              "price": 0.899,
+              "vol": 2783800.0
             },
             {
-              "price": 0.888,
-              "vol": 9246600.0
+              "price": 0.9,
+              "vol": 9011200.0
             },
             {
-              "price": 0.889,
-              "vol": 2313000.0
+              "price": 0.901,
+              "vol": 3630800.0
             },
             {
-              "price": 0.89,
-              "vol": 3127500.0
+              "price": 0.902,
+              "vol": 2189600.0
             },
             {
-              "price": 0.891,
-              "vol": 2028900.0
+              "price": 0.903,
+              "vol": 2545800.0
             }
           ],
-          "etf_r0_net_wan": 835.5,
-          "etf_r1_net_wan": 1228.5,
-          "etf_main_net_wan": 2063.9,
-          "etf_retail_net_wan": -101.8,
-          "etf_net_amount_wan": 1962.2
+          "etf_r0_net_wan": 2745.7,
+          "etf_r1_net_wan": 1945.9,
+          "etf_main_net_wan": 4691.6,
+          "etf_retail_net_wan": 311.8,
+          "etf_net_amount_wan": 5003.4
         },
         "engine_b": {
           "constituent_count": 10,
-          "inflow_count": 8,
-          "outflow_count": 2,
-          "main_net_wan": 35060.9,
-          "r0_net_wan": 31169.7,
-          "r1_net_wan": 3891.1,
-          "retail_net_wan": 206.5,
+          "inflow_count": 9,
+          "outflow_count": 1,
+          "main_net_wan": 84400.7,
+          "r0_net_wan": 79109.5,
+          "r1_net_wan": 5291.2,
+          "retail_net_wan": -183.1,
           "constituents": [
             {
               "code": "002371",
               "name": "北方华创",
-              "price": 527.39,
-              "pct_chg": 2.01,
-              "amount_yi": 11.57,
-              "main_net_wan": 12803.0,
-              "r0_net_wan": 12871.3,
-              "r1_net_wan": -68.3,
-              "main_ratio_pct": 13.08
-            },
-            {
-              "code": "688072",
-              "name": "拓荆科技",
-              "price": 625.0,
-              "pct_chg": 0.32,
-              "amount_yi": 7.97,
-              "main_net_wan": 7579.9,
-              "r0_net_wan": 7142.9,
-              "r1_net_wan": 437.0,
-              "main_ratio_pct": 11.6
+              "price": 530.25,
+              "pct_chg": 2.56,
+              "amount_yi": 18.34,
+              "main_net_wan": 28736.9,
+              "r0_net_wan": 29795.8,
+              "r1_net_wan": -1058.9,
+              "main_ratio_pct": 15.75
             },
             {
               "code": "688012",
               "name": "中微公司",
-              "price": 263.1,
-              "pct_chg": 0.1,
-              "amount_yi": 8.14,
-              "main_net_wan": 6651.2,
-              "r0_net_wan": 5695.4,
-              "r1_net_wan": 955.9,
-              "main_ratio_pct": 10.22
-            },
-            {
-              "code": "688082",
-              "name": "盛美上海",
-              "price": 253.6,
-              "pct_chg": 0.91,
-              "amount_yi": 2.33,
-              "main_net_wan": 2984.1,
-              "r0_net_wan": 1835.2,
-              "r1_net_wan": 1148.9,
-              "main_ratio_pct": 13.94
-            },
-            {
-              "code": "688361",
-              "name": "中科飞测",
-              "price": 317.07,
-              "pct_chg": -1.01,
-              "amount_yi": 6.42,
-              "main_net_wan": 2296.6,
-              "r0_net_wan": 3207.6,
-              "r1_net_wan": -911.0,
-              "main_ratio_pct": 4.32
-            },
-            {
-              "code": "688120",
-              "name": "华海清科",
-              "price": 208.3,
-              "pct_chg": 0.72,
-              "amount_yi": 4.05,
-              "main_net_wan": 2085.7,
-              "r0_net_wan": 340.3,
-              "r1_net_wan": 1745.3,
-              "main_ratio_pct": 5.96
+              "price": 267.5,
+              "pct_chg": 1.78,
+              "amount_yi": 15.82,
+              "main_net_wan": 21792.7,
+              "r0_net_wan": 20988.0,
+              "r1_net_wan": 804.7,
+              "main_ratio_pct": 16.46
             },
             {
               "code": "688126",
               "name": "沪硅产业",
-              "price": 25.71,
-              "pct_chg": 0.12,
-              "amount_yi": 3.31,
-              "main_net_wan": 2040.9,
-              "r0_net_wan": 674.7,
-              "r1_net_wan": 1366.3,
-              "main_ratio_pct": 7.6
+              "price": 26.32,
+              "pct_chg": 2.49,
+              "amount_yi": 6.39,
+              "main_net_wan": 7658.0,
+              "r0_net_wan": 5988.4,
+              "r1_net_wan": 1669.7,
+              "main_ratio_pct": 12.15
             },
             {
-              "code": "688037",
-              "name": "芯源微",
-              "price": 294.51,
-              "pct_chg": -0.25,
-              "amount_yi": 2.75,
-              "main_net_wan": 819.5,
-              "r0_net_wan": 1286.9,
-              "r1_net_wan": -467.5,
-              "main_ratio_pct": 3.01
+              "code": "688082",
+              "name": "盛美上海",
+              "price": 257.36,
+              "pct_chg": 2.41,
+              "amount_yi": 4.26,
+              "main_net_wan": 7071.5,
+              "r0_net_wan": 3733.5,
+              "r1_net_wan": 3337.9,
+              "main_ratio_pct": 19.33
+            },
+            {
+              "code": "688361",
+              "name": "中科飞测",
+              "price": 320.67,
+              "pct_chg": 0.12,
+              "amount_yi": 10.08,
+              "main_net_wan": 6905.7,
+              "r0_net_wan": 8035.2,
+              "r1_net_wan": -1129.5,
+              "main_ratio_pct": 7.57
+            },
+            {
+              "code": "688120",
+              "name": "华海清科",
+              "price": 208.99,
+              "pct_chg": 1.05,
+              "amount_yi": 6.9,
+              "main_net_wan": 5932.3,
+              "r0_net_wan": 3155.5,
+              "r1_net_wan": 2776.8,
+              "main_ratio_pct": 9.15
+            },
+            {
+              "code": "688072",
+              "name": "拓荆科技",
+              "price": 636.07,
+              "pct_chg": 2.1,
+              "amount_yi": 14.44,
+              "main_net_wan": 4626.9,
+              "r0_net_wan": 6085.7,
+              "r1_net_wan": -1458.8,
+              "main_ratio_pct": 4.13
             },
             {
               "code": "300346",
               "name": "南大光电",
-              "price": 43.98,
-              "pct_chg": -0.66,
-              "amount_yi": 2.02,
-              "main_net_wan": -128.0,
-              "r0_net_wan": -382.4,
-              "r1_net_wan": 254.3,
-              "main_ratio_pct": -0.64
+              "price": 44.39,
+              "pct_chg": 0.27,
+              "amount_yi": 3.07,
+              "main_net_wan": 1927.6,
+              "r0_net_wan": 653.1,
+              "r1_net_wan": 1274.5,
+              "main_ratio_pct": 6.7
+            },
+            {
+              "code": "688037",
+              "name": "芯源微",
+              "price": 299.32,
+              "pct_chg": 1.38,
+              "amount_yi": 4.97,
+              "main_net_wan": 1356.0,
+              "r0_net_wan": 2626.7,
+              "r1_net_wan": -1270.7,
+              "main_ratio_pct": 2.99
             },
             {
               "code": "300604",
               "name": "长川科技",
-              "price": 218.22,
-              "pct_chg": -0.81,
-              "amount_yi": 7.83,
-              "main_net_wan": -2072.0,
-              "r0_net_wan": -1502.2,
-              "r1_net_wan": -569.8,
-              "main_ratio_pct": -2.75
+              "price": 220.74,
+              "pct_chg": 0.33,
+              "amount_yi": 12.52,
+              "main_net_wan": -1606.9,
+              "r0_net_wan": -1952.4,
+              "r1_net_wan": 345.5,
+              "main_ratio_pct": -1.47
             }
           ]
         },
         "diagnosis": {
-          "tag": "震荡换手 · 双引擎分化",
-          "tone": "neutral",
-          "summary": "ETF涨跌 +0.00%、折溢价 -0.11%，底层重仓股主力净流 +35,061万，静待5m MACD极值与资金方向共振。",
+          "tag": "真拉升 · 双引擎共振流入",
+          "tone": "bull",
+          "summary": "ETF涨 +1.24%、实时折溢价 +0.04%，且前排重仓股主力真实净流入 +84,401万，量价资金共振，反T高抛切勿过早卖飞。",
           "distortion_note": null
         },
         "live_series": [
           {
-            "time": "09:57:48",
-            "price": 0.887,
-            "premium_pct": -0.113,
-            "leaders_main_net_wan": 35060.9,
-            "etf_main_net_wan": 2063.9,
-            "active_net_wan": 217.8
+            "time": "10:24:24",
+            "price": 0.898,
+            "premium_pct": 0.045,
+            "leaders_main_net_wan": 84400.7,
+            "etf_main_net_wan": 4691.6,
+            "active_net_wan": 5795.5
           }
         ]
       },

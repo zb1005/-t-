@@ -139,6 +139,19 @@
               <div class="qm"><span class="muted">持仓市值 / 盈亏</span><strong class="num" id="qmPos">--</strong></div>
             </div>
 
+            <div class="huijin-climate-strip hidden" id="huijinRegimeStrip">
+              <div class="hc-top">
+                <div class="hc-badges">
+                  <span class="hc-label">汇金持仓 × 风险偏好气候</span>
+                  <span class="diag-badge" id="hcRegimeBadge">--</span>
+                  <span class="diag-badge" id="hcCombinedBadge">--</span>
+                </div>
+                <button class="btn btn-ghost btn-xs" id="jumpHuijinBtn" type="button">查看汇金2年详情 →</button>
+              </div>
+              <div class="hc-metrics small muted" id="hcMetricsLine">--</div>
+              <div class="hc-summary small" id="hcSummaryLine">--</div>
+            </div>
+
             <div class="alert-banner" id="actionBanner">
               <div class="alert-title" id="actionTitle">正在加载 MACD 多周期结构…</div>
               <ul class="alert-list" id="actionBullets"></ul>
@@ -344,6 +357,29 @@
     <section id="view-huijin" class="view">
       <div class="kpi-strip" id="ntKpiStrip"></div>
 
+      <!-- Huijin -> A-share Risk Appetite Climate Card (Macro Daily Trend Anchor) -->
+      <div class="panel risk-climate-panel hidden" id="ntRiskAppetitePanel">
+        <div class="panel-head" style="margin-bottom:6px;">
+          <div class="hc-badges">
+            <h2>中央汇金持仓 → A股风险偏好气候（日趋势前置总定调）</h2>
+            <span class="diag-badge" id="ntRaBadge">--</span>
+            <span class="muted small" id="ntRaLevel">--</span>
+          </div>
+          <span class="small muted num" id="ntRaStyleTilt">--</span>
+        </div>
+        <div class="small muted" id="ntRaSummary">--</div>
+        <div class="risk-climate-grid">
+          <div class="risk-climate-box">
+            <strong>日趋势判断指引：</strong>
+            <span id="ntRaDailyGuidance">--</span>
+          </div>
+          <div class="risk-climate-box">
+            <strong>盘中做T仓位节奏提示：</strong>
+            <span id="ntRaTHint">--</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Huijin Total-Position Waterline & Weight-of-Total-Position Charts -->
       <div class="nt-charts-grid">
         <div class="panel">
@@ -474,6 +510,18 @@
 
     <!-- ==================== VIEW 3: 全市场客观扫描 ==================== -->
     <section id="view-market" class="view">
+      <div class="panel risk-climate-panel hidden" id="marketRiskClimatePanel">
+        <div class="panel-head" style="margin-bottom:4px;">
+          <div class="hc-badges">
+            <h3>日趋势宏观滤网 · 中央汇金风险偏好气候</h3>
+            <span class="diag-badge" id="mkRaBadge">--</span>
+            <span class="small muted num" id="mkRaMetrics">--</span>
+          </div>
+          <button class="btn btn-ghost btn-xs" id="mkJumpHuijinBtn" type="button">查看汇金仓位明细 →</button>
+        </div>
+        <div class="small" id="mkRaGuidance">--</div>
+      </div>
+
       <div class="panel">
         <div class="panel-head">
           <div>

@@ -645,9 +645,22 @@ def build_macd_workbench(
                 }
             )
 
+    # Pull cached Huijin Risk-Appetite Climate (fast <1ms after warmup) to anchor daily trend & T pacing
+    huijin_regime: Optional[Dict[str, Any]] = None
+    try:
+        from etf_t.analysis.national_team import get_cached_risk_appetite
+
+        huijin_regime = get_cached_risk_appetite(ttl_sec=180.0)
+    except Exception:
+        huijin_regime = None
+
+    daily_trend_context = _build_daily_trend_context(daily_df, mtf["daily"], key_levels, rt, huijin_regime)
+
     # Synthesize actionable intraday MACD prompt strictly respecting position capability
     latest_marker = markers[-1] if markers else None
-    action_prompt = _build_live_prompt(cap, mtf, trend_guard, rt, key_levels, latest_marker)
+    action_prompt = _build_live_prompt(
+        cap, mtf, trend_guard, rt, key_levels, latest_marker, daily_trend_context=daily_trend_context
+    )
 
     # Position PnL summary if held
     pos_summary = None
@@ -683,6 +696,8 @@ def build_macd_workbench(
         "time_guard": time_guard,
         "iopv_warning": iopv_warning,
         "action_prompt": action_prompt,
+        "huijin_regime": huijin_regime,
+        "daily_trend_context": daily_trend_context,
         "key_levels": key_levels,
         "leaders": leaders,
         "capital_flow": cap_flow,
@@ -751,6 +766,128 @@ def build_fast_live_tick(code: str) -> Dict[str, Any]:
     }
 
 
+def _build_daily_trend_context(
+    daily_df: pd.DataFrame,
+    mtf_daily: Dict[str, Any],
+    key_levels: Dict[str, Optional[float]],
+    rt: Dict[str, Any],
+    huijin_regime: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Combine ETF's objective daily technical structure with Huijin's A-share risk-appetite climate."""
+    price = float(rt.get("price") or 0.0)
+    if price <= 0 and daily_df is not None and not daily_df.empty:
+        price = float(daily_df["close"].iloc[-1])
+
+    ma5 = key_levels.get("ma5")
+    ma10 = key_levels.get("ma10")
+    ma20 = key_levels.get("ma20")
+    ma60 = None
+    pct_20d = None
+    if daily_df is not None and not daily_df.empty:
+        closes = daily_df["close"].astype(float)
+        if len(closes) >= 60:
+            ma60 = round(float(closes.tail(60).mean()), 4)
+        if len(closes) >= 21 and float(closes.iloc[-21]) > 0:
+            pct_20d = round((price / float(closes.iloc[-21]) - 1.0) * 100.0, 2)
+
+    flags = [
+        "1" if (ma5 and price >= ma5) else "0",
+        "1" if (ma10 and price >= ma10) else "0",
+        "1" if (ma20 and price >= ma20) else "0",
+        "1" if (ma60 and price >= ma60) else "0",
+    ]
+    ma_stack = "".join(flags)
+    d_bias = mtf_daily.get("bias", "neutral")
+
+    if ma_stack in ("1111", "1110") and d_bias in ("bull", "caution_high"):
+        tech_state = "多头主升结构"
+        tech_code = "bull"
+    elif ma_stack.startswith("11") or (ma20 and price >= ma20 and d_bias in ("bull", "caution_low", "caution_high")):
+        tech_state = "均线偏多/震荡蓄势"
+        tech_code = "warm"
+    elif ma_stack in ("0000", "0001") and d_bias in ("bear",):
+        tech_state = "空头承压"
+        tech_code = "bear"
+    else:
+        tech_state = "震荡整理/偏弱"
+        tech_code = "neutral"
+
+    if not huijin_regime:
+        return {
+            "ma_stack": ma_stack,
+            "ma60": ma60,
+            "pct_20d": pct_20d,
+            "daily_tech_state": tech_state,
+            "huijin_regime_code": "unknown",
+            "huijin_label": "汇金数据加载中",
+            "combined_tag": f"日线{tech_state}",
+            "combined_tone": tech_code,
+            "combined_summary": f"日线均线排列 {ma_stack}、MACD[{mtf_daily.get('status', '--')}]。",
+        }
+
+    rc = huijin_regime.get("regime_code", "neutral")
+    h_label = huijin_regime.get("label", "--")
+
+    if tech_code in ("bull", "warm") and rc in ("expanding", "high_stable"):
+        c_tag = "顺风共振 · 成长风偏+日线偏多"
+        c_tone = "bull"
+        c_sum = (
+            f"标的日线处于「{tech_state}」(均线{ma_stack})，叠加汇金「{h_label}」托底与风格背书，"
+            "主升延续概率高；盘中反T单笔宜偏保守（15%~20%），严防强趋势卖飞。"
+        )
+    elif tech_code in ("bull", "warm") and rc == "stabilizing":
+        c_tag = "托底蓄势 · 日线偏多+权重护盘"
+        c_tone = "warm"
+        c_sum = (
+            f"标的日线处于「{tech_state}」(均线{ma_stack})，汇金正在大盘权重端回补托底，"
+            "大盘系统风险受控但成长风格仍在切换，适合纪律性波段高抛低吸。"
+        )
+    elif tech_code in ("bull", "warm") and rc == "cooling":
+        c_tag = "高位逆风 · 技术强但汇金控速"
+        c_tone = "warn"
+        c_sum = (
+            f"标的日线虽处「{tech_state}」(均线{ma_stack})，但汇金处于「{h_label}」控速兑现期，"
+            "高位分歧加大、冲高易回落；反T高抛可果断执行（25%~30%），严禁追高。"
+        )
+    elif tech_code in ("bull", "warm") and rc == "cautious_low":
+        c_tag = "存量结构 · 缺国家队增量托底"
+        c_tone = "warn"
+        c_sum = (
+            f"标的日线处「{tech_state}」(均线{ma_stack})，但汇金处低水位静默期，纯场内资金博弈，"
+            "紧盯MA5/MA10防守位，冲高背离及时做反T降本。"
+        )
+    elif tech_code in ("neutral", "bear") and rc in ("expanding", "stabilizing"):
+        c_tag = "左侧磨底 · 汇金回补封杀尾部风险"
+        c_tone = "warm"
+        c_sum = (
+            f"标的日线尚处「{tech_state}」(均线{ma_stack})，但汇金已进入「{h_label}」阶段封堵大盘下行空间，"
+            "切忌在急跌恐慌中割肉，耐心等待日线/15m站回均线与5m底背离。"
+        )
+    elif tech_code in ("neutral", "bear") and rc in ("cooling", "cautious_low"):
+        c_tag = "双弱防守 · 日线与风偏共振偏谨慎"
+        c_tone = "bear"
+        c_sum = (
+            f"标的日线「{tech_state}」(均线{ma_stack})且汇金处「{h_label}」，风险偏好收缩，"
+            "高弹性赛道易放大回撤，严禁左侧盲目接飞刀，严守风控纪律。"
+        )
+    else:
+        c_tag = f"中性对照 · 日线{tech_state}"
+        c_tone = "neutral"
+        c_sum = f"标的日线「{tech_state}」(均线{ma_stack})，汇金「{h_label}」，按经典MACD拐点与双引擎主力流节奏执行。"
+
+    return {
+        "ma_stack": ma_stack,
+        "ma60": ma60,
+        "pct_20d": pct_20d,
+        "daily_tech_state": tech_state,
+        "huijin_regime_code": rc,
+        "huijin_label": h_label,
+        "combined_tag": c_tag,
+        "combined_tone": c_tone,
+        "combined_summary": c_sum,
+    }
+
+
 def _build_live_prompt(
     cap: Dict[str, Any],
     mtf: Dict[str, Any],
@@ -758,6 +895,7 @@ def _build_live_prompt(
     rt: Dict[str, Any],
     key_levels: Dict[str, Optional[float]],
     latest_marker: Optional[Dict[str, Any]],
+    daily_trend_context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Generate one clear, non-contradictory MACD prompt respecting actual holding state."""
     m5 = mtf["5m"]
@@ -807,6 +945,10 @@ def _build_live_prompt(
         title = "T+1锁定：今日不可卖出，仅跟踪结构"
         tone = "neutral"
 
+    if daily_trend_context and daily_trend_context.get("combined_tag"):
+        bullets.append(
+            f"日趋势×汇金风偏：[{daily_trend_context['combined_tag']}] {daily_trend_context['combined_summary']}"
+        )
     bullets.append(f"多周期MACD：日线[{mtf['daily']['status']}] | 15m[{m15['status']}] | 5m[{m5['status']}]。")
     if price > 0 and vwap > 0:
         bullets.append(f"现价 {price:.3f} vs 分时均线 {vwap:.3f}（偏离 {vwap_dev:+.2f}%）；MA5={key_levels.get('ma5') or '--'}，MA10={key_levels.get('ma10') or '--'}，MA20={key_levels.get('ma20') or '--'}。")

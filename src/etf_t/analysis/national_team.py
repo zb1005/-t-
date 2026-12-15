@@ -21,8 +21,10 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -36,10 +38,16 @@ from etf_t.data.fetcher import (
     fetch_realtime_quotes,
 )
 
+GROWTH_GROUPS = ("中证500", "中证1000", "创业板", "科创50")
+BLUECHIP_GROUPS = ("沪深300", "上证50", "上证180")
+TECH_GROUPS = ("创业板", "科创50")
+
+_RISK_APPETITE_CACHE: Optional[Tuple[float, Dict[str, Any]]] = None
+_RISK_LOCK = threading.Lock()
 
 ALGORITHM_SPEC: Dict[str, Any] = {
-    "version": "v1.1",
-    "status": "五维异动 + 总仓位占比变化",
+    "version": "v1.2",
+    "status": "五维异动 + 2年总仓位占比 + A股风险偏好气候",
     "core_etf_count": len([m for m in HUIJIN_CORE_ETFS if not m.is_control]),
     "control_etf_count": len([m for m in HUIJIN_CORE_ETFS if m.is_control]),
     "weights": {
@@ -170,9 +178,34 @@ def _compute_share_flow_for_code(
 
     latest_date = dates[-1]
     cur = vals[-1]
-    d1 = (cur - vals[-2]) if len(vals) >= 2 else None
-    d5 = (cur - vals[-6]) if len(vals) >= 6 else (cur - vals[0] if len(vals) >= 2 else None)
-    d20 = (cur - vals[-21]) if len(vals) >= 21 else (cur - vals[0] if len(vals) >= 2 else None)
+    try:
+        latest_dt = dt.date.fromisoformat(latest_date[:10])
+    except ValueError:
+        latest_dt = dt.date.today()
+
+    def _find_window_ref(target_days: int, min_days: int, max_days: int) -> Optional[float]:
+        best_val: Optional[float] = None
+        best_err = 9999
+        for d_s, v in zip(dates[:-1], vals[:-1]):
+            try:
+                gap = (latest_dt - dt.date.fromisoformat(d_s[:10])).days
+            except ValueError:
+                continue
+            if min_days <= gap <= max_days:
+                err = abs(gap - target_days)
+                if err < best_err:
+                    best_err = err
+                    best_val = v
+        return best_val
+
+    # Strictly match trading-day calendar windows so quarterly SZSE checkpoints are NEVER misread as 1d/5d/20d flows
+    ref_1d = _find_window_ref(target_days=1, min_days=1, max_days=5)
+    ref_5d = _find_window_ref(target_days=7, min_days=4, max_days=11)
+    ref_20d = _find_window_ref(target_days=28, min_days=18, max_days=38)
+
+    d1 = (cur - ref_1d) if ref_1d is not None else None
+    d5 = (cur - ref_5d) if ref_5d is not None else None
+    d20 = (cur - ref_20d) if ref_20d is not None else None
 
     return {
         "latest_share_date": latest_date,
@@ -674,33 +707,45 @@ def analyze_national_team(use_cache: bool = True) -> Dict[str, Any]:
             f"（日变动 {chg_str}手，近{len(cffex_hist)}日 {chg5_str}手）。"
         )
 
+    radar_dict = {
+        "score": total_score,
+        "level": level,
+        "direction": direction,
+        "sub_scores": {
+            "volume_ratio": round(d1_score, 1),
+            "tail_surge": round(d2_score, 1),
+            "control_divergence": round(control_score, 1),
+            "share_flow": round(d4_score, 1),
+            "futures_confirm": round(d5_score, 1),
+        },
+        "agg_vol_ratio": round(agg_vol_ratio, 2),
+        "vol_spike_count": vol_spike_cnt,
+        "tail_abnormal_count": len(tail_abn_rows),
+        "core_amount_yi": round(total_amt_yi, 2),
+        "core_avg20_yi": round(total_avg20_yi, 2),
+        "weighted_chg_pct": round(weighted_chg, 2),
+        "latest_share_date": latest_share_date,
+        "confirmed_flow_1d_yi": confirmed_1d_yi,
+        "confirmed_flow_5d_yi": confirmed_5d_yi,
+        "confirmed_flow_20d_yi": confirmed_20d_yi,
+    }
+    risk_appetite = compute_risk_appetite_regime(position_structure, radar_dict, latest_cffex)
+    highlights.insert(
+        0,
+        f"【A股风险偏好气候 · {risk_appetite['label']}】{risk_appetite['summary']}",
+    )
+
+    with _RISK_LOCK:
+        global _RISK_APPETITE_CACHE
+        _RISK_APPETITE_CACHE = (time.time(), copy.deepcopy(risk_appetite))
+
     return {
         "as_of": sample_ts or today_iso,
         "trade_date": today_iso,
         "is_post_close": is_post_close,
         "algorithm_spec": ALGORITHM_SPEC,
-        "radar": {
-            "score": total_score,
-            "level": level,
-            "direction": direction,
-            "sub_scores": {
-                "volume_ratio": round(d1_score, 1),
-                "tail_surge": round(d2_score, 1),
-                "control_divergence": round(control_score, 1),
-                "share_flow": round(d4_score, 1),
-                "futures_confirm": round(d5_score, 1),
-            },
-            "agg_vol_ratio": round(agg_vol_ratio, 2),
-            "vol_spike_count": vol_spike_cnt,
-            "tail_abnormal_count": len(tail_abn_rows),
-            "core_amount_yi": round(total_amt_yi, 2),
-            "core_avg20_yi": round(total_avg20_yi, 2),
-            "weighted_chg_pct": round(weighted_chg, 2),
-            "latest_share_date": latest_share_date,
-            "confirmed_flow_1d_yi": confirmed_1d_yi,
-            "confirmed_flow_5d_yi": confirmed_5d_yi,
-            "confirmed_flow_20d_yi": confirmed_20d_yi,
-        },
+        "radar": radar_dict,
+        "risk_appetite": risk_appetite,
         "position_structure": position_structure,
         "control_pair": control_pair,
         "highlights": highlights,
@@ -711,6 +756,167 @@ def analyze_national_team(use_cache: bool = True) -> Dict[str, Any]:
             "history": cffex_hist,
         },
     }
+
+
+def compute_risk_appetite_regime(
+    position_structure: Dict[str, Any],
+    radar: Dict[str, Any],
+    cffex_latest: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Derive objective A-share risk-appetite climate from Huijin position waterline & growth-vs-bluechip tilt.
+
+    Designed strictly as an objective macro filter for daily trend judgment & intraday T pacing (not a rigid buy/sell trigger).
+    """
+    ps = position_structure or {}
+    rad = radar or {}
+    waterline = float(ps.get("total_position_level_pct") or 100.0)
+    d5 = float(ps.get("level_delta_5d_pct") or 0.0)
+    d20 = float(ps.get("level_delta_20d_pct") or 0.0)
+    d1y = float(ps.get("level_delta_1y_pct") or 0.0)
+
+    # 2Y percentile of current waterline
+    h2 = ps.get("history_2y") or ps.get("history_1y") or ps.get("history_20d") or []
+    if h2:
+        vals = [float(x.get("position_level_pct") or 0.0) for x in h2]
+        pctile_2y = round(sum(1 for v in vals if v <= waterline) / len(vals) * 100.0, 1)
+    else:
+        pctile_2y = 50.0
+
+    # Growth small/mid-cap weight vs bluechip defensive weight inside Huijin total position
+    ga_list = ps.get("group_allocation") or []
+    growth_w = sum(float(g.get("current_weight_pct") or 0.0) for g in ga_list if g.get("group") in GROWTH_GROUPS)
+    growth_w_20d = sum(float(g.get("weight_20d_ago_pct") or 0.0) for g in ga_list if g.get("group") in GROWTH_GROUPS)
+    growth_w_base = sum(float(g.get("base_weight_pct") or 0.0) for g in ga_list if g.get("group") in GROWTH_GROUPS)
+    bluechip_w = sum(float(g.get("current_weight_pct") or 0.0) for g in ga_list if g.get("group") in BLUECHIP_GROUPS)
+    tech_w = sum(float(g.get("current_weight_pct") or 0.0) for g in ga_list if g.get("group") in TECH_GROUPS)
+    tech_w_base = sum(float(g.get("base_weight_pct") or 0.0) for g in ga_list if g.get("group") in TECH_GROUPS)
+
+    h20 = ps.get("history_20d") or []
+    if len(h20) >= 6:
+        gw5 = h20[-6].get("group_weights") or {}
+        growth_w_5d = sum(float(gw5.get(g) or 0.0) for g in GROWTH_GROUPS)
+    else:
+        growth_w_5d = growth_w_20d
+
+    growth_d5 = round(growth_w - growth_w_5d, 2)
+    growth_d20 = round(growth_w - growth_w_20d, 2)
+    growth_d_base = round(growth_w - growth_w_base, 2)
+    tech_d_base = round(tech_w - tech_w_base, 2)
+
+    flow_5d = float(rad.get("confirmed_flow_5d_yi") or 0.0)
+    flow_20d = float(rad.get("confirmed_flow_20d_yi") or 0.0)
+    radar_score = int(rad.get("score") or 0)
+    cffex_chg = cffex_latest.get("net_short_chg") if isinstance(cffex_latest, dict) else None
+
+    is_accumulating = (d20 >= 2.0) or (d5 >= 1.0) or (flow_5d >= 30.0)
+    is_trimming = (d20 <= -2.0) or (d5 <= -1.2) or (flow_5d <= -30.0)
+    is_growth_tilting = (growth_d20 >= 0.5) or (growth_d5 >= 0.3) or (growth_d_base >= 2.0)
+
+    if is_accumulating and is_growth_tilting:
+        regime_code = "expanding"
+        label = "低位回补 · 成长增配（风险偏好扩张）"
+        tone = "bull"
+        risk_level = "偏高（进攻窗口）"
+        daily_guidance = (
+            "汇金总仓位回升且持仓比重向中小成长/科创倾斜，系统性底线已托住、科技成长风偏扩张；"
+            "日线多头趋势延续性较强，主升赛道容错率高。"
+        )
+        t_hint = "全仓做反T宜克制单笔仓位（15%~20%），严防主升浪过早卖飞；回踩均线或5m抽脚优先接回。"
+    elif is_accumulating:
+        regime_code = "stabilizing"
+        label = "回补托底 · 权重护盘（防御修复期）"
+        tone = "warm"
+        risk_level = "修复中（权重占优）"
+        daily_guidance = (
+            "汇金正在回补仓位但资金偏重沪深300/上证50等大盘蓝筹，向下尾部风险受控，"
+            "成长题材仍处轮动蓄势期，日趋势先按震荡修复看待。"
+        )
+        t_hint = "按震荡箱体执行纪律性高抛低吸（单笔20%~25%），冲高偏离均线果断反T，忌无脑追高。"
+    elif is_trimming:
+        regime_code = "cooling"
+        label = "阶梯减持 · 高位控速（风偏收敛/防追高）"
+        tone = "warn"
+        risk_level = "边际收敛（警惕回撤）"
+        daily_guidance = (
+            "汇金总仓位持续下行，处于给市场控速/逢高兑现阶段；高位分歧与日内振幅加大，"
+            "日线趋势必须加设防回撤滤网，跌破MA5/MA10切忌恋战。"
+        )
+        t_hint = "冲高+5m红柱缩脚可更果断执行反T高抛（25%~30%），严禁在溢价或放量滞涨处追买。"
+    elif waterline >= 80.0:
+        regime_code = "high_stable"
+        label = "高水位稳持 · 慢牛托底（风偏均衡偏暖）"
+        tone = "warm"
+        risk_level = "中高（底仓稳固）"
+        daily_guidance = (
+            "汇金总仓位稳定在高水位且未见减持，大盘安全垫厚；"
+            "日趋势按板块自身均线多头与量价共振顺势跟随即可。"
+        )
+        t_hint = "标准做T节奏（单笔20%~25%），严格配合开盘30m趋势日开关，防止单边日卖飞。"
+    elif waterline < 50.0:
+        regime_code = "cautious_low"
+        label = "低水位静默 · 存量博弈（风偏偏谨慎）"
+        tone = "bear"
+        risk_level = "偏低（防流动性踩踏）"
+        daily_guidance = (
+            "汇金仓位处于近2年低位且暂未出现增量回补，市场完全依赖存量资金博弈；"
+            "成长高弹性ETF日线若失守MA10/MA20易放大回撤。"
+        )
+        t_hint = "日线走弱时严控出手频次、严禁左侧盲目接飞刀；仅在双引擎确认主力逆势吸筹+底背离时轻仓试探。"
+    else:
+        regime_code = "neutral"
+        label = "中位震荡 · 结构轮动（风偏中性）"
+        tone = "neutral"
+        risk_level = "中性（看板块分化）"
+        daily_guidance = (
+            "汇金总仓位处于中位平稳区间，未见明显大举增减；"
+            "大盘以结构性轮动为主，日趋势重点甄别真放量主升板块。"
+        )
+        t_hint = "标准做T仓位（20%~25%），静待5m MACD极值拐点与重仓主力资金流共振。"
+
+    summary = (
+        f"汇金总水位 {waterline:.1f}%（近2年 {pctile_2y:.0f}% 分位，近20日 {d20:+.1f}pct / 近5日 {d5:+.1f}pct），"
+        f"中小成长宽基占总仓 {growth_w:.1f}%（较2025年报 {growth_d_base:+.1f}pct，近20日 {growth_d20:+.1f}pct；"
+        f"科创50+创业板 {tech_w:.1f}%）；近5日确认份额流 {flow_5d:+.1f}亿。"
+    )
+
+    return {
+        "regime_code": regime_code,
+        "label": label,
+        "tone": tone,
+        "risk_appetite_level": risk_level,
+        "waterline_pct": round(waterline, 2),
+        "waterline_2y_pctile": pctile_2y,
+        "level_delta_5d_pct": round(d5, 2),
+        "level_delta_20d_pct": round(d20, 2),
+        "level_delta_1y_pct": round(d1y, 2),
+        "growth_weight_pct": round(growth_w, 2),
+        "bluechip_weight_pct": round(bluechip_w, 2),
+        "tech_weight_pct": round(tech_w, 2),
+        "growth_delta_5d_pct": growth_d5,
+        "growth_delta_20d_pct": growth_d20,
+        "growth_delta_vs_base_pct": growth_d_base,
+        "tech_delta_vs_base_pct": tech_d_base,
+        "confirmed_flow_5d_yi": round(flow_5d, 1),
+        "confirmed_flow_20d_yi": round(flow_20d, 1),
+        "cffex_net_short_chg": cffex_chg,
+        "radar_score": radar_score,
+        "daily_trend_guidance": daily_guidance,
+        "t_discipline_hint": t_hint,
+        "summary": summary,
+    }
+
+
+def get_cached_risk_appetite(ttl_sec: float = 180.0) -> Dict[str, Any]:
+    """Fast cached accessor for Huijin risk-appetite climate so workbench/scan endpoints never lag."""
+    now = time.time()
+    with _RISK_LOCK:
+        hit = _RISK_APPETITE_CACHE
+    if hit and (now - hit[0]) < ttl_sec:
+        return copy.deepcopy(hit[1])
+
+    # Fallback: read latest archived snapshot instantly if cold, or run analyze_national_team(use_cache=True)
+    report = analyze_national_team(use_cache=True)
+    return copy.deepcopy(report["risk_appetite"])
 
 
 def refresh_national_team_live(base_report: Dict[str, Any]) -> Dict[str, Any]:
@@ -772,4 +978,9 @@ def refresh_national_team_live(base_report: Dict[str, Any]) -> Dict[str, Any]:
     rad = report.get("radar", {})
     rad["core_amount_yi"] = round(total_amt_yi, 2)
     rad["agg_vol_ratio"] = round((total_amt_yi / elapsed_frac / total_avg20_yi) if total_avg20_yi > 0 else 0.0, 2)
+    cffex_latest = (report.get("cffex_citic") or {}).get("latest")
+    report["risk_appetite"] = compute_risk_appetite_regime(ps, rad, cffex_latest)
+    with _RISK_LOCK:
+        global _RISK_APPETITE_CACHE
+        _RISK_APPETITE_CACHE = (time.time(), copy.deepcopy(report["risk_appetite"]))
     return report

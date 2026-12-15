@@ -9,6 +9,7 @@ from etf_t.analysis.national_team import (
     _compute_share_flow_for_code,
     _compute_tail_metrics,
     _intraday_elapsed_fraction,
+    compute_risk_appetite_regime,
 )
 
 
@@ -58,3 +59,68 @@ def test_share_flow_calculation():
     assert out["latest_share_date"] == "2026-12-11"
     assert out["chg_1d_yi_shares"] == 20.0
     assert out["flow_1d_yi"] == 28.0
+
+    # Regression: quarterly-spaced SZSE history must NOT misread a 3-month jump as a 5d/20d flow
+    df_q = pd.DataFrame(
+        [
+            {"date": "2025-12-31", "code": "159919", "shares": 300e8},
+            {"date": "2026-03-31", "code": "159919", "shares": 250e8},
+            {"date": "2026-06-30", "code": "159919", "shares": 200e8},
+            {"date": "2026-09-30", "code": "159919", "shares": 180e8},
+            {"date": "2026-12-14", "code": "159919", "shares": 160e8},
+            {"date": "2026-12-15", "code": "159919", "shares": 159e8},
+        ]
+    )
+    out_q = _compute_share_flow_for_code("159919", df_q, price=4.20, rt_shares=159e8)
+    assert out_q["chg_1d_yi_shares"] == -1.0
+    assert out_q["flow_5d_yi"] is None
+    assert out_q["flow_20d_yi"] is None
+
+
+def test_risk_appetite_regime_classifications():
+    # 1. Expanding: accumulating + growth weight tilting up
+    ra_exp = compute_risk_appetite_regime(
+        {
+            "total_position_level_pct": 65.0,
+            "level_delta_5d_pct": 4.2,
+            "level_delta_20d_pct": 15.0,
+            "group_allocation": [
+                {"group": "沪深300", "current_weight_pct": 58.0, "weight_20d_ago_pct": 62.0, "base_weight_pct": 63.0},
+                {"group": "中证1000", "current_weight_pct": 14.0, "weight_20d_ago_pct": 11.0, "base_weight_pct": 10.0},
+                {"group": "科创50", "current_weight_pct": 6.0, "weight_20d_ago_pct": 4.0, "base_weight_pct": 2.5},
+            ],
+        },
+        {"confirmed_flow_5d_yi": 85.0, "score": 60},
+    )
+    assert ra_exp["regime_code"] == "expanding"
+    assert ra_exp["tone"] == "bull"
+
+    # 2. Cooling: steady trimming
+    ra_cool = compute_risk_appetite_regime(
+        {
+            "total_position_level_pct": 45.0,
+            "level_delta_5d_pct": -3.0,
+            "level_delta_20d_pct": -12.0,
+            "group_allocation": [
+                {"group": "沪深300", "current_weight_pct": 65.0, "weight_20d_ago_pct": 65.0, "base_weight_pct": 63.0},
+            ],
+        },
+        {"confirmed_flow_5d_yi": -120.0, "score": 40},
+    )
+    assert ra_cool["regime_code"] == "cooling"
+    assert ra_cool["tone"] == "warn"
+
+    # 3. Cautious low: low waterline and quiet
+    ra_low = compute_risk_appetite_regime(
+        {
+            "total_position_level_pct": 25.0,
+            "level_delta_5d_pct": -0.2,
+            "level_delta_20d_pct": 0.4,
+            "group_allocation": [
+                {"group": "沪深300", "current_weight_pct": 60.0, "weight_20d_ago_pct": 60.0, "base_weight_pct": 63.0},
+            ],
+        },
+        {"confirmed_flow_5d_yi": 5.0, "score": 15},
+    )
+    assert ra_low["regime_code"] == "cautious_low"
+    assert ra_low["tone"] == "bear"

@@ -255,12 +255,17 @@ def list_archive_dates() -> List[Dict[str, Any]]:
         nt_score = None
         nt_level = None
         huijin_pos_lvl = None
+        risk_appetite_label = None
+        risk_appetite_tone = None
         if nt_file.exists():
             try:
                 nt_obj = json.loads(nt_file.read_text(encoding="utf-8"))
                 nt_score = nt_obj.get("radar", {}).get("score")
                 nt_level = nt_obj.get("radar", {}).get("level")
                 huijin_pos_lvl = nt_obj.get("position_structure", {}).get("total_position_level_pct")
+                ra_obj = nt_obj.get("risk_appetite") or {}
+                risk_appetite_label = ra_obj.get("label")
+                risk_appetite_tone = ra_obj.get("tone")
             except Exception:
                 pass
 
@@ -275,6 +280,8 @@ def list_archive_dates() -> List[Dict[str, Any]]:
                 "nt_score": nt_score,
                 "nt_level": nt_level,
                 "huijin_position_level_pct": huijin_pos_lvl,
+                "risk_appetite_label": risk_appetite_label,
+                "risk_appetite_tone": risk_appetite_tone,
                 "note_rating": note.get("rating") if note else None,
             }
         )

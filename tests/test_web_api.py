@@ -15,7 +15,7 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
-    assert r.json()["version"] == "2.2.0"
+    assert r.json()["version"] == "2.3.0"
 
     home = client.get("/")
     assert home.status_code == 200
@@ -24,6 +24,7 @@ def test_health_and_static():
     assert "提醒音" in home.text
     assert "近1年" in home.text and "近2年" in home.text
     assert "历史存档与复盘" in home.text
+    assert "风险偏好气候" in home.text
 
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200
@@ -63,6 +64,9 @@ def test_workbench_live_tick_and_flow_history():
     assert len(wb["chart"]["candles"]) > 10
     assert "capital_flow" in wb
     assert wb["capital_flow"]["engine_b"]["constituent_count"] == 10
+    assert wb["huijin_regime"] is not None
+    assert "regime_code" in wb["huijin_regime"]
+    assert wb["daily_trend_context"]["combined_tag"]
 
     r_tick = client.get("/api/live-tick/159558")
     assert r_tick.status_code == 200
@@ -84,6 +88,7 @@ def test_national_team_position_structure_2y_and_live():
     nt = r_nt.json()
     assert 0 <= nt["radar"]["score"] <= 100
     assert len(nt["etfs"]) == 16
+    assert "risk_appetite" in nt and nt["risk_appetite"]["label"]
 
     ps = nt["position_structure"]
     assert ps["base_total_mv_yi"] > 10000
@@ -103,16 +108,20 @@ def test_national_team_position_structure_2y_and_live():
     r_live = client.get("/api/national-team/live")
     assert r_live.status_code == 200
     assert "position_structure" in r_live.json()
+    assert "risk_appetite" in r_live.json()
 
 
 def test_market_scan_and_live():
     r_ms = client.get("/api/market-scan")
     assert r_ms.status_code == 200
-    assert r_ms.json()["count"] >= 20
+    ms = r_ms.json()
+    assert ms["count"] >= 20
+    assert ms["risk_appetite"] is not None
 
     r_ml = client.get("/api/market-scan/live")
     assert r_ml.status_code == 200
     assert r_ml.json()["count"] >= 20
+    assert r_ml.json()["risk_appetite"] is not None
 
 
 def test_alerts_and_archive_note_roundtrip():

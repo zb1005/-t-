@@ -40,7 +40,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 app = FastAPI(
     title="A股ETF MACD做T、声音提醒、双引擎资金流、2年国家队仓位与复盘归档",
     description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
-    version="2.2.0",
+    version="2.3.0",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -111,7 +111,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.2.0"}
+    return {"status": "ok", "version": "2.3.0"}
 
 
 @app.get("/api/portfolio")
@@ -254,15 +254,23 @@ def api_national_team_live() -> JSONResponse:
 
 @app.get("/api/market-scan")
 def api_market_scan(refresh: bool = Query(default=False)) -> JSONResponse:
+    from etf_t.analysis.national_team import get_cached_risk_appetite
+
     cache_key = "market_scan"
     if refresh:
         _CACHE.pop(cache_key, None)
     rows = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: scan_sector_trends(use_cache=not refresh))
-    return JSONResponse(content={"count": len(rows), "sectors": rows})
+    try:
+        ra = get_cached_risk_appetite(ttl_sec=180.0)
+    except Exception:
+        ra = None
+    return JSONResponse(content={"count": len(rows), "risk_appetite": ra, "sectors": rows})
 
 
 @app.get("/api/market-scan/live")
 def api_market_scan_live() -> JSONResponse:
+    from etf_t.analysis.national_team import get_cached_risk_appetite
+
     base_rows = _get_cached("market_scan", ttl_sec=300.0, loader=lambda: scan_sector_trends(use_cache=True))
     rows = copy.deepcopy(base_rows)
     codes = [r["code"] for r in rows]
@@ -274,7 +282,11 @@ def api_market_scan_live() -> JSONResponse:
         r["price"] = round(float(q["price"]), 4)
         r["pct_1d"] = round(float(q.get("pct_chg") or 0.0), 2)
         r["amount_yi"] = round(float(q.get("amount_rmb") or 0.0) / 1e8, 2)
-    return JSONResponse(content={"count": len(rows), "sectors": rows})
+    try:
+        ra = get_cached_risk_appetite(ttl_sec=180.0)
+    except Exception:
+        ra = None
+    return JSONResponse(content={"count": len(rows), "risk_appetite": ra, "sectors": rows})
 
 
 # ==================== INTRADAY ALERT LOGGING & DAILY ARCHIVE / REVIEW ====================

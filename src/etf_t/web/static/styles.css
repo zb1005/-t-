@@ -606,10 +606,61 @@ h1, h2, h3, p { margin: 0; }
   line-height: 1;
 }
 
+/* Huijin Risk-Appetite Climate Strip & Cards */
+.huijin-climate-strip {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: #faf8f2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.huijin-climate-strip.tone-bull { border-left-color: var(--up); background: #fdf6f5; }
+.huijin-climate-strip.tone-warm { border-left-color: var(--warn); background: #fdfaf2; }
+.huijin-climate-strip.tone-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.huijin-climate-strip.tone-bear { border-left-color: var(--down); background: var(--down-soft); }
+.hc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hc-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hc-label { font-size: 12px; font-weight: 700; color: var(--ink); }
+.hc-summary { color: var(--ink); line-height: 1.45; }
+
+.risk-climate-panel {
+  margin-bottom: 14px;
+  border-left: 4px solid var(--accent);
+}
+.risk-climate-panel.tone-bull { border-left-color: var(--up); background: #fffbfa; }
+.risk-climate-panel.tone-warm { border-left-color: var(--warn); background: #fffdf8; }
+.risk-climate-panel.tone-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.risk-climate-panel.tone-bear { border-left-color: var(--down); background: var(--down-soft); }
+.risk-climate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.risk-climate-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+.diag-badge.warm { background: #fdf6ea; border-color: #eed6b0; color: #9a5708; }
+.diag-badge.warn { background: var(--warn-soft); border-color: #eed6b0; color: var(--warn); }
+
 @media (max-width: 1220px) {
   .workbench-grid, .archive-grid { grid-template-columns: 1fr; }
   .sidebar-panel, .archive-list-panel { position: static; }
-  .sub-grid-3, .flow-body-grid, .nt-charts-grid, .nt-top-grid, .note-grid { grid-template-columns: 1fr; }
+  .sub-grid-3, .flow-body-grid, .nt-charts-grid, .nt-top-grid, .note-grid, .risk-climate-grid { grid-template-columns: 1fr; }
   .kpi-strip, .flow-kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .quote-metrics { grid-template-columns: repeat(2, 1fr); }
 }

@@ -473,6 +473,7 @@
       } else if (state.activeTab === "market") {
         const d = await apiJson("/api/market-scan/live");
         state.marketScan = d.sectors || [];
+        renderMarketRiskClimate(d.risk_appetite);
         renderMarketScan();
       }
       const elapsed = Math.round(performance.now() - t0);
@@ -746,9 +747,40 @@
           .join("")
       : `<div class="muted small">暂无配置重仓龙头股</div>`;
 
+    renderWorkbenchHuijinStrip(d.huijin_regime, d.daily_trend_context);
     renderKlineChart(d);
     if (d.capital_flow) renderCapitalFlow(d.capital_flow);
     evaluateWorkbenchAlerts(d);
+  }
+
+  function renderWorkbenchHuijinStrip(ra, dtc) {
+    const strip = $("huijinRegimeStrip");
+    if (!strip) return;
+    if (!ra && !dtc) {
+      strip.classList.add("hidden");
+      return;
+    }
+    strip.classList.remove("hidden");
+    const tone = dtc?.combined_tone || ra?.tone || "neutral";
+    strip.className = `huijin-climate-strip tone-${tone}`;
+
+    const regBadge = $("hcRegimeBadge");
+    regBadge.textContent = ra ? ra.label : "汇金加载中";
+    regBadge.className = `diag-badge ${ra?.tone || "neutral"}`;
+
+    const combBadge = $("hcCombinedBadge");
+    combBadge.textContent = dtc?.combined_tag || "--";
+    combBadge.className = `diag-badge ${dtc?.combined_tone || "neutral"}`;
+
+    if (ra) {
+      $("hcMetricsLine").textContent =
+        `汇金总水位 ${fmtNum(ra.waterline_pct, 1)}%（近2年 ${fmtNum(ra.waterline_2y_pctile, 0)}% 分位，近20日 ${fmtSigned(ra.level_delta_20d_pct, 1, "pct")}）` +
+        ` ｜ 中小成长占比 ${fmtNum(ra.growth_weight_pct, 1)}%（较年报 ${fmtSigned(ra.growth_delta_vs_base_pct, 1, "pct")}，近20日 ${fmtSigned(ra.growth_delta_20d_pct, 1, "pct")}）` +
+        ` ｜ 近5日份额流 ${fmtSigned(ra.confirmed_flow_5d_yi, 1, "亿")}`;
+    } else {
+      $("hcMetricsLine").textContent = "--";
+    }
+    $("hcSummaryLine").textContent = dtc?.combined_summary || ra?.daily_trend_guidance || "--";
   }
 
   function renderCapitalFlow(cf) {
@@ -1073,7 +1105,8 @@
       </div>
     `;
 
-    // Render Huijin Charts
+    // Render Risk-Appetite Climate card + Huijin Charts
+    renderNtRiskAppetiteCard(d.risk_appetite);
     renderNtWeightBarChart(ps.group_allocation || []);
     renderNtHistoryChart(ps);
 
@@ -1325,10 +1358,47 @@
     }
   }
 
+  function renderNtRiskAppetiteCard(ra) {
+    const panel = $("ntRiskAppetitePanel");
+    if (!panel) return;
+    if (!ra) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    panel.className = `panel risk-climate-panel tone-${ra.tone || "neutral"}`;
+    const badge = $("ntRaBadge");
+    badge.textContent = ra.label || "--";
+    badge.className = `diag-badge ${ra.tone || "neutral"}`;
+    $("ntRaLevel").textContent = `风险偏好：${ra.risk_appetite_level || "--"}`;
+    $("ntRaStyleTilt").textContent = `中小成长占比 ${fmtNum(ra.growth_weight_pct, 1)}%（较年报 ${fmtSigned(ra.growth_delta_vs_base_pct, 1, "pct")}）vs 蓝筹权重 ${fmtNum(ra.bluechip_weight_pct, 1)}%`;
+    $("ntRaSummary").textContent = ra.summary || "--";
+    $("ntRaDailyGuidance").textContent = ra.daily_trend_guidance || "--";
+    $("ntRaTHint").textContent = ra.t_discipline_hint || "--";
+  }
+
+  function renderMarketRiskClimate(ra) {
+    const panel = $("marketRiskClimatePanel");
+    if (!panel) return;
+    if (!ra) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    panel.className = `panel risk-climate-panel tone-${ra.tone || "neutral"}`;
+    const badge = $("mkRaBadge");
+    badge.textContent = ra.label || "--";
+    badge.className = `diag-badge ${ra.tone || "neutral"}`;
+    $("mkRaMetrics").textContent =
+      `总水位 ${fmtNum(ra.waterline_pct, 1)}%（2年${fmtNum(ra.waterline_2y_pctile, 0)}%分位 · 20日${fmtSigned(ra.level_delta_20d_pct, 1, "pct")}）｜ 中小成长占比 ${fmtNum(ra.growth_weight_pct, 1)}%（20日${fmtSigned(ra.growth_delta_20d_pct, 1, "pct")}）`;
+    $("mkRaGuidance").textContent = `${ra.daily_trend_guidance || ""} ｜ ${ra.t_discipline_hint || ""}`;
+  }
+
   /* ==================== MARKET SCAN VIEW ==================== */
   async function loadMarketScan(forceRefresh = false) {
     const d = await apiJson(`/api/market-scan?refresh=${forceRefresh ? "true" : "false"}`);
     state.marketScan = d.sectors || [];
+    renderMarketRiskClimate(d.risk_appetite);
     renderMarketScan();
   }
 
@@ -1425,12 +1495,16 @@
         if (d.nt_score !== null && d.nt_score !== undefined) {
           metaParts.push(`雷达 ${d.nt_score}分`);
         }
+        const raLine = d.risk_appetite_label
+          ? `<div class="small muted" style="margin-top:3px;">风偏：${escHtml(d.risk_appetite_label)}</div>`
+          : "";
         return `
           <div class="archive-date-card ${isActive ? "active" : ""}" data-date="${escHtml(d.date)}">
             <div class="wl-row">
               <strong class="num">${escHtml(d.date)}</strong>
               <span class="muted small num">${metaParts.join(" · ") || "基础档案"}</span>
             </div>
+            ${raLine}
             <div class="archive-badges">${badges.join("") || '<span class="arch-badge">仅日志</span>'}</div>
           </div>`;
       })
@@ -1462,6 +1536,7 @@
     const nt = b.national_team || null;
     const ps = nt?.position_structure || null;
     const rad = nt?.radar || null;
+    const ra = nt?.risk_appetite || null;
     const cf = b.capital_flow || null;
     const alerts = b.alerts || [];
     const note = b.review_note || null;
@@ -1477,7 +1552,7 @@
       <div class="kpi-card">
         <div class="kpi-label">复盘归档交易日</div>
         <div class="kpi-val num">${escHtml(day)}</div>
-        <div class="kpi-sub">${cf?.archived_at ? `归档于 ${escHtml(cf.archived_at)}` : "含历史客观记录"}</div>
+        <div class="kpi-sub">${ra ? `风偏：${escHtml(ra.label)}` : cf?.archived_at ? `归档于 ${escHtml(cf.archived_at)}` : "含历史客观记录"}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">当日汇金总仓位水位</div>
@@ -1663,6 +1738,13 @@
       state.seenAlertKeys.clear();
       showToast("info", "已重置本地去重缓存", "下次刷新检测到活跃做T信号时将重新响铃提示。");
     });
+
+    if ($("jumpHuijinBtn")) {
+      $("jumpHuijinBtn").addEventListener("click", () => switchTab("huijin"));
+    }
+    if ($("mkJumpHuijinBtn")) {
+      $("mkJumpHuijinBtn").addEventListener("click", () => switchTab("huijin"));
+    }
 
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
