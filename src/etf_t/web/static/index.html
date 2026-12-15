@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股ETF MACD做T与国家队监控看板</title>
+  <title>A股ETF MACD做T、双引擎资金流与国家队监控看板</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 </head>
@@ -12,28 +12,34 @@
     <div class="brand">
       <div class="brand-mark">T</div>
       <div>
-        <h1>A股ETF 盘中MACD做T与国家队雷达</h1>
-        <p class="subtitle">账户口径：20万 · 万0.5 · 免5 · 严格T+1持仓约束（杜绝无底仓卖点）</p>
+        <h1>A股ETF MACD做T · 双引擎资金穿透 · 国家队雷达</h1>
+        <p class="subtitle">20万 · 万0.5免5 · 严格T+1持仓约束 · 实时IOPV+前十重仓资金穿透 · 中央汇金占总仓位变化</p>
       </div>
     </div>
 
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="macd">MACD 盘中做T台</button>
-      <button class="tab-btn" data-tab="huijin">国家队(汇金)雷达</button>
+      <button class="tab-btn active" data-tab="macd">MACD 盘中做T与资金流</button>
+      <button class="tab-btn" data-tab="huijin">国家队(汇金)总仓位与雷达</button>
       <button class="tab-btn" data-tab="market">全市场客观扫描</button>
     </nav>
 
     <div class="topbar-actions">
-      <label class="toggle-wrap" title="盘中每15秒自动刷新行情与MACD">
-        <input type="checkbox" id="autoRefreshToggle" />
-        <span>15秒自动刷新</span>
-      </label>
-      <button class="btn btn-primary" id="refreshBtn">立即刷新</button>
+      <div class="refresh-control" title="选择盘中实时数据自动刷新频率（串行防堆积）">
+        <span class="live-dot" id="liveDot"></span>
+        <span class="small muted" id="liveStatusText">待机</span>
+        <div class="freq-group" id="refreshFreqBtns">
+          <button class="freq-btn" data-ms="0">暂停</button>
+          <button class="freq-btn" data-ms="2000">2秒</button>
+          <button class="freq-btn active" data-ms="5000">5秒</button>
+          <button class="freq-btn" data-ms="15000">15秒</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="refreshBtn">全量刷新</button>
     </div>
   </header>
 
   <main class="container">
-    <!-- ==================== VIEW 1: MACD 盘中做T台 ==================== -->
+    <!-- ==================== VIEW 1: MACD 盘中做T与资金流 ==================== -->
     <section id="view-macd" class="view active">
       <div class="workbench-grid">
         <!-- Left Sidebar: Portfolio & Watchlist -->
@@ -64,11 +70,10 @@
             <button class="btn btn-sm" id="saveCashBtn">保存</button>
           </div>
 
-          <!-- Inline Add/Edit Position Form -->
           <form id="portfolioForm" class="inline-form hidden">
             <div class="form-row">
               <label>6位ETF代码</label>
-              <input type="text" id="pfCode" placeholder="如 159558 / 562500" maxlength="6" required />
+              <input type="text" id="pfCode" placeholder="如 159558 / 159326 / 159530" maxlength="6" required />
             </div>
             <div class="form-row two-col">
               <div>
@@ -103,7 +108,7 @@
           <div class="watchlist" id="portfolioList"></div>
         </aside>
 
-        <!-- Center + Right: Chart & Real-Time MACD Prompt -->
+        <!-- Center + Right -->
         <div class="main-col">
           <!-- ETF Header & Quote Strip -->
           <div class="panel quote-panel">
@@ -135,7 +140,7 @@
             </div>
           </div>
 
-          <!-- Interactive Synchronized ECharts K-line + Volume + MACD -->
+          <!-- Synchronized ECharts K-line + Volume + MACD -->
           <div class="panel chart-panel">
             <div class="chart-toolbar">
               <div class="tf-group" id="tfButtons">
@@ -155,9 +160,92 @@
             <div id="klineChart" class="kline-chart"></div>
           </div>
 
+          <!-- NEW: Dual-Engine Real-Time Capital Flow Penetration Panel -->
+          <div class="panel flow-panel">
+            <div class="panel-head">
+              <div>
+                <h2>双引擎资金流向穿透监控（破解ETF做市商失真）</h2>
+                <p class="muted small">引擎A：实时IOPV折溢价 + 内外盘主动买卖 + 5档委比 ｜ 引擎B：底层前十大重仓股真实主力资金(特大+大单)穿透</p>
+              </div>
+              <div class="flow-head-right">
+                <span class="diag-badge" id="flowDiagBadge">正在检测资金共振…</span>
+                <button class="btn btn-ghost btn-sm" id="toggleMultiDayBtn">展开近10日资金复盘</button>
+              </div>
+            </div>
+
+            <div class="flow-summary-bar" id="flowDiagSummary">等待资金流数据…</div>
+            <div class="distortion-bar hidden" id="flowDistortionBar"></div>
+
+            <div class="flow-kpi-grid" id="flowKpiGrid">
+              <div class="fkpi"><span class="muted">引擎A · 实时折溢价(vs IOPV)</span><strong class="num" id="fkPrem">--</strong><span class="small muted" id="fkPremSub">持续溢价→一级市场申购</span></div>
+              <div class="fkpi"><span class="muted">引擎A · 主动买盘占比 / 5档委比</span><strong class="num" id="fkActive">--</strong><span class="small muted" id="fkActiveSub">外盘 vs 内盘</span></div>
+              <div class="fkpi highlight"><span class="muted">引擎B · 前排重仓主力净流(真实核心)</span><strong class="num" id="fkLeadMain">--</strong><span class="small muted" id="fkLeadSub">特大单+大单聚合</span></div>
+              <div class="fkpi"><span class="muted">对照 · ETF自身主力净流(含做市商)</span><strong class="num" id="fkEtfMain">--</strong><span class="small muted" id="fkEtfSub">套利/卖墙易致统计失真</span></div>
+            </div>
+
+            <div class="flow-body-grid">
+              <!-- Left: Live Intraday Dual-Engine Curve + 5-Level Orderbook -->
+              <div class="flow-left">
+                <div class="subhead">
+                  <strong>盘中双引擎实时轨迹（随 2s/5s 刷新动态描绘）</strong>
+                  <span class="small muted">左轴：重仓主力净流(万) · 右轴：折溢价%</span>
+                </div>
+                <div id="liveFlowChart" class="flow-chart"></div>
+                <div class="orderbook-strip" id="orderbookBox"></div>
+              </div>
+
+              <!-- Right: Top-10 Constituent Stocks Real Main-Force Flow Table -->
+              <div class="flow-right">
+                <div class="subhead">
+                  <strong>前排核心重仓股 · 真实主力资金穿透明细</strong>
+                  <span class="small muted" id="flowInflowRatio">--</span>
+                </div>
+                <div class="table-wrap flow-table-wrap">
+                  <table class="compact-table">
+                    <thead>
+                      <tr>
+                        <th>重仓龙头</th>
+                        <th class="num">涨跌%</th>
+                        <th class="num">主力净流(万)</th>
+                        <th class="num">特大单(万)</th>
+                        <th class="num">主力占比</th>
+                      </tr>
+                    </thead>
+                    <tbody id="constituentFlowBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Engine C: Real 10-Day Volume-Price + Shares + Constituent Flow Review -->
+            <div id="multiDayPanel" class="multiday-panel hidden">
+              <div class="subhead" style="margin-top:12px;">
+                <strong>引擎C · 近10个交易日量价、份额与重仓主力资金复盘（真实历史数据）</strong>
+                <span class="small muted" id="multiDaySummary">--</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>交易日</th>
+                      <th class="num">收盘价</th>
+                      <th class="num">涨跌%</th>
+                      <th class="num">成交额(亿)</th>
+                      <th class="num">重仓主力净流(万)</th>
+                      <th class="num">重仓特大单(万)</th>
+                      <th class="num">ETF自身主力(万)</th>
+                      <th class="num">份额变动(亿份)</th>
+                      <th>资金形态诊断</th>
+                    </tr>
+                  </thead>
+                  <tbody id="multiDayBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- Lower 3-Card Operational Deck -->
           <div class="sub-grid-3">
-            <!-- Card A: Multi-timeframe MACD + Risk Guards -->
             <div class="panel">
               <div class="panel-head"><h3>多周期 MACD 共振与风控</h3></div>
               <table class="compact-table">
@@ -171,15 +259,14 @@
               <div class="guard-box warn hidden" id="iopvWarnBox"></div>
             </div>
 
-            <!-- Card B: Key Levels + Constituent Leaders -->
             <div class="panel">
-              <div class="panel-head"><h3>关键价位 &amp; 重仓龙头温度</h3></div>
+              <div class="panel-head"><h3>关键支撑压力位</h3></div>
               <div class="levels-grid" id="keyLevelsGrid"></div>
               <div class="divider"></div>
+              <div class="muted small" style="margin-bottom:6px;">前排重仓股实时涨跌速览</div>
               <div class="leaders-list" id="leadersList"></div>
             </div>
 
-            <!-- Card C: Pure Client-Side 万0.5 免5 T-Trade Calculator -->
             <div class="panel">
               <div class="panel-head"><h3>万0.5免5 做T速算器</h3></div>
               <div class="calc-form">
@@ -216,9 +303,62 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: 国家队(汇金)雷达 ==================== -->
+    <!-- ==================== VIEW 2: 国家队(汇金)总仓位与雷达 ==================== -->
     <section id="view-huijin" class="view">
       <div class="kpi-strip" id="ntKpiStrip"></div>
+
+      <!-- NEW: Huijin Total-Position Waterline & Weight-of-Total-Position Charts -->
+      <div class="nt-charts-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>中央汇金各宽基「占总仓位比重」变化（2025年报基准 vs 当前）</h2>
+              <p class="muted small">一眼看清汇金是从大盘300/50减配，还是向中证1000/创业板/科创50增配</p>
+            </div>
+          </div>
+          <div id="ntWeightBarChart" class="nt-chart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>近20日汇金总仓位水位 &amp; 内部结构演变</h2>
+              <p class="muted small">总仓位水位以2025年末为100%基准（恒定价剔除股价涨跌干扰）</p>
+            </div>
+            <div class="tf-group" id="ntHistModeBtns">
+              <button class="tf-btn active" data-mode="level">总仓位水位曲线</button>
+              <button class="tf-btn" data-mode="stack">占总仓位堆叠演变</button>
+            </div>
+          </div>
+          <div id="ntHistoryChart" class="nt-chart"></div>
+        </div>
+      </div>
+
+      <!-- Group Allocation Breakdown Table -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>汇金总仓位分组占比变化明细（按跟踪指数分组）</h2>
+          <span class="muted small" id="ntPositionMethod">--</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>宽基分组</th>
+                <th class="num">2025年报市值(亿)</th>
+                <th class="num">当前估算市值(亿)</th>
+                <th class="num">2025年报占总仓%</th>
+                <th class="num">20日前占总仓%</th>
+                <th class="num">当前占总仓%</th>
+                <th class="num">较年报占总仓变动</th>
+                <th class="num">近20日占总仓变动</th>
+                <th class="num">本组纯份额水位%</th>
+              </tr>
+            </thead>
+            <tbody id="ntGroupAllocTable"></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="nt-top-grid">
         <div class="panel">
@@ -231,7 +371,7 @@
 
         <div class="panel">
           <div class="panel-head">
-            <h2>五维算法透明口径 (V1 草案 · 待确认)</h2>
+            <h2>五维雷达算法口径 (V1.1)</h2>
           </div>
           <div id="ntAlgoSpec" class="algo-spec"></div>
         </div>
@@ -239,8 +379,8 @@
 
       <div class="panel">
         <div class="panel-head">
-          <h2>核心宽基ETF监控明细（15只汇金主力 + 1只同指数对照组）</h2>
-          <span class="muted small">按 2025年报汇金持仓口径；官方份额明确标注已确认日期</span>
+          <h2>16只监控宽基明细（含年报基准份额、最新总份额、占汇金总仓位%变动）</h2>
+          <span class="muted small">标红提示“至少减X亿份”代表当前全市场总份额已低于2025年报汇金持有量（确权硬事实）</span>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -248,16 +388,15 @@
               <tr>
                 <th>代码/名称</th>
                 <th>分组</th>
-                <th class="num">汇金占比</th>
+                <th class="num">年报持仓(亿份)</th>
+                <th class="num">最新总份额</th>
+                <th class="num">占总仓(基准→现)</th>
+                <th class="num">占总仓变动</th>
                 <th class="num">今日涨跌</th>
-                <th class="num">今日成交(亿)</th>
-                <th class="num">20日均(亿)</th>
-                <th class="num">放量倍数</th>
+                <th class="num">成交(亿)/放量</th>
                 <th class="num">尾30m%(常态)</th>
-                <th class="num">末5m%</th>
-                <th class="num">已确认1日流(亿)</th>
-                <th class="num">近5日流(亿)</th>
-                <th>异动标记</th>
+                <th class="num">确认1日/5日流(亿)</th>
+                <th>硬边界与异动标记</th>
               </tr>
             </thead>
             <tbody id="ntEtfTable"></tbody>
@@ -294,8 +433,8 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>主流行业与宽基ETF客观趋势扫描</h2>
-            <p class="muted small">仅呈现真实涨跌、成交量能、均线排列与日线MACD客观数据，不做机械买卖打分；主升判断交由每日盘前/盘后综合复盘。</p>
+            <h2>主流行业与宽基ETF客观趋势扫描（严格区分电网设备 vs 发电）</h2>
+            <p class="muted small">仅呈现真实涨跌、量能、均线排列与日线MACD客观数据；点任意行直接打开双引擎资金穿透与MACD做T台。</p>
           </div>
           <div class="sort-group" id="marketSortBtns">
             <button class="tf-btn active" data-sort="pct_20d">按20日涨幅</button>
@@ -310,7 +449,7 @@
             <thead>
               <tr>
                 <th>代码/名称</th>
-                <th>赛道</th>
+                <th>赛道(按底层持仓核对)</th>
                 <th class="num">现价</th>
                 <th class="num">今日%</th>
                 <th class="num">5日%</th>

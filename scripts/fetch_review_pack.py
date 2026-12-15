@@ -40,7 +40,18 @@ def main() -> None:
 
     nt = pack["national_team"]
     rad = nt["radar"]
+    ps = nt.get("position_structure", {})
     print(f"\n[2] 国家队(中央汇金)五维雷达: {rad['score']}/100 ({rad['level']} · {rad['direction']})")
+    if ps:
+        print(
+            f"  * 总仓位水位(相对2025年末=100%): {ps['total_position_level_pct']:.1f}% "
+            f"(近20日 {ps['level_delta_20d_pct']:+.2f}pct | 估算市值 {ps['est_current_mv_yi']:,.1f}亿)"
+        )
+        grp_str = " | ".join(
+            f"{g['group']}:{g['current_weight_pct']:.1f}%({g['weight_delta_vs_base_pct']:+.1f}pct)"
+            for g in ps.get("group_allocation", [])
+        )
+        print(f"  * 各宽基占总仓位(较2025年报): {grp_str}")
     for hl in nt["highlights"]:
         print(f"  - {hl}")
 

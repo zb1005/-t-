@@ -667,6 +667,10 @@ def build_macd_workbench(
             "suggested_t_shares": int((item["sellable_shares"] * 0.25) // 100 * 100),
         }
 
+    from etf_t.analysis.capital_flow import build_live_capital_flow
+
+    cap_flow = build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=4.0)
+
     return {
         "code": code,
         "name": (item["name"] if item else None) or rt.get("name") or f"ETF {code}",
@@ -681,6 +685,7 @@ def build_macd_workbench(
         "action_prompt": action_prompt,
         "key_levels": key_levels,
         "leaders": leaders,
+        "capital_flow": cap_flow,
         "chart": {
             "times": times,
             "candles": candles,
@@ -696,6 +701,53 @@ def build_macd_workbench(
             "volumes": vol_bars,
             "markers": markers,
         },
+    }
+
+
+def build_fast_live_tick(code: str) -> Dict[str, Any]:
+    """Ultra-fast (~250ms) live tick snapshot for 2s / 5s polling: quote, orderbook, PnL & Dual-Engine flow."""
+    from etf_t.analysis.capital_flow import build_live_capital_flow
+
+    port = load_portfolio()
+    item = get_portfolio_item(code)
+    leaders_codes = ETF_LEADER_STOCKS.get(code, [])
+    quotes = fetch_realtime_quotes([code] + leaders_codes)
+    rt = quotes.get(code, {})
+    cap_flow = build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=4.0)
+
+    pos_summary = None
+    price_now = float(rt.get("price", 0) or 0)
+    if item and item["held_shares"] > 0 and price_now > 0:
+        mkt_val = item["held_shares"] * price_now
+        cost_val = item["held_shares"] * item["avg_cost"] if item["avg_cost"] > 0 else mkt_val
+        pnl_rmb = mkt_val - cost_val
+        pnl_pct = ((price_now / item["avg_cost"] - 1.0) * 100.0) if item["avg_cost"] > 0 else 0.0
+        pos_summary = {
+            "held_shares": item["held_shares"],
+            "sellable_shares": item["sellable_shares"],
+            "avg_cost": item["avg_cost"],
+            "market_value": round(mkt_val, 2),
+            "pnl_rmb": round(pnl_rmb, 2),
+            "pnl_pct": round(pnl_pct, 2),
+            "suggested_t_shares": int((item["sellable_shares"] * 0.25) // 100 * 100),
+        }
+
+    prem = rt.get("premium_pct")
+    iopv_warning = None
+    if prem is not None:
+        if prem >= 0.35:
+            iopv_warning = f"当前溢价 {prem:+.2f}%（偏高，严禁追买，反T高抛占优）"
+        elif prem <= -0.35:
+            iopv_warning = f"当前折价 {prem:+.2f}%（偏低，反T高抛谨慎，低吸接回占优）"
+
+    return {
+        "code": code,
+        "quote": rt,
+        "position": pos_summary,
+        "iopv_warning": iopv_warning,
+        "time_guard": _check_time_window(str(rt.get("update_time", ""))),
+        "capital_flow": cap_flow,
+        "account_cash": port["account"]["available_cash"],
     }
 
 

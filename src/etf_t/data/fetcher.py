@@ -398,10 +398,30 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                     prev_close = _f(parts, 4)
                     open_p = _f(parts, 5)
                     vol_lots = _f(parts, 6)
-                    bid1 = _f(parts, 9)
-                    bid1_vol = _f(parts, 10) * 100.0
-                    ask1 = _f(parts, 19)
-                    ask1_vol = _f(parts, 20) * 100.0
+                    outer_lots = _f(parts, 7)
+                    inner_lots = _f(parts, 8)
+                    bids = []
+                    asks = []
+                    for lvl in range(5):
+                        bp = _f(parts, 9 + lvl * 2)
+                        bv = _f(parts, 10 + lvl * 2) * 100.0
+                        ap = _f(parts, 19 + lvl * 2)
+                        av = _f(parts, 20 + lvl * 2) * 100.0
+                        if bp > 0:
+                            bids.append({"price": bp, "vol": bv})
+                        if ap > 0:
+                            asks.append({"price": ap, "vol": av})
+                    bid1 = bids[0]["price"] if bids else 0.0
+                    bid1_vol = bids[0]["vol"] if bids else 0.0
+                    ask1 = asks[0]["price"] if asks else 0.0
+                    ask1_vol = asks[0]["vol"] if asks else 0.0
+                    tot_bid5 = sum(x["vol"] for x in bids)
+                    tot_ask5 = sum(x["vol"] for x in asks)
+                    obi_pct = (
+                        ((tot_bid5 - tot_ask5) / (tot_bid5 + tot_ask5) * 100.0)
+                        if (tot_bid5 + tot_ask5) > 0
+                        else 0.0
+                    )
                     high_p = _f(parts, 33)
                     low_p = _f(parts, 34)
                     amt_wan = _f(parts, 37)
@@ -430,6 +450,8 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                         "low": low_p,
                         "pct_chg": round(pct_chg, 2),
                         "volume": vol_lots * 100.0,
+                        "outer_vol": outer_lots * 100.0,
+                        "inner_vol": inner_lots * 100.0,
                         "amount_rmb": amt_wan * 10_000.0,
                         "vwap": round(vwap, 4),
                         "vwap_dev_pct": round(((price / vwap - 1.0) * 100.0) if vwap > 0 else 0.0, 3),
@@ -441,6 +463,9 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                         "bid1_vol": bid1_vol,
                         "ask1": ask1,
                         "ask1_vol": ask1_vol,
+                        "bids": bids,
+                        "asks": asks,
+                        "orderbook_imbalance_pct": round(obi_pct, 1),
                         "spread_bps": round(spread_bps, 2),
                         "update_time": ts_fmt,
                     }
@@ -625,18 +650,19 @@ def fetch_cffex_citic_day(date_iso: str) -> Optional[Dict[str, Any]]:
     products = ("IH", "IF", "IC", "IM")
     breakdown: Dict[str, Dict[str, int]] = {}
     any_ok = False
+    not_found_count = 0
 
     for prod in products:
         url = f"http://www.cffex.com.cn/sj/ccpm/{ym}/{dd}/{prod}_1.csv"
         try:
-            resp = _SESSION.get(url, timeout=6)
+            resp = _SESSION.get(url, timeout=5)
+            if resp.status_code == 404:
+                not_found_count += 1
+                continue
             if resp.status_code != 200 or "html" in resp.text[:120].lower():
                 continue
             resp.encoding = "gbk"
             lines = [ln for ln in resp.text.splitlines() if ln.strip()]
-            # Actual CFFEX CSV has 2 header rows:
-            # Row 0: 交易日,合约,排名,成交量排名,,,持买单量排名,,,持卖单量排名,,
-            # Row 1: ,,,会员简称,成交量,比上一交易日增减,会员简称,持买单量,比上一交易日增减,会员简称,持卖单量,比上一交易日增减
             data_lines = [ln for ln in lines if ln.startswith(ymd + ",")]
             if not data_lines:
                 continue
@@ -651,6 +677,9 @@ def fetch_cffex_citic_day(date_iso: str) -> Optional[Dict[str, Any]]:
             any_ok = True
         except Exception as exc:
             logger.debug("Direct CFFEX CSV failed for %s %s: %s", date_iso, prod, exc)
+
+    if not any_ok and not_found_count == len(products):
+        return None
 
     if not any_ok:
         # Fallback to AkShare
@@ -772,3 +801,131 @@ def fetch_full_etf_catalog(max_cache_age_hours: float = 24.0) -> pd.DataFrame:
         if cache_path.exists():
             return pd.read_parquet(cache_path)
         return pd.DataFrame(columns=["code", "name", "fund_type"])
+
+
+def fetch_sina_rt_money_flow(codes: Sequence[str], max_workers: int = 4) -> Dict[str, Dict[str, Any]]:
+    """Fetch real-time Level-2 classified money flow from Sina (特大单r0 / 大单r1 / 中单r2 / 小单r3).
+
+    All monetary outputs are in 万元 (10,000 RMB) for readability.
+    Main-force net inflow (主力净流入) = (r0_in - r0_out) + (r1_in - r1_out).
+    """
+    unique_codes = list(dict.fromkeys(str(c).strip() for c in codes if c))
+    if not unique_codes:
+        return {}
+
+    def _one(code: str) -> tuple[str, Optional[Dict[str, Any]]]:
+        fsym = full_symbol(code)
+        url = (
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            f"MoneyFlow.ssi_ssfx_flzjtj?daima={fsym}"
+        )
+        try:
+            resp = _SESSION.get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=3.5)
+            if resp.status_code != 200 or not resp.text.strip().startswith("{"):
+                return code, None
+            raw = resp.json()
+            if not isinstance(raw, dict) or not raw:
+                return code, None
+
+            def _num(k: str) -> float:
+                try:
+                    return float(raw.get(k) or 0.0)
+                except (ValueError, TypeError):
+                    return 0.0
+
+            r0_in, r0_out, r0 = _num("r0_in"), _num("r0_out"), _num("r0")
+            r1_in, r1_out, r1 = _num("r1_in"), _num("r1_out"), _num("r1")
+            r2_in, r2_out, r2 = _num("r2_in"), _num("r2_out"), _num("r2")
+            r3_in, r3_out, r3 = _num("r3_in"), _num("r3_out"), _num("r3")
+
+            r0_net = r0_in - r0_out
+            r1_net = r1_in - r1_out
+            r2_net = r2_in - r2_out
+            r3_net = r3_in - r3_out
+            main_net = r0_net + r1_net
+            retail_net = r2_net + r3_net
+            total_amt = r0 + r1 + r2 + r3
+            net_amt = _num("netamount") or (main_net + retail_net)
+
+            return code, {
+                "code": code,
+                "name": str(raw.get("name") or code),
+                "price": _num("trade"),
+                "pct_chg": round(_num("changeratio") * 100.0, 2),
+                "r0_net_wan": round(r0_net / 1e4, 1),
+                "r1_net_wan": round(r1_net / 1e4, 1),
+                "main_net_wan": round(main_net / 1e4, 1),
+                "r2_net_wan": round(r2_net / 1e4, 1),
+                "r3_net_wan": round(r3_net / 1e4, 1),
+                "retail_net_wan": round(retail_net / 1e4, 1),
+                "net_amount_wan": round(net_amt / 1e4, 1),
+                "total_amount_wan": round(total_amt / 1e4, 1),
+                "main_ratio_pct": round((main_net / total_amt * 100.0) if total_amt > 0 else 0.0, 2),
+            }
+        except Exception as exc:
+            logger.debug("Sina RT money flow failed for %s: %s", code, exc)
+            return code, None
+
+    out: Dict[str, Dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(unique_codes))) as pool:
+        for code, rec in pool.map(_one, unique_codes):
+            if rec is not None:
+                out[code] = rec
+    return out
+
+
+def fetch_sina_hist_money_flow(
+    codes: Sequence[str],
+    days: int = 10,
+    max_workers: int = 10,
+) -> Dict[str, List[Dict[str, Any]]]:
+    """Fetch multi-day historical Level-2 classified money flow from Sina (last `days` trading days)."""
+    unique_codes = list(dict.fromkeys(str(c).strip() for c in codes if c))
+    if not unique_codes:
+        return {}
+
+    def _one(code: str) -> tuple[str, List[Dict[str, Any]]]:
+        fsym = full_symbol(code)
+        url = (
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+            f"MoneyFlow.ssl_qsfx_lscjfb?page=1&num={days}&sort=opendate&asc=0&daima={fsym}"
+        )
+        try:
+            resp = _SESSION.get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=6)
+            if resp.status_code != 200 or not resp.text.strip().startswith("["):
+                return code, []
+            rows = resp.json()
+            parsed = []
+            for r in rows:
+                if not isinstance(r, dict) or not r.get("opendate"):
+                    continue
+                r0n = float(r.get("r0_net") or 0.0)
+                r1n = float(r.get("r1_net") or 0.0)
+                r2n = float(r.get("r2_net") or 0.0)
+                r3n = float(r.get("r3_net") or 0.0)
+                tot = sum(float(r.get(k) or 0.0) for k in ("r0", "r1", "r2", "r3"))
+                parsed.append(
+                    {
+                        "date": str(r["opendate"])[:10],
+                        "close": float(r.get("trade") or 0.0),
+                        "pct_chg": round(float(r.get("changeratio") or 0.0) * 100.0, 2),
+                        "r0_net_wan": round(r0n / 1e4, 1),
+                        "r1_net_wan": round(r1n / 1e4, 1),
+                        "main_net_wan": round((r0n + r1n) / 1e4, 1),
+                        "retail_net_wan": round((r2n + r3n) / 1e4, 1),
+                        "net_amount_wan": round(float(r.get("netamount") or 0.0) / 1e4, 1),
+                        "total_amount_wan": round(tot / 1e4, 1),
+                    }
+                )
+            parsed.sort(key=lambda x: x["date"])
+            return code, parsed
+        except Exception as exc:
+            logger.debug("Sina hist money flow failed for %s: %s", code, exc)
+            return code, []
+
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(unique_codes))) as pool:
+        for code, recs in pool.map(_one, unique_codes):
+            out[code] = recs
+    return out
+

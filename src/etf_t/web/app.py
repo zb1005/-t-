@@ -1,7 +1,8 @@
-"""Streamlined FastAPI Web Dashboard for MACD Intraday T & National Team (Huijin) Radar."""
+"""Streamlined FastAPI Web Dashboard for MACD Intraday T, Dual-Engine Capital Flow & National Team Radar."""
 
 from __future__ import annotations
 
+import copy
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -11,9 +12,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from etf_t.analysis.macd_t import build_macd_workbench
+from etf_t.analysis.capital_flow import build_multiday_flow_review
+from etf_t.analysis.macd_t import build_fast_live_tick, build_macd_workbench
 from etf_t.analysis.market_pack import scan_sector_trends
-from etf_t.analysis.national_team import analyze_national_team
+from etf_t.analysis.national_team import analyze_national_team, refresh_national_team_live
 from etf_t.data.fetcher import fetch_realtime_quotes
 from etf_t.data.portfolio import (
     load_portfolio,
@@ -26,13 +28,12 @@ from etf_t.data.portfolio import (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
-    title="A股ETF MACD做T与国家队监控看板",
-    description="聚焦真实持仓的经典MACD多周期盘中做T提示 + 国家队(中央汇金)五维动向追踪 + 全市场客观扫描",
-    version="2.0.0",
+    title="A股ETF MACD做T、双引擎资金流与国家队监控看板",
+    description="20万·万0.5免5·经典MACD多周期盘中做T + 双引擎资金穿透 + 中央汇金总仓位占比监控 + 2s/5s高频实时刷新",
+    version="2.1.0",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# Lightweight in-memory TTL cache to keep UI snappy
 _CACHE: Dict[str, tuple[float, Any]] = {}
 
 
@@ -80,7 +81,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.0.0"}
+    return {"status": "ok", "version": "2.1.0"}
 
 
 @app.get("/api/portfolio")
@@ -169,7 +170,40 @@ def api_workbench(
     cache_key = f"wb:{norm}:{timeframe}"
     if refresh:
         _CACHE.pop(cache_key, None)
-    data = _get_cached(cache_key, ttl_sec=12.0, loader=lambda: build_macd_workbench(norm, timeframe=timeframe, use_cache=not refresh))
+    data = _get_cached(
+        cache_key,
+        ttl_sec=10.0,
+        loader=lambda: build_macd_workbench(norm, timeframe=timeframe, use_cache=not refresh),
+    )
+    return JSONResponse(content=data)
+
+
+@app.get("/api/live-tick/{code}")
+def api_live_tick(code: str) -> JSONResponse:
+    """Ultra-fast (~250ms) tick endpoint for 2s / 5s live quote + Dual-Engine capital flow polling."""
+    try:
+        norm = normalize_code(code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    data = build_fast_live_tick(norm)
+    return JSONResponse(content=data)
+
+
+@app.get("/api/flow-history/{code}")
+def api_flow_history(
+    code: str,
+    days: int = Query(default=10, ge=3, le=20),
+    refresh: bool = Query(default=False),
+) -> JSONResponse:
+    """Real multi-day (default 10d) volume-price + official shares + top-10 constituent main-force flow."""
+    try:
+        norm = normalize_code(code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    cache_key = f"fh:{norm}:{days}"
+    if refresh:
+        _CACHE.pop(cache_key, None)
+    data = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: build_multiday_flow_review(norm, days=days))
     return JSONResponse(content=data)
 
 
@@ -178,8 +212,16 @@ def api_national_team(refresh: bool = Query(default=False)) -> JSONResponse:
     cache_key = "national_team"
     if refresh:
         _CACHE.pop(cache_key, None)
-    data = _get_cached(cache_key, ttl_sec=45.0, loader=lambda: analyze_national_team(use_cache=not refresh))
+    data = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: analyze_national_team(use_cache=not refresh))
     return JSONResponse(content=data)
+
+
+@app.get("/api/national-team/live")
+def api_national_team_live() -> JSONResponse:
+    """Ultra-fast (~200ms) live price/turnover/weight patch for 2s / 5s National Team radar polling."""
+    base = _get_cached("national_team", ttl_sec=300.0, loader=lambda: analyze_national_team(use_cache=True))
+    patched = refresh_national_team_live(base)
+    return JSONResponse(content=patched)
 
 
 @app.get("/api/market-scan")
@@ -187,5 +229,22 @@ def api_market_scan(refresh: bool = Query(default=False)) -> JSONResponse:
     cache_key = "market_scan"
     if refresh:
         _CACHE.pop(cache_key, None)
-    rows = _get_cached(cache_key, ttl_sec=45.0, loader=lambda: scan_sector_trends(use_cache=not refresh))
+    rows = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: scan_sector_trends(use_cache=not refresh))
+    return JSONResponse(content={"count": len(rows), "sectors": rows})
+
+
+@app.get("/api/market-scan/live")
+def api_market_scan_live() -> JSONResponse:
+    """Ultra-fast (~200ms) live quote patch for 2s / 5s Market Scan polling."""
+    base_rows = _get_cached("market_scan", ttl_sec=300.0, loader=lambda: scan_sector_trends(use_cache=True))
+    rows = copy.deepcopy(base_rows)
+    codes = [r["code"] for r in rows]
+    quotes = fetch_realtime_quotes(codes)
+    for r in rows:
+        q = quotes.get(r["code"])
+        if not q or float(q.get("price") or 0) <= 0:
+            continue
+        r["price"] = round(float(q["price"]), 4)
+        r["pct_1d"] = round(float(q.get("pct_chg") or 0.0), 2)
+        r["amount_yi"] = round(float(q.get("amount_rmb") or 0.0) / 1e8, 2)
     return JSONResponse(content={"count": len(rows), "sectors": rows})
