@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A股ETF MACD做T、双引擎资金流与国家队监控看板</title>
+  <title>A股ETF MACD做T声音提醒、双引擎资金流、2年国家队与复盘归档</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 </head>
@@ -13,7 +13,7 @@
       <div class="brand-mark">T</div>
       <div>
         <h1>A股ETF MACD做T · 双引擎资金穿透 · 国家队雷达</h1>
-        <p class="subtitle">20万 · 万0.5免5 · 严格T+1持仓约束 · 实时IOPV+前十重仓资金穿透 · 中央汇金占总仓位变化</p>
+        <p class="subtitle">20万 · 万0.5免5 · 严格T+1约束 · 做T声音提醒 · 汇金20日/1年/2年仓位 · 每日存档复盘</p>
       </div>
     </div>
 
@@ -21,9 +21,14 @@
       <button class="tab-btn active" data-tab="macd">MACD 盘中做T与资金流</button>
       <button class="tab-btn" data-tab="huijin">国家队(汇金)总仓位与雷达</button>
       <button class="tab-btn" data-tab="market">全市场客观扫描</button>
+      <button class="tab-btn" data-tab="archive">历史存档与复盘</button>
     </nav>
 
     <div class="topbar-actions">
+      <div class="audio-control" title="当盘中出现匹配真实持仓的做T时机（MACD拐点/主力逆势吸筹/诱多/折溢价异常）时发出提示音">
+        <button class="audio-toggle-btn active" id="audioToggleBtn" type="button">🔔 提醒音:开</button>
+        <button class="audio-test-btn" id="audioTestBtn" type="button" title="点击试听并解锁浏览器提示音">试听</button>
+      </div>
       <div class="refresh-control" title="选择盘中实时数据自动刷新频率（串行防堆积）">
         <span class="live-dot" id="liveDot"></span>
         <span class="small muted" id="liveStatusText">待机</span>
@@ -299,6 +304,38 @@
               </div>
             </div>
           </div>
+
+          <!-- Live Intraday T Audio Alert Log (persisted to archive/alerts/{date}.jsonl) -->
+          <div class="panel alert-log-panel">
+            <div class="panel-head">
+              <div>
+                <h3>今日盘中做T声音提醒记录（自动落盘存档，盘后复盘可回溯）</h3>
+                <p class="muted small">严格遵循T+1持仓约束（空仓绝不响卖出音）；同类信号自动去重防刷屏，支持点试听解锁浏览器音频</p>
+              </div>
+              <div class="alert-log-actions">
+                <span class="muted small" id="alertLogCount">今日 0 条</span>
+                <button class="btn btn-ghost btn-xs" id="clearLocalAlertSeenBtn" type="button" title="重置本地防重复缓存（不影响已存档日志）">重置本次去重</button>
+              </div>
+            </div>
+            <div class="table-wrap alert-log-wrap">
+              <table class="compact-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>标的</th>
+                    <th>方向</th>
+                    <th>触发信号</th>
+                    <th class="num">触发价</th>
+                    <th>资金面状态</th>
+                    <th>依据说明</th>
+                  </tr>
+                </thead>
+                <tbody id="liveAlertLogBody">
+                  <tr><td colspan="7" class="muted">今日暂无触发的做T声音提醒（盘中出现有效MACD拐点、主力逆势吸筹/诱多或折溢价≥0.35%时自动响铃并记录）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -307,7 +344,7 @@
     <section id="view-huijin" class="view">
       <div class="kpi-strip" id="ntKpiStrip"></div>
 
-      <!-- NEW: Huijin Total-Position Waterline & Weight-of-Total-Position Charts -->
+      <!-- Huijin Total-Position Waterline & Weight-of-Total-Position Charts -->
       <div class="nt-charts-grid">
         <div class="panel">
           <div class="panel-head">
@@ -322,12 +359,19 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h2>近20日汇金总仓位水位 &amp; 内部结构演变</h2>
-              <p class="muted small">总仓位水位以2025年末为100%基准（恒定价剔除股价涨跌干扰）</p>
+              <h2 id="ntHistTitle">汇金总仓位水位 &amp; 内部结构演变（支持近20日 / 近1年 / 近2年）</h2>
+              <p class="muted small" id="ntHistSubtitle">恒定2025年末价格剔除股价涨跌干扰，叠加沪深300(510300)走势直观对照大盘与国家队仓位相关性</p>
             </div>
-            <div class="tf-group" id="ntHistModeBtns">
-              <button class="tf-btn active" data-mode="level">总仓位水位曲线</button>
-              <button class="tf-btn" data-mode="stack">占总仓位堆叠演变</button>
+            <div class="nt-chart-controls">
+              <div class="tf-group" id="ntHistSpanBtns">
+                <button class="tf-btn active" data-span="20d">近20日</button>
+                <button class="tf-btn" data-span="1y">近1年</button>
+                <button class="tf-btn" data-span="2y">近2年</button>
+              </div>
+              <div class="tf-group" id="ntHistModeBtns">
+                <button class="tf-btn active" data-mode="level">总仓位水位+沪深300</button>
+                <button class="tf-btn" data-mode="stack">占总仓位堆叠演变</button>
+              </div>
             </div>
           </div>
           <div id="ntHistoryChart" class="nt-chart"></div>
@@ -466,7 +510,149 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== VIEW 4: 历史存档与复盘 ==================== -->
+    <section id="view-archive" class="view">
+      <div class="panel archive-toolbar-panel">
+        <div class="panel-head" style="margin-bottom:0;">
+          <div>
+            <h2>每日客观数据存档与持续复盘改进中心</h2>
+            <p class="muted small">归档每日中央汇金总仓位与雷达、双引擎资金流快照、5分钟K线压缩包、盘中做T声音提醒记录，用于持续复盘进化</p>
+          </div>
+          <div class="archive-toolbar-actions">
+            <button class="btn btn-primary btn-sm" id="runArchiveBtn" type="button">立即归档今日数据</button>
+            <a class="btn btn-ghost btn-sm hidden" id="exportArchiveLink" href="#" download>导出选中日 JSON</a>
+          </div>
+        </div>
+        <div class="archive-status-banner hidden" id="archiveStatusBanner"></div>
+      </div>
+
+      <div class="archive-grid">
+        <!-- Left Sidebar: Archived Trading Dates -->
+        <aside class="panel archive-list-panel">
+          <div class="panel-head">
+            <h3>已归档交易日</h3>
+            <span class="muted small" id="archiveListCount">0 天</span>
+          </div>
+          <div class="archive-date-list" id="archiveDateList">
+            <div class="muted small">正在加载归档列表…</div>
+          </div>
+        </aside>
+
+        <!-- Right Content: Selected Day Data + Review Note Journal -->
+        <div class="archive-detail-col">
+          <div class="kpi-strip archive-kpi-strip" id="archiveDayKpis"></div>
+
+          <!-- Interactive Daily Review & Improvement Journal -->
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3 id="archiveNoteTitle">每日复盘与改进日志</h3>
+                <p class="muted small" id="archiveNoteMeta">选择左侧交易日即可记录当日大盘复盘、做T得失与策略改进项</p>
+              </div>
+              <div class="note-rating-row">
+                <label class="small muted" for="noteRating">当日执行自评：</label>
+                <select id="noteRating" class="rating-select">
+                  <option value="优秀">优秀</option>
+                  <option value="正常" selected>正常</option>
+                  <option value="待改进">待改进</option>
+                  <option value="失误">失误</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="saveNoteBtn" type="button">保存复盘日志</button>
+              </div>
+            </div>
+            <div class="note-grid">
+              <div class="note-field">
+                <label for="noteMarket">1. 大盘节奏 &amp; 国家队(汇金)持仓复盘</label>
+                <textarea id="noteMarket" rows="3" placeholder="例如：汇金水位继续回升至65.3%，科创50/中证500权重抬升，尾盘护盘明显…"></textarea>
+              </div>
+              <div class="note-field">
+                <label for="noteTReview">2. 今日做T操作与信号回溯（买卖点是否卡准？）</label>
+                <textarea id="noteTReview" rows="3" placeholder="例如：159558早盘5m顶背离响铃提示反T高抛，实盘卖出5万股，午后回踩VWAP接回，摊低成本…"></textarea>
+              </div>
+              <div class="note-field">
+                <label for="noteImprovements">3. 纪律/参数改进项（沉淀给下次盘中执行）</label>
+                <textarea id="noteImprovements" rows="3" placeholder="例如：当底层前十重仓主力净流入超过5000万时，高抛仓位应控制在20%以内防止卖飞…"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Day Alerts Audit Table -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>当日盘中做T提醒回放（盘后复盘校验信号质量）</h3>
+              <span class="muted small" id="archiveAlertsMeta">--</span>
+            </div>
+            <div class="table-wrap">
+              <table class="compact-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>标的</th>
+                    <th>方向</th>
+                    <th>信号标题</th>
+                    <th class="num">触发价</th>
+                    <th>资金面状态</th>
+                    <th>触发依据</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveDayAlertsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Day Huijin Group Allocation Snapshot -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>当日中央汇金占总仓位快照</h3>
+              <span class="muted small" id="archiveNtMeta">--</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>宽基分组</th>
+                    <th class="num">估算市值(亿)</th>
+                    <th class="num">年报占总仓%</th>
+                    <th class="num">当日占总仓%</th>
+                    <th class="num">较年报占总仓变动</th>
+                    <th class="num">本组纯份额水位%</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveNtGroupsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Day Watched ETF Dual-Engine Capital Flow Snapshot -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>当日自选/持仓 ETF 双引擎资金穿透快照</h3>
+              <span class="muted small" id="archiveFlowMeta">--</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>代码/名称</th>
+                    <th>资金面诊断</th>
+                    <th class="num">实时折溢价%</th>
+                    <th class="num">主动买盘%</th>
+                    <th class="num">重仓主力净流(万)</th>
+                    <th class="num">ETF自身主力(万)</th>
+                    <th>诊断摘要</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveFlowBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <script src="/static/app.js"></script>
 </body>

@@ -1,10 +1,11 @@
-"""End-to-end API tests for v2.1 MACD T, Dual-Engine Capital Flow, Huijin Position Share & 2s/5s Live Endpoints."""
+"""End-to-end API tests for v2.2 MACD T, Audio Alert Log, Dual-Engine Flow, 2Y Huijin & Daily Archive."""
 
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
 from etf_t.data.portfolio import load_portfolio, save_portfolio
+from etf_t.data.recorder import ALERTS_ARCHIVE_DIR, NOTES_ARCHIVE_DIR
 from etf_t.web.app import app
 
 client = TestClient(app)
@@ -14,11 +15,15 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
+    assert r.json()["version"] == "2.2.0"
 
     home = client.get("/")
     assert home.status_code == 200
     assert "双引擎资金" in home.text
     assert "2秒" in home.text
+    assert "提醒音" in home.text
+    assert "近1年" in home.text and "近2年" in home.text
+    assert "历史存档与复盘" in home.text
 
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200
@@ -73,7 +78,7 @@ def test_workbench_live_tick_and_flow_history():
     assert len(fh["rows"]) >= 3
 
 
-def test_national_team_position_structure_and_live():
+def test_national_team_position_structure_2y_and_live():
     r_nt = client.get("/api/national-team")
     assert r_nt.status_code == 200
     nt = r_nt.json()
@@ -84,11 +89,16 @@ def test_national_team_position_structure_and_live():
     assert ps["base_total_mv_yi"] > 10000
     assert ps["est_current_mv_yi"] > 1000
     assert ps["total_position_level_pct"] > 0
+    assert "level_delta_1y_pct" in ps
     assert len(ps["group_allocation"]) == 7
     # Total weights across 7 groups should sum to ~100%
     w_sum = sum(g["current_weight_pct"] for g in ps["group_allocation"])
     assert 99.5 <= w_sum <= 100.5
     assert len(ps["history_20d"]) >= 5
+    assert len(ps["history_1y"]) >= 40
+    assert len(ps["history_2y"]) >= 90
+    assert ps["history_2y"][0]["hs300_price"] > 0
+    assert ps["history_2y"][-1]["hs300_price"] > 0
 
     r_live = client.get("/api/national-team/live")
     assert r_live.status_code == 200
@@ -103,3 +113,68 @@ def test_market_scan_and_live():
     r_ml = client.get("/api/market-scan/live")
     assert r_ml.status_code == 200
     assert r_ml.json()["count"] >= 20
+
+
+def test_alerts_and_archive_note_roundtrip():
+    test_day = "2099-01-02"
+    alert_file = ALERTS_ARCHIVE_DIR / f"{test_day}.jsonl"
+    note_file = NOTES_ARCHIVE_DIR / f"{test_day}.json"
+    try:
+        payload = {
+            "date": test_day,
+            "time": "10:15:00",
+            "code": "159558",
+            "name": "半导体设备ETF易方达",
+            "signal_key": "159558:marker:5m:2099-01-02 10:15:反T高抛·顶背离",
+            "side": "sell",
+            "title": "[5m] 反T高抛·顶背离",
+            "price": 0.912,
+            "reason": "测试防重复持久化",
+            "flow_tag": "冲高诱多预警",
+        }
+        r1 = client.post("/api/alerts/log", json=payload)
+        assert r1.status_code == 200
+        assert r1.json()["saved"] is True
+        assert r1.json()["duplicate"] is False
+
+        # Second identical signal_key must be deduplicated cleanly
+        r2 = client.post("/api/alerts/log", json=payload)
+        assert r2.status_code == 200
+        assert r2.json()["saved"] is False
+        assert r2.json()["duplicate"] is True
+
+        r_get = client.get(f"/api/alerts/{test_day}")
+        assert r_get.status_code == 200
+        assert len(r_get.json()["alerts"]) == 1
+
+        # Save & read review note + archive day bundle + JSON export
+        r_note = client.post(
+            f"/api/archive/note/{test_day}",
+            json={
+                "rating": "优秀",
+                "market_summary": "测试大盘复盘",
+                "t_review": "反T高抛精准",
+                "improvements": "继续遵守开盘30分钟趋势开关",
+            },
+        )
+        assert r_note.status_code == 200
+        assert r_note.json()["note"]["rating"] == "优秀"
+
+        r_list = client.get("/api/archive/list")
+        assert r_list.status_code == 200
+        assert any(d["date"] == test_day and d["has_note"] and d["alerts_count"] == 1 for d in r_list.json()["dates"])
+
+        r_day = client.get(f"/api/archive/day/{test_day}")
+        assert r_day.status_code == 200
+        day_bundle = r_day.json()
+        assert len(day_bundle["alerts"]) == 1
+        assert day_bundle["review_note"]["t_review"] == "反T高抛精准"
+
+        r_exp = client.get(f"/api/archive/export/{test_day}")
+        assert r_exp.status_code == 200
+        assert f'etf_archive_{test_day}.json' in r_exp.headers.get("content-disposition", "")
+    finally:
+        if alert_file.exists():
+            alert_file.unlink()
+        if note_file.exists():
+            note_file.unlink()

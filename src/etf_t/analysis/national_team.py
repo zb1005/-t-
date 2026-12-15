@@ -266,76 +266,154 @@ def _build_position_structure(
         r["current_weight_pct"] = round(cw, 2)
         r["weight_delta_pct"] = round(cw - bw, 2)
 
-    # Build 20-day daily history of total position waterline & group % weights
-    # Prepare price lookup & share lookup by date
+    # Build 20d (daily), 1Y (weekly), and 2Y (weekly) history of Huijin total position waterline & group % weights
     price_lut: Dict[str, Dict[str, float]] = {}
+    price_sorted_dates: Dict[str, List[str]] = {}
     for m in core_metas:
         df = daily_map.get(m.code, pd.DataFrame())
         if not df.empty:
-            price_lut[m.code] = dict(zip(df["date"].astype(str), df["close"].astype(float)))
+            pdict = dict(zip(df["date"].astype(str), df["close"].astype(float)))
+            price_lut[m.code] = pdict
+            price_sorted_dates[m.code] = sorted(pdict.keys())
         else:
             price_lut[m.code] = {}
+            price_sorted_dates[m.code] = []
 
-    share_lut: Dict[str, Dict[str, float]] = {}
+    # Share series per code (sorted (ordinal_day, shares_yi) for exact match or linear interpolation on SZSE quarterly)
+    share_exact: Dict[str, Dict[str, float]] = {}
+    share_pts: Dict[str, List[tuple[int, float]]] = {}
     if not shares_df.empty:
         for code, g in shares_df.groupby("code"):
-            share_lut[str(code)] = dict(zip(g["date"].astype(str), g["shares"].astype(float) / 1e8))
+            g_sorted = g.sort_values("date")
+            emap = dict(zip(g_sorted["date"].astype(str), g_sorted["shares"].astype(float) / 1e8))
+            share_exact[str(code)] = emap
+            pts = []
+            for d_s, sh_yi in emap.items():
+                try:
+                    pts.append((dt.date.fromisoformat(d_s[:10]).toordinal(), float(sh_yi)))
+                except ValueError:
+                    continue
+            share_pts[str(code)] = sorted(pts, key=lambda x: x[0])
 
-    # Pick recent 20 confirmed trading dates where SSE shares exist
+    def _interp_share(code: str, d_iso: str, fallback: float) -> float:
+        em = share_exact.get(code, {})
+        if d_iso in em:
+            return em[d_iso]
+        pts = share_pts.get(code, [])
+        if not pts:
+            return fallback
+        try:
+            ord_d = dt.date.fromisoformat(d_iso[:10]).toordinal()
+        except ValueError:
+            return fallback
+        if ord_d <= pts[0][0]:
+            return pts[0][1]
+        if ord_d >= pts[-1][0]:
+            return pts[-1][1]
+        # Binary search surrounding checkpoints for smooth interpolation
+        lo, hi = 0, len(pts) - 1
+        while lo + 1 < hi:
+            mid = (lo + hi) // 2
+            if pts[mid][0] <= ord_d:
+                lo = mid
+            else:
+                hi = mid
+        x0, y0 = pts[lo]
+        x1, y1 = pts[hi]
+        if x1 == x0:
+            return y0
+        return y0 + (y1 - y0) * ((ord_d - x0) / (x1 - x0))
+
+    def _lookup_price(code: str, d_iso: str, fallback: float) -> float:
+        pm = price_lut.get(code, {})
+        if d_iso in pm:
+            return pm[d_iso]
+        ds = price_sorted_dates.get(code, [])
+        if not ds:
+            return fallback
+        # Find latest trading day <= d_iso
+        lo, hi = 0, len(ds) - 1
+        if d_iso < ds[0]:
+            return pm[ds[0]]
+        if d_iso >= ds[-1]:
+            return pm[ds[-1]]
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if ds[mid] <= d_iso:
+                lo = mid
+            else:
+                hi = mid - 1
+        return pm[ds[lo]]
+
+    def _build_series(dates_list: List[str]) -> List[Dict[str, Any]]:
+        out_series: List[Dict[str, Any]] = []
+        prev_const_mv = None
+        for d in dates_list:
+            grp_mv: Dict[str, float] = {g: 0.0 for g in GROUP_ORDER}
+            tot_mv_d = 0.0
+            tot_const_d = 0.0
+            for m in core_metas:
+                r = row_by_code[m.code]
+                fb_sh = float(r.get("total_shares_yi") or m.base_total_shares_yi)
+                fb_px = float(r.get("price") or m.base_price_2025)
+                sh_val = _interp_share(m.code, d, fb_sh)
+                px_val = _lookup_price(m.code, d, fb_px)
+
+                est_sh = min(sh_val, sh_val * (m.huijin_ratio_pct / 100.0))
+                mv = est_sh * px_val
+                const_mv = est_sh * m.base_price_2025
+                grp_mv[m.group] = grp_mv.get(m.group, 0.0) + mv
+                tot_mv_d += mv
+                tot_const_d += const_mv
+
+            level_pct = (tot_const_d / base_total_mv_yi * 100.0) if base_total_mv_yi > 0 else 100.0
+            grp_weights = {
+                g: round((grp_mv[g] / tot_mv_d * 100.0) if tot_mv_d > 0 else 0.0, 2)
+                for g in GROUP_ORDER
+            }
+            flow_est = round(tot_const_d - prev_const_mv, 1) if prev_const_mv is not None else 0.0
+            prev_const_mv = tot_const_d
+            hs300_px = round(_lookup_price("510300", d, 4.07), 3)
+            out_series.append(
+                {
+                    "date": d,
+                    "position_level_pct": round(level_pct, 2),
+                    "est_total_mv_yi": round(tot_mv_d, 1),
+                    "est_huijin_flow_yi": flow_est,
+                    "hs300_price": hs300_px,
+                    "group_weights": grp_weights,
+                }
+            )
+        return out_series
+
     sse_dates = sorted(
         shares_df[shares_df["code"] == "510300"]["date"].astype(str).unique().tolist()
     ) if not shares_df.empty else []
-    hist_dates = sse_dates[-20:] if len(sse_dates) >= 5 else trading_dates[-20:]
 
-    history_20d: List[Dict[str, Any]] = []
-    last_known_sh: Dict[str, float] = {}
-    last_known_px: Dict[str, float] = {}
+    # 20d daily series (recent 20 confirmed SSE dates)
+    dates_20d = sse_dates[-20:] if len(sse_dates) >= 5 else trading_dates[-20:]
+    history_20d = _build_series(dates_20d)
 
-    # Seed fallback shares for Shenzhen ETFs (which may have fewer historical share points than SSE)
-    for m in core_metas:
-        r = row_by_code[m.code]
-        cur_tot = r.get("total_shares_yi") or m.base_total_shares_yi
-        sh_map = share_lut.get(m.code, {})
-        first_sh = next((sh_map[d] for d in hist_dates if d in sh_map), cur_tot)
-        last_known_sh[m.code] = float(first_sh)
-        px_map = price_lut.get(m.code, {})
-        first_px = next((px_map[d] for d in hist_dates if d in px_map), float(r.get("price") or m.base_price_2025))
-        last_known_px[m.code] = float(first_px)
+    # Weekly-sampled series for 1Y (~52w) and 2Y (~104w) so charts stay super crisp & fast
+    weekly_map: Dict[tuple[int, int], str] = {}
+    for d in sse_dates:
+        try:
+            y, w, _ = dt.date.fromisoformat(d[:10]).isocalendar()
+            weekly_map[(y, w)] = d
+        except ValueError:
+            continue
+    weekly_dates = sorted(weekly_map.values())
+    if sse_dates and (not weekly_dates or weekly_dates[-1] != sse_dates[-1]):
+        weekly_dates.append(sse_dates[-1])
 
-    prev_const_mv = None
-    for d in hist_dates:
-        grp_mv: Dict[str, float] = {g: 0.0 for g in GROUP_ORDER}
-        tot_mv_d = 0.0
-        tot_const_d = 0.0
-        for m in core_metas:
-            sh_val = share_lut.get(m.code, {}).get(d, last_known_sh[m.code])
-            px_val = price_lut.get(m.code, {}).get(d, last_known_px[m.code])
-            last_known_sh[m.code] = sh_val
-            last_known_px[m.code] = px_val
+    today_ref = dt.date.fromisoformat(sse_dates[-1][:10]) if sse_dates else dt.date.today()
+    cutoff_1y = (today_ref - dt.timedelta(days=366)).isoformat()
+    cutoff_2y = (today_ref - dt.timedelta(days=732)).isoformat()
+    dates_1y = [d for d in weekly_dates if d >= cutoff_1y]
+    dates_2y = [d for d in weekly_dates if d >= cutoff_2y]
 
-            est_sh = min(sh_val, sh_val * (m.huijin_ratio_pct / 100.0))
-            mv = est_sh * px_val
-            const_mv = est_sh * m.base_price_2025
-            grp_mv[m.group] = grp_mv.get(m.group, 0.0) + mv
-            tot_mv_d += mv
-            tot_const_d += const_mv
-
-        level_pct = (tot_const_d / base_total_mv_yi * 100.0) if base_total_mv_yi > 0 else 100.0
-        grp_weights = {
-            g: round((grp_mv[g] / tot_mv_d * 100.0) if tot_mv_d > 0 else 0.0, 2)
-            for g in GROUP_ORDER
-        }
-        flow_est = round(tot_const_d - prev_const_mv, 1) if prev_const_mv is not None else 0.0
-        prev_const_mv = tot_const_d
-        history_20d.append(
-            {
-                "date": d,
-                "position_level_pct": round(level_pct, 2),
-                "est_total_mv_yi": round(tot_mv_d, 1),
-                "est_huijin_flow_yi": flow_est,
-                "group_weights": grp_weights,
-            }
-        )
+    history_1y = _build_series(dates_1y)
+    history_2y = _build_series(dates_2y)
 
     # Group allocation table comparing 2025 base % -> 20d ago % -> current %
     first_hist_gw = history_20d[0]["group_weights"] if history_20d else {}
@@ -368,11 +446,12 @@ def _build_position_structure(
     total_level_pct = round((est_const_price_mv_yi / base_total_mv_yi * 100.0) if base_total_mv_yi > 0 else 100.0, 2)
     level_20d_ago = history_20d[0]["position_level_pct"] if history_20d else total_level_pct
     level_5d_ago = history_20d[-6]["position_level_pct"] if len(history_20d) >= 6 else level_20d_ago
+    level_1y_ago = history_1y[0]["position_level_pct"] if history_1y else total_level_pct
 
     return {
         "methodology": (
-            "以2025年报(2025-12-31)汇金点名持仓为100%基准，按各宽基最新交易所总份额与汇金基准占比归因估算当前持仓份额及市值；"
-            "总仓位水位采用恒定2025年末价格折算，彻底剔除涨跌幅干扰，真实反映汇金加减仓水位及各宽基占总仓位的结构切换。"
+            "以2025年报(2025-12-31)汇金点名持仓为100%基准，沪市采用上交所官方日/周频份额、深市采用定期报告官方季度份额插值+最新日频份额；"
+            "总仓位水位采用恒定2025年末价格折算，彻底剔除涨跌幅干扰，并叠加沪深300(510300)走势对照1-2年大周期。"
         ),
         "base_date": "2025-12-31",
         "base_total_shares_yi": round(base_total_shares_yi, 2),
@@ -382,15 +461,18 @@ def _build_position_structure(
         "level_delta_vs_base_pct": round(total_level_pct - 100.0, 2),
         "level_delta_20d_pct": round(total_level_pct - level_20d_ago, 2),
         "level_delta_5d_pct": round(total_level_pct - level_5d_ago, 2),
+        "level_delta_1y_pct": round(total_level_pct - level_1y_ago, 2),
         "below_base_count": len(below_base_items),
         "below_base_items": sorted(below_base_items, key=lambda x: x["min_reduction_yi"], reverse=True),
         "group_allocation": group_allocation,
         "history_20d": history_20d,
+        "history_1y": history_1y,
+        "history_2y": history_2y,
     }
 
 
 def analyze_national_team(use_cache: bool = True) -> Dict[str, Any]:
-    """Run full 5D National Team radar + total-position weight-shift analysis."""
+    """Run full 5D National Team radar + total-position weight-shift (20d/1Y/2Y) analysis."""
     codes = [m.code for m in HUIJIN_CORE_ETFS]
     quotes = fetch_realtime_quotes(codes)
 
@@ -401,7 +483,7 @@ def analyze_national_team(use_cache: bool = True) -> Dict[str, Any]:
 
     daily_map: Dict[str, pd.DataFrame] = {}
     m5_map: Dict[str, pd.DataFrame] = {}
-    start_daily = (dt.date.today() - dt.timedelta(days=70)).isoformat()
+    start_daily = (dt.date.today() - dt.timedelta(days=760)).isoformat()
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         f_daily = {pool.submit(fetch_daily_etf, c, start_daily, None, use_cache): c for c in codes}

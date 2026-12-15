@@ -1,4 +1,4 @@
-/* Streamlined A-share MACD Intraday T, Dual-Engine Capital Flow & Huijin Position Tracker */
+/* Streamlined A-share MACD Intraday T, Audio Alerts, Dual-Engine Flow, 2Y Huijin & Daily Archive */
 (function () {
   "use strict";
 
@@ -16,7 +16,16 @@
     marketScan: null,
     marketSort: "pct_20d",
     ntHistMode: "level",     // "level" | "stack"
+    ntHistSpan: "20d",       // "20d" | "1y" | "2y"
     multiDayOpen: false,
+    audioEnabled: localStorage.getItem("etf_t_audio_enabled") !== "false",
+    audioCtx: null,
+    seenAlertKeys: new Set(),
+    todayAlerts: [],
+    workbenchLoadedKeys: new Set(),
+    archiveDates: [],
+    activeArchiveDate: null,
+    archiveBundle: null,
     charts: {
       kline: null,
       liveFlow: null,
@@ -49,6 +58,30 @@
     return Number(v) > 0 ? "up" : Number(v) < 0 ? "down" : "";
   }
 
+  function escHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function todayIsoLocal() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function halfHourSlot(tsStr) {
+    // Dedup bucket per 30 minutes so 2s/5s polling never spams the same signal
+    const t = tsStr && tsStr.length >= 16 ? tsStr.slice(11, 16) : new Date().toTimeString().slice(0, 5);
+    const hh = t.slice(0, 2);
+    const mm = Number(t.slice(3, 5)) < 30 ? "00" : "30";
+    return `${hh}:${mm}`;
+  }
+
   async function apiJson(url, opts = {}) {
     const res = await fetch(url, opts);
     if (!res.ok) {
@@ -66,6 +99,326 @@
       window.addEventListener("resize", () => state.charts[key] && state.charts[key].resize());
     }
     return state.charts[key];
+  }
+
+  /* ==================== WEB AUDIO ALERT SYNTHESIZER & LIVE LOG ==================== */
+  function unlockAudio() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!state.audioCtx) {
+        state.audioCtx = new AudioCtx();
+      }
+      if (state.audioCtx.state === "suspended") {
+        state.audioCtx.resume().catch(() => {});
+      }
+      return state.audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playAlertSound(kind = "buy") {
+    if (!state.audioEnabled && kind !== "test") return;
+    const ctx = unlockAudio();
+    if (!ctx) return;
+
+    const patterns = {
+      buy: { wave: "sine", notes: [523.25, 659.25, 880.0], gap: 0.13, dur: 0.22, gain: 0.18 },      // Ascending triad: 低吸 / 接回
+      sell: { wave: "triangle", notes: [880.0, 698.46, 523.25], gap: 0.13, dur: 0.22, gain: 0.18 }, // Descending chime: 高抛 / 诱多
+      warn: { wave: "sine", notes: [740.0, 740.0], gap: 0.18, dur: 0.18, gain: 0.16 },              // Double pulse: 折溢价/单边保护
+      test: { wave: "sine", notes: [587.33, 880.0], gap: 0.14, dur: 0.20, gain: 0.16 },
+    };
+    const cfg = patterns[kind] || patterns.buy;
+    const now = ctx.currentTime + 0.02;
+
+    cfg.notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = cfg.wave;
+      osc.frequency.setValueAtTime(freq, now + idx * cfg.gap);
+      g.gain.setValueAtTime(0.0001, now + idx * cfg.gap);
+      g.gain.exponentialRampToValueAtTime(cfg.gain, now + idx * cfg.gap + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + idx * cfg.gap + cfg.dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + idx * cfg.gap);
+      osc.stop(now + idx * cfg.gap + cfg.dur + 0.02);
+    });
+  }
+
+  function syncAudioUi() {
+    const btn = $("audioToggleBtn");
+    if (!btn) return;
+    btn.classList.toggle("active", state.audioEnabled);
+    btn.textContent = state.audioEnabled ? "🔔 提醒音:开" : "🔕 提醒音:关";
+  }
+
+  function showToast(side, title, detail) {
+    const box = $("toastContainer");
+    if (!box) return;
+    const card = document.createElement("div");
+    card.className = `toast-card ${side || "info"}`;
+    const icon = side === "sell" ? "🔔 高抛提示" : side === "buy" ? "🔔 低吸/接回" : side === "warn" ? "⚠️ 盘中警示" : "🔔 提醒";
+    card.innerHTML = `
+      <div class="toast-head">
+        <span>${icon} · ${escHtml(title)}</span>
+        <button class="toast-close" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="muted">${escHtml(detail)}</div>
+    `;
+    card.querySelector(".toast-close").addEventListener("click", () => card.remove());
+    box.appendChild(card);
+    while (box.children.length > 4) box.firstChild.remove();
+    setTimeout(() => card.isConnected && card.remove(), 9500);
+  }
+
+  function sidePillHtml(side) {
+    if (side === "sell") return '<span class="side-pill sell">高抛/卖点</span>';
+    if (side === "buy") return '<span class="side-pill buy">低吸/接回</span>';
+    if (side === "warn") return '<span class="side-pill warn">风控预警</span>';
+    return '<span class="side-pill info">观察</span>';
+  }
+
+  function renderLiveAlertLog() {
+    const body = $("liveAlertLogBody");
+    const cnt = $("alertLogCount");
+    if (!body) return;
+    if (cnt) cnt.textContent = `今日 ${state.todayAlerts.length} 条`;
+    if (!state.todayAlerts.length) {
+      body.innerHTML = `<tr><td colspan="7" class="muted">今日暂无触发的做T声音提醒（盘中出现有效MACD拐点、主力逆势吸筹/诱多或折溢价≥0.35%时自动响铃并记录）</td></tr>`;
+      return;
+    }
+    body.innerHTML = state.todayAlerts
+      .slice()
+      .reverse()
+      .map(
+        (a) => `
+        <tr>
+          <td class="num"><strong>${escHtml(a.time || "--")}</strong></td>
+          <td><strong>${escHtml(a.code)}</strong> <span class="muted">${escHtml(a.name || "")}</span></td>
+          <td>${sidePillHtml(a.side)}</td>
+          <td><strong>${escHtml(a.title)}</strong></td>
+          <td class="num">${a.price !== null && a.price !== undefined ? fmtNum(a.price, 3) : "--"}</td>
+          <td class="small">${escHtml(a.flow_tag || "--")}</td>
+          <td class="small muted">${escHtml(a.reason || "")}</td>
+        </tr>`
+      )
+      .join("");
+  }
+
+  async function loadTodayAlerts(dateIso) {
+    const day = dateIso || todayIsoLocal();
+    try {
+      const res = await apiJson(`/api/alerts/${day}`);
+      state.todayAlerts = res.alerts || [];
+      state.todayAlerts.forEach((a) => {
+        if (a.signal_key) state.seenAlertKeys.add(a.signal_key);
+      });
+      renderLiveAlertLog();
+    } catch (err) {
+      console.warn("Load today alerts warning:", err);
+    }
+  }
+
+  function fireIntradayAlert(alertObj) {
+    if (!alertObj || !alertObj.signal_key) return;
+    if (state.seenAlertKeys.has(alertObj.signal_key)) return;
+    state.seenAlertKeys.add(alertObj.signal_key);
+
+    playAlertSound(alertObj.side);
+    const pricePart = alertObj.price ? ` @ ${fmtNum(alertObj.price, 3)}` : "";
+    showToast(alertObj.side, `${alertObj.code} ${alertObj.title}${pricePart}`, alertObj.reason || alertObj.flow_tag || "");
+
+    const rec = {
+      date: alertObj.date || todayIsoLocal(),
+      time: alertObj.time || new Date().toTimeString().slice(0, 8),
+      code: alertObj.code,
+      name: alertObj.name || "",
+      signal_key: alertObj.signal_key,
+      side: alertObj.side || "info",
+      title: alertObj.title,
+      price: alertObj.price ?? null,
+      reason: alertObj.reason || "",
+      flow_tag: alertObj.flow_tag || "",
+    };
+    state.todayAlerts.push(rec);
+    renderLiveAlertLog();
+
+    apiJson("/api/alerts/log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(rec),
+    }).catch((err) => console.warn("Persist alert log warning:", err));
+  }
+
+  function evaluateLiveFlowAndIopvAlerts(wb) {
+    if (!wb || !wb.code) return;
+    const capMode = wb.capability?.mode || "watch_only";
+    const canSell = capMode === "reverse_t_only" || capMode === "both_t";
+    const q = wb.quote || {};
+    const price = Number(q.price || 0) || null;
+    const ts = String(q.update_time || "");
+    const tradeDay = ts.length >= 10 && /^\d{4}-\d{2}-\d{2}/.test(ts) ? ts.slice(0, 10) : todayIsoLocal();
+    const slot = halfHourSlot(ts);
+    const cf = wb.capital_flow || {};
+    const diag = cf.diagnosis || {};
+    const flowTag = diag.tag || "";
+
+    if (diag.tone === "warn_high" && canSell) {
+      fireIntradayAlert({
+        date: tradeDay,
+        code: wb.code,
+        name: wb.name,
+        signal_key: `${wb.code}:flow:${tradeDay}:warn_high:${slot}`,
+        side: "sell",
+        title: "双引擎诱多预警 · 留意反T高抛",
+        price,
+        flow_tag: flowTag,
+        reason: diag.summary || "ETF冲高但底层重仓主力净流出，防拉高出货",
+      });
+    } else if (diag.tone === "bull_dip") {
+      fireIntradayAlert({
+        date: tradeDay,
+        code: wb.code,
+        name: wb.name,
+        signal_key: `${wb.code}:flow:${tradeDay}:bull_dip:${slot}`,
+        side: "buy",
+        title: "主力逆势暗中吸筹 · 留意低吸/接回",
+        price,
+        flow_tag: flowTag,
+        reason: diag.summary || "ETF回落但底层重仓主力逆势净流入",
+      });
+    }
+
+    const prem = q.premium_pct;
+    if (prem !== null && prem !== undefined && !Number.isNaN(Number(prem))) {
+      const pNum = Number(prem);
+      if (pNum >= 0.35 && canSell) {
+        fireIntradayAlert({
+          date: tradeDay,
+          code: wb.code,
+          name: wb.name,
+          signal_key: `${wb.code}:iopv:${tradeDay}:high:${slot}`,
+          side: "warn",
+          title: `IOPV高溢价(${fmtPct(pNum)}) · 反T高抛占优`,
+          price,
+          flow_tag: flowTag,
+          reason: wb.iopv_warning || "场内显著高于实时净值，严禁追买，反T高抛占优",
+        });
+      } else if (pNum <= -0.35) {
+        fireIntradayAlert({
+          date: tradeDay,
+          code: wb.code,
+          name: wb.name,
+          signal_key: `${wb.code}:iopv:${tradeDay}:low:${slot}`,
+          side: "warn",
+          title: `IOPV深折价(${fmtPct(pNum)}) · 低吸接回占优`,
+          price,
+          flow_tag: flowTag,
+          reason: wb.iopv_warning || "场内显著低于实时净值，高抛谨慎，低吸接回占优",
+        });
+      }
+    }
+  }
+
+  function evaluateWorkbenchAlerts(wb) {
+    if (!wb || !wb.code) return;
+    const capMode = wb.capability?.mode || "watch_only";
+    const canSell = capMode === "reverse_t_only" || capMode === "both_t";
+    const q = wb.quote || {};
+    const ts = String(q.update_time || "");
+    const tradeDay = ts.length >= 10 && /^\d{4}-\d{2}-\d{2}/.test(ts) ? ts.slice(0, 10) : todayIsoLocal();
+    const flowTag = wb.capital_flow?.diagnosis?.tag || "";
+
+    const loadKey = `${wb.code}:${wb.timeframe}`;
+    const isInitial = !state.workbenchLoadedKeys.has(loadKey);
+    state.workbenchLoadedKeys.add(loadKey);
+
+    // 1. Evaluate intraday MACD markers (strictly zero orphan sell alerts for watch_only / t1_locked)
+    if (wb.timeframe !== "daily") {
+      const times = wb.chart?.times || [];
+      const markers = wb.chart?.markers || [];
+      const latestDay = times.length ? String(times[times.length - 1]).slice(0, 10) : tradeDay;
+      const lastIdx = times.length - 1;
+      const idxMap = new Map(times.map((t, i) => [t, i]));
+
+      markers.forEach((m) => {
+        if (!m || !String(m.time || "").startsWith(latestDay)) return;
+        if (m.type === "sell" && !canSell) return;
+        if (m.type !== "sell" && m.type !== "buy") return;
+
+        const key = `${wb.code}:marker:${wb.timeframe}:${m.time}:${m.label}`;
+        const mIdx = idxMap.get(m.time) ?? -1;
+        const barsAgo = lastIdx >= 0 && mIdx >= 0 ? lastIdx - mIdx : 99;
+
+        if (isInitial && barsAgo > 2) {
+          // Historical marker from earlier today: seed into seenSet without ringing retroactively
+          state.seenAlertKeys.add(key);
+          return;
+        }
+        if (barsAgo <= 3) {
+          fireIntradayAlert({
+            date: latestDay,
+            time: String(m.time).slice(11, 19) || new Date().toTimeString().slice(0, 8),
+            code: wb.code,
+            name: wb.name,
+            signal_key: key,
+            side: m.type,
+            title: `[${wb.timeframe}] ${m.label}`,
+            price: m.price,
+            flow_tag: flowTag,
+            reason: m.reason || "",
+          });
+        }
+      });
+    }
+
+    // 2. Evaluate actionable live MACD prompt transitions (only on live ticks or active sell/buy/hold)
+    const ap = wb.action_prompt || {};
+    const slot = halfHourSlot(ts);
+    if (!isInitial) {
+      if (ap.tone === "sell" && canSell) {
+        fireIntradayAlert({
+          date: tradeDay,
+          code: wb.code,
+          name: wb.name,
+          signal_key: `${wb.code}:prompt:${tradeDay}:sell:${slot}`,
+          side: "sell",
+          title: ap.title || "5m冲高减弱 · 留意反T高抛",
+          price: Number(q.price || 0) || null,
+          flow_tag: flowTag,
+          reason: (ap.bullets || [])[1] || (ap.bullets || [])[0] || "",
+        });
+      } else if (ap.tone === "buy") {
+        fireIntradayAlert({
+          date: tradeDay,
+          code: wb.code,
+          name: wb.name,
+          signal_key: `${wb.code}:prompt:${tradeDay}:buy:${slot}`,
+          side: "buy",
+          title: ap.title || "5m企稳抽脚 · 留意低吸/接回",
+          price: Number(q.price || 0) || null,
+          flow_tag: flowTag,
+          reason: (ap.bullets || [])[1] || (ap.bullets || [])[0] || "",
+        });
+      } else if (ap.tone === "hold" && wb.trend_guard?.active) {
+        fireIntradayAlert({
+          date: tradeDay,
+          code: wb.code,
+          name: wb.name,
+          signal_key: `${wb.code}:prompt:${tradeDay}:hold:${slot}`,
+          side: "warn",
+          title: ap.title || "触发单边上涨保护 · 勿过早卖飞",
+          price: Number(q.price || 0) || null,
+          flow_tag: flowTag,
+          reason: wb.trend_guard.detail || "",
+        });
+      }
+    }
+
+    // 3. Evaluate Dual-Engine flow & IOPV alerts
+    evaluateLiveFlowAndIopvAlerts(wb);
   }
 
   /* ==================== 2s / 5s / 15s SERIALIZED POLLING LOOP ==================== */
@@ -151,6 +504,7 @@
     renderQuoteStrip(state.workbench);
     renderCapitalFlow(tick.capital_flow);
     patchLastCandleInPlace(tick.quote);
+    evaluateLiveFlowAndIopvAlerts(state.workbench);
   }
 
   function patchLastCandleInPlace(q) {
@@ -190,6 +544,8 @@
       }
     } else if (tab === "market" && !state.marketScan) {
       loadMarketScan(false);
+    } else if (tab === "archive") {
+      loadArchiveList();
     }
   }
 
@@ -392,6 +748,7 @@
 
     renderKlineChart(d);
     if (d.capital_flow) renderCapitalFlow(d.capital_flow);
+    evaluateWorkbenchAlerts(d);
   }
 
   function renderCapitalFlow(cf) {
@@ -692,7 +1049,7 @@
       <div class="kpi-card">
         <div class="kpi-label">汇金总仓位水位 (2025年末=100%)</div>
         <div class="kpi-val num ${clsChg(ps.level_delta_20d_pct)}">${fmtNum(ps.total_position_level_pct, 1)}%</div>
-        <div class="kpi-sub">较2025年末 ${fmtSigned(ps.level_delta_vs_base_pct, 1, "pct")} · 近20日 ${fmtSigned(ps.level_delta_20d_pct, 1, "pct")}</div>
+        <div class="kpi-sub">近20日 ${fmtSigned(ps.level_delta_20d_pct, 1, "pct")} · 近1年 ${fmtSigned(ps.level_delta_1y_pct, 1, "pct")}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">估算当前核心宽基总市值</div>
@@ -718,7 +1075,7 @@
 
     // Render Huijin Charts
     renderNtWeightBarChart(ps.group_allocation || []);
-    renderNtHistoryChart(ps.history_20d || []);
+    renderNtHistoryChart(ps);
 
     // Group Allocation Table
     $("ntGroupAllocTable").innerHTML = (ps.group_allocation || [])
@@ -836,31 +1193,98 @@
     );
   }
 
-  function renderNtHistoryChart(hist) {
+  function renderNtHistoryChart(ps) {
     const chart = ensureChart("ntHist", "ntHistoryChart");
-    if (!chart || !hist.length) return;
-    const dates = hist.map((h) => h.date.slice(5));
+    if (!chart || !ps) return;
+    const span = state.ntHistSpan || "20d";
+    const hist =
+      span === "2y"
+        ? ps.history_2y || ps.history_1y || ps.history_20d || []
+        : span === "1y"
+        ? ps.history_1y || ps.history_20d || []
+        : ps.history_20d || [];
+    if (!hist.length) return;
+
+    const spanLabel = span === "2y" ? "近2年(周频)" : span === "1y" ? "近1年(周频)" : "近20日(日频)";
+    const firstD = hist[0].date;
+    const lastD = hist[hist.length - 1].date;
+    if ($("ntHistTitle")) {
+      $("ntHistTitle").textContent = `汇金总仓位水位 & 内部结构演变 · ${spanLabel}`;
+    }
+    if ($("ntHistSubtitle")) {
+      $("ntHistSubtitle").textContent = `${firstD} ~ ${lastD}（共${hist.length}期）｜恒定2025年末价格剔除涨跌干扰，右轴叠加沪深300ETF(510300)直观对照大盘相关性`;
+    }
+
+    const dates = hist.map((h) => (span === "20d" ? h.date.slice(5) : h.date.slice(2)));
+    const isLongSpan = span !== "20d";
 
     if (state.ntHistMode === "level") {
       const levels = hist.map((h) => h.position_level_pct);
+      const hs300 = hist.map((h) => h.hs300_price ?? null);
+      const maxAbsFlow = Math.max(10, ...hist.map((h) => Math.abs(Number(h.est_huijin_flow_yi || 0))));
       const flows = hist.map((h) => ({
         value: h.est_huijin_flow_yi,
-        itemStyle: { color: h.est_huijin_flow_yi >= 0 ? "rgba(196,49,49,0.55)" : "rgba(18,124,86,0.55)" },
+        itemStyle: { color: h.est_huijin_flow_yi >= 0 ? "rgba(196,49,49,0.42)" : "rgba(18,124,86,0.42)" },
       }));
+
       chart.setOption(
         {
           animation: false,
-          tooltip: { trigger: "axis", backgroundColor: "rgba(28,27,24,0.92)", textStyle: { color: "#fff", fontSize: 12 } },
+          tooltip: {
+            trigger: "axis",
+            backgroundColor: "rgba(28,27,24,0.94)",
+            textStyle: { color: "#fff", fontSize: 12 },
+            formatter: (params) => {
+              const idx = params?.[0]?.dataIndex ?? 0;
+              const h = hist[idx];
+              if (!h) return "";
+              return [
+                `<strong>${h.date}</strong>`,
+                `汇金总仓位水位：<strong>${fmtNum(h.position_level_pct, 1)}%</strong>（2025年末=100%）`,
+                `估算核心宽基市值：${Number(h.est_total_mv_yi || 0).toLocaleString()} 亿`,
+                `沪深300ETF(510300)：<strong>${fmtNum(h.hs300_price, 3)}</strong>`,
+                `当期估算净申赎：${fmtSigned(h.est_huijin_flow_yi, 1, " 亿")}`,
+              ].join("<br/>");
+            },
+          },
           legend: { top: 0, textStyle: { fontSize: 11, color: "#6c675e" } },
-          grid: { left: 50, right: 48, top: 34, bottom: 28 },
-          xAxis: { type: "category", data: dates, axisLabel: { fontSize: 10 } },
+          grid: { left: 50, right: 50, top: 34, bottom: 28 },
+          dataZoom: isLongSpan ? [{ type: "inside", start: 0, end: 100 }] : [],
+          xAxis: { type: "category", data: dates, axisLabel: { fontSize: 10, color: "#6c675e" } },
           yAxis: [
-            { type: "value", scale: true, name: "总仓位水位%", nameTextStyle: { fontSize: 10 }, splitLine: { lineStyle: { color: "#eee8dc" } }, axisLabel: { formatter: "{value}%" } },
-            { type: "value", name: "日净流(亿)", nameTextStyle: { fontSize: 10 }, splitLine: { show: false } },
+            { type: "value", scale: true, name: "总仓位水位%", nameTextStyle: { fontSize: 10 }, splitLine: { lineStyle: { color: "#eee8dc" } }, axisLabel: { fontSize: 10, formatter: "{value}%" } },
+            { type: "value", scale: true, name: "沪深300(510300)", nameTextStyle: { fontSize: 10, color: "#1f4e79" }, splitLine: { show: false }, axisLabel: { fontSize: 10, color: "#1f4e79" } },
+            { type: "value", show: false, min: -maxAbsFlow * 4.2, max: maxAbsFlow * 4.2 },
           ],
           series: [
-            { name: "汇金总仓位水位%(2025年末=100%)", type: "line", data: levels, smooth: true, lineStyle: { width: 2.2, color: "#1c1b18" }, itemStyle: { color: "#1c1b18" } },
-            { name: "当日估算净申赎(亿)", type: "bar", yAxisIndex: 1, data: flows },
+            {
+              name: "汇金总仓位水位%(左)",
+              type: "line",
+              yAxisIndex: 0,
+              data: levels,
+              smooth: true,
+              showSymbol: !isLongSpan,
+              lineStyle: { width: 2.3, color: "#1c1b18" },
+              itemStyle: { color: "#1c1b18" },
+              areaStyle: { color: "rgba(28,27,24,0.06)" },
+            },
+            {
+              name: "沪深300ETF(右)",
+              type: "line",
+              yAxisIndex: 1,
+              data: hs300,
+              smooth: true,
+              showSymbol: false,
+              lineStyle: { width: 1.8, type: "dashed", color: "#1f4e79" },
+              itemStyle: { color: "#1f4e79" },
+            },
+            {
+              name: isLongSpan ? "当周估算净流(亿)" : "当日估算净流(亿)",
+              type: "bar",
+              yAxisIndex: 2,
+              barMaxWidth: 14,
+              data: flows,
+            },
           ],
         },
         true
@@ -882,6 +1306,7 @@
           tooltip: { trigger: "axis", backgroundColor: "rgba(28,27,24,0.92)", textStyle: { color: "#fff", fontSize: 12 } },
           legend: { top: 0, textStyle: { fontSize: 10, color: "#6c675e" } },
           grid: { left: 46, right: 16, top: 34, bottom: 28 },
+          dataZoom: isLongSpan ? [{ type: "inside", start: 0, end: 100 }] : [],
           xAxis: { type: "category", data: dates, boundaryGap: false, axisLabel: { fontSize: 10 } },
           yAxis: { type: "value", min: 0, max: 100, axisLabel: { formatter: "{value}%" } },
           series: grps.map((g) => ({
@@ -954,8 +1379,291 @@
     });
   }
 
+  /* ==================== ARCHIVE & DAILY REVIEW JOURNAL VIEW ==================== */
+  async function loadArchiveList(selectDate = null) {
+    try {
+      const res = await apiJson("/api/archive/list");
+      state.archiveDates = res.dates || [];
+      $("archiveListCount").textContent = `${state.archiveDates.length} 天`;
+      renderArchiveDateList();
+
+      const target =
+        selectDate ||
+        (state.activeArchiveDate && state.archiveDates.some((x) => x.date === state.activeArchiveDate)
+          ? state.activeArchiveDate
+          : state.archiveDates[0]?.date || null);
+      if (target) {
+        await loadArchiveDay(target);
+      } else {
+        renderArchiveEmpty();
+      }
+    } catch (err) {
+      $("archiveDateList").innerHTML = `<div class="muted small">加载归档列表失败：${escHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderArchiveDateList() {
+    const box = $("archiveDateList");
+    if (!state.archiveDates.length) {
+      box.innerHTML = `<div class="muted small">尚无历史归档，点击上方「立即归档今日数据」即可生成第一份每日完整档案。</div>`;
+      return;
+    }
+    box.innerHTML = state.archiveDates
+      .map((d) => {
+        const isActive = d.date === state.activeArchiveDate;
+        const badges = [];
+        if (d.has_national_team) badges.push('<span class="arch-badge ok">汇金</span>');
+        if (d.has_capital_flow) badges.push('<span class="arch-badge ok">资金流</span>');
+        if (d.has_intraday_5m) badges.push('<span class="arch-badge ok">5mK线</span>');
+        if (d.alerts_count > 0) badges.push(`<span class="arch-badge alert">提醒${d.alerts_count}条</span>`);
+        if (d.has_note) badges.push(`<span class="arch-badge note">复盘·${escHtml(d.note_rating || "已写")}</span>`);
+
+        const metaParts = [];
+        if (d.huijin_position_level_pct !== null && d.huijin_position_level_pct !== undefined) {
+          metaParts.push(`水位 ${fmtNum(d.huijin_position_level_pct, 1)}%`);
+        }
+        if (d.nt_score !== null && d.nt_score !== undefined) {
+          metaParts.push(`雷达 ${d.nt_score}分`);
+        }
+        return `
+          <div class="archive-date-card ${isActive ? "active" : ""}" data-date="${escHtml(d.date)}">
+            <div class="wl-row">
+              <strong class="num">${escHtml(d.date)}</strong>
+              <span class="muted small num">${metaParts.join(" · ") || "基础档案"}</span>
+            </div>
+            <div class="archive-badges">${badges.join("") || '<span class="arch-badge">仅日志</span>'}</div>
+          </div>`;
+      })
+      .join("");
+
+    box.querySelectorAll(".archive-date-card").forEach((card) => {
+      card.addEventListener("click", () => loadArchiveDay(card.dataset.date));
+    });
+  }
+
+  function renderArchiveEmpty() {
+    $("exportArchiveLink").classList.add("hidden");
+    $("archiveDayKpis").innerHTML = "";
+    $("archiveDayAlertsBody").innerHTML = `<tr><td colspan="7" class="muted">暂无选中交易日</td></tr>`;
+    $("archiveNtGroupsBody").innerHTML = `<tr><td colspan="6" class="muted">暂无选中交易日</td></tr>`;
+    $("archiveFlowBody").innerHTML = `<tr><td colspan="7" class="muted">暂无选中交易日</td></tr>`;
+  }
+
+  async function loadArchiveDay(dateIso) {
+    state.activeArchiveDate = dateIso;
+    renderArchiveDateList();
+    const bundle = await apiJson(`/api/archive/day/${dateIso}`);
+    state.archiveBundle = bundle;
+    renderArchiveDay(bundle);
+  }
+
+  function renderArchiveDay(b) {
+    const day = b.date;
+    const nt = b.national_team || null;
+    const ps = nt?.position_structure || null;
+    const rad = nt?.radar || null;
+    const cf = b.capital_flow || null;
+    const alerts = b.alerts || [];
+    const note = b.review_note || null;
+    const m5 = b.intraday_5m_summary || null;
+
+    const exp = $("exportArchiveLink");
+    exp.href = `/api/archive/export/${day}`;
+    exp.download = `etf_archive_${day}.json`;
+    exp.classList.remove("hidden");
+
+    const flowCount = cf?.etfs ? Object.keys(cf.etfs).length : 0;
+    $("archiveDayKpis").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">复盘归档交易日</div>
+        <div class="kpi-val num">${escHtml(day)}</div>
+        <div class="kpi-sub">${cf?.archived_at ? `归档于 ${escHtml(cf.archived_at)}` : "含历史客观记录"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">当日汇金总仓位水位</div>
+        <div class="kpi-val num">${ps ? fmtNum(ps.total_position_level_pct, 1) + "%" : "--"}</div>
+        <div class="kpi-sub">${ps ? `估算核心宽基 ${Number(ps.est_current_mv_yi || 0).toLocaleString()}亿` : "当日未归档汇金快照"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">当日国家队雷达分</div>
+        <div class="kpi-val num ${rad && rad.score >= 50 ? "up" : ""}">${rad ? `${rad.score} / 100` : "--"}</div>
+        <div class="kpi-sub">${rad ? `${escHtml(rad.level || "")} · ${escHtml(rad.direction || "")}` : "--"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">5分钟K线归档</div>
+        <div class="kpi-val num">${m5 ? `${m5.rows} 根` : "未归档"}</div>
+        <div class="kpi-sub">${m5 ? `${m5.etf_count}只ETF · ${m5.file_size_kb} KB (.csv.gz)` : "盘后点击归档自动压缩保存"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">盘中做T提醒 / 资金快照</div>
+        <div class="kpi-val num">${alerts.length} 条 / ${flowCount} 只</div>
+        <div class="kpi-sub">${note ? `复盘自评：${escHtml(note.rating)}` : "尚未填写复盘日志"}</div>
+      </div>
+    `;
+
+    // Review note form
+    $("archiveNoteTitle").textContent = `${day} 复盘与策略改进日志`;
+    $("archiveNoteMeta").textContent = note
+      ? `上次保存：${note.updated_at} ｜ 保存于 archive/review_notes/${day}.json`
+      : `尚未记录 ${day} 的复盘日志，填写后点击「保存复盘日志」将永久存入仓库 archive/review_notes/${day}.json`;
+    $("noteRating").value = note?.rating || "正常";
+    $("noteMarket").value = note?.market_summary || "";
+    $("noteTReview").value = note?.t_review || "";
+    $("noteImprovements").value = note?.improvements || "";
+
+    // Alerts table
+    $("archiveAlertsMeta").textContent = `共 ${alerts.length} 条盘中触发记录`;
+    $("archiveDayAlertsBody").innerHTML = alerts.length
+      ? alerts
+          .map(
+            (a) => `
+          <tr>
+            <td class="num"><strong>${escHtml(a.time || "--")}</strong></td>
+            <td><strong>${escHtml(a.code)}</strong> <span class="muted">${escHtml(a.name || "")}</span></td>
+            <td>${sidePillHtml(a.side)}</td>
+            <td><strong>${escHtml(a.title)}</strong></td>
+            <td class="num">${a.price !== null && a.price !== undefined ? fmtNum(a.price, 3) : "--"}</td>
+            <td class="small">${escHtml(a.flow_tag || "--")}</td>
+            <td class="small muted">${escHtml(a.reason || "")}</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="7" class="muted">当日无盘中做T提醒记录</td></tr>`;
+
+    // Huijin group snapshot table
+    const groups = ps?.group_allocation || [];
+    $("archiveNtMeta").textContent = ps
+      ? `总水位 ${fmtNum(ps.total_position_level_pct, 1)}% · 2025年末基准 ${Number(ps.base_total_mv_yi || 0).toLocaleString()}亿`
+      : "当日无汇金归档快照";
+    $("archiveNtGroupsBody").innerHTML = groups.length
+      ? groups
+          .map(
+            (g) => `
+          <tr>
+            <td><strong>${escHtml(g.group)}</strong></td>
+            <td class="num">${Number(g.current_mv_yi || 0).toLocaleString()}</td>
+            <td class="num muted">${fmtNum(g.base_weight_pct, 2)}%</td>
+            <td class="num"><strong>${fmtNum(g.current_weight_pct, 2)}%</strong></td>
+            <td class="num ${clsChg(g.weight_delta_vs_base_pct)}">${fmtSigned(g.weight_delta_vs_base_pct, 2, "pct")}</td>
+            <td class="num ${g.position_level_pct >= 100 ? "up" : "down"}">${fmtNum(g.position_level_pct, 1)}%</td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="6" class="muted">当日无汇金占总仓位快照</td></tr>`;
+
+    // Capital Flow snapshot table
+    const flowEtfs = cf?.etfs ? Object.values(cf.etfs) : [];
+    $("archiveFlowMeta").textContent = flowEtfs.length ? `已归档 ${flowEtfs.length} 只持仓/自选ETF双引擎快照` : "当日无资金流快照";
+    $("archiveFlowBody").innerHTML = flowEtfs.length
+      ? flowEtfs
+          .map((item) => {
+            const snap = item.live_snapshot || {};
+            const ea = snap.engine_a || {};
+            const eb = snap.engine_b || {};
+            const diag = snap.diagnosis || {};
+            return `
+              <tr>
+                <td><strong>${escHtml(item.code)}</strong> ${escHtml(item.name || "")}</td>
+                <td><span class="diag-badge ${escHtml(diag.tone || "neutral")}">${escHtml(diag.tag || "--")}</span></td>
+                <td class="num ${clsChg(ea.premium_pct)}">${ea.premium_pct !== null && ea.premium_pct !== undefined ? fmtPct(ea.premium_pct) : "--"}</td>
+                <td class="num">${fmtNum(ea.active_buy_ratio_pct, 1)}%</td>
+                <td class="num ${clsChg(eb.main_net_wan)}">${fmtSigned(eb.main_net_wan, 1)}</td>
+                <td class="num ${clsChg(ea.etf_main_net_wan)}">${fmtSigned(ea.etf_main_net_wan, 1)}</td>
+                <td class="small muted">${escHtml(diag.summary || "")}</td>
+              </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="7" class="muted">当日无双引擎资金穿透归档</td></tr>`;
+  }
+
+  async function runDailyArchiveNow() {
+    const btn = $("runArchiveBtn");
+    const banner = $("archiveStatusBanner");
+    btn.disabled = true;
+    btn.textContent = "正在归档（汇金+资金流+5mK线）…";
+    banner.classList.add("hidden");
+    banner.classList.remove("err");
+    try {
+      const res = await apiJson("/api/archive/run", { method: "POST" });
+      const s = res.summary || {};
+      banner.textContent = `✅ 已完成 ${s.trade_date} 全量客观数据归档：汇金总仓位水位 ${fmtNum(s.huijin_position_level_pct, 1)}%，五维雷达 ${s.national_team_score} 分，保存 ${s.m5_rows_saved} 根5mK线、${s.flow_etfs_saved} 只自选双引擎资金快照、${s.alerts_count} 条盘中提醒。`;
+      banner.classList.remove("hidden");
+      await loadArchiveList(s.trade_date);
+    } catch (err) {
+      banner.textContent = `归档失败：${err.message}`;
+      banner.classList.add("err");
+      banner.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "立即归档今日数据";
+    }
+  }
+
+  async function saveArchiveNote() {
+    const day = state.activeArchiveDate;
+    if (!day) {
+      alert("请先选择或归档一个交易日");
+      return;
+    }
+    const btn = $("saveNoteBtn");
+    btn.disabled = true;
+    btn.textContent = "保存中…";
+    try {
+      const payload = {
+        rating: $("noteRating").value,
+        market_summary: $("noteMarket").value,
+        t_review: $("noteTReview").value,
+        improvements: $("noteImprovements").value,
+      };
+      const res = await apiJson(`/api/archive/note/${day}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      $("archiveNoteMeta").textContent = `✅ 已保存于 ${res.note?.updated_at || "刚刚"} ｜ archive/review_notes/${day}.json`;
+      await loadArchiveList(day);
+    } catch (err) {
+      alert(`保存复盘日志失败：${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "保存复盘日志";
+    }
+  }
+
   /* ==================== EVENTS & INIT ==================== */
   function bindEvents() {
+    // Unlock browser AudioContext smoothly on first user interaction anywhere
+    const onceUnlock = () => {
+      unlockAudio();
+      window.removeEventListener("pointerdown", onceUnlock);
+    };
+    window.addEventListener("pointerdown", onceUnlock, { passive: true });
+
+    $("audioToggleBtn").addEventListener("click", () => {
+      state.audioEnabled = !state.audioEnabled;
+      localStorage.setItem("etf_t_audio_enabled", state.audioEnabled ? "true" : "false");
+      syncAudioUi();
+      if (state.audioEnabled) {
+        unlockAudio();
+        playAlertSound("test");
+      }
+    });
+
+    $("audioTestBtn").addEventListener("click", () => {
+      unlockAudio();
+      playAlertSound("test");
+      showToast(
+        "buy",
+        "做T提示音试听成功",
+        "高抛/诱多为下行三音，低吸/接回为上行三音，折溢价/单边保护为双脉冲提示音。"
+      );
+    });
+
+    $("clearLocalAlertSeenBtn").addEventListener("click", () => {
+      state.seenAlertKeys.clear();
+      showToast("info", "已重置本地去重缓存", "下次刷新检测到活跃做T信号时将重新响铃提示。");
+    });
+
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
     });
@@ -972,6 +1680,7 @@
       }
       if (state.activeTab === "huijin") await loadNationalTeam(true);
       if (state.activeTab === "market") await loadMarketScan(true);
+      if (state.activeTab === "archive") await loadArchiveList(state.activeArchiveDate);
     });
 
     $("tfButtons").querySelectorAll(".tf-btn").forEach((btn) => {
@@ -989,12 +1698,22 @@
       if (state.multiDayOpen) await loadMultiDayFlow(false);
     });
 
+    $("ntHistSpanBtns").querySelectorAll(".tf-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.ntHistSpan = btn.dataset.span;
+        $("ntHistSpanBtns").querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        if (state.nationalTeam?.position_structure) {
+          renderNtHistoryChart(state.nationalTeam.position_structure);
+        }
+      });
+    });
+
     $("ntHistModeBtns").querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.ntHistMode = btn.dataset.mode;
         $("ntHistModeBtns").querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        if (state.nationalTeam?.position_structure?.history_20d) {
-          renderNtHistoryChart(state.nationalTeam.position_structure.history_20d);
+        if (state.nationalTeam?.position_structure) {
+          renderNtHistoryChart(state.nationalTeam.position_structure);
         }
       });
     });
@@ -1006,6 +1725,9 @@
         renderMarketScan();
       });
     });
+
+    $("runArchiveBtn").addEventListener("click", runDailyArchiveNow);
+    $("saveNoteBtn").addEventListener("click", saveArchiveNote);
 
     $("toggleAddFormBtn").addEventListener("click", () => openEditForm(null));
     $("cancelAddBtn").addEventListener("click", () => $("portfolioForm").classList.add("hidden"));
@@ -1057,8 +1779,10 @@
   }
 
   async function init() {
+    syncAudioUi();
     bindEvents();
     await loadPortfolio();
+    await loadTodayAlerts();
     await loadWorkbench(false);
     recalcTTrade();
     setRefreshFreq(5000); // Default to 5s live refresh; user can switch to 2s / 15s / pause anytime

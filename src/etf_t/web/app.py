@@ -1,8 +1,10 @@
-"""Streamlined FastAPI Web Dashboard for MACD Intraday T, Dual-Engine Capital Flow & National Team Radar."""
+"""Streamlined FastAPI Web Dashboard for MACD Intraday T, Audio Alerts, Dual-Engine Flow, 2Y Huijin Tracker & Daily Archive."""
 
 from __future__ import annotations
 
 import copy
+import datetime as dt
+import json
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -24,13 +26,21 @@ from etf_t.data.portfolio import (
     update_account,
     upsert_portfolio_item,
 )
+from etf_t.data.recorder import (
+    append_alert_record,
+    list_archive_dates,
+    load_alerts_for_date,
+    load_archive_day_bundle,
+    record_daily_archive,
+    save_review_note,
+)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
-    title="A股ETF MACD做T、双引擎资金流与国家队监控看板",
-    description="20万·万0.5免5·经典MACD多周期盘中做T + 双引擎资金穿透 + 中央汇金总仓位占比监控 + 2s/5s高频实时刷新",
-    version="2.1.0",
+    title="A股ETF MACD做T、声音提醒、双引擎资金流、2年国家队仓位与复盘归档",
+    description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
+    version="2.2.0",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -63,6 +73,26 @@ class AccountUpdatePayload(BaseModel):
     min_commission: Optional[float] = Field(default=None, ge=0.0)
 
 
+class AlertLogPayload(BaseModel):
+    date: Optional[str] = None
+    time: Optional[str] = None
+    code: str
+    name: str = ""
+    signal_key: str
+    side: str = "info"
+    title: str
+    price: Optional[float] = None
+    reason: str = ""
+    flow_tag: str = ""
+
+
+class ReviewNotePayload(BaseModel):
+    market_summary: str = ""
+    t_review: str = ""
+    improvements: str = ""
+    rating: str = "正常"
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -81,7 +111,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.1.0"}
+    return {"status": "ok", "version": "2.2.0"}
 
 
 @app.get("/api/portfolio")
@@ -180,7 +210,7 @@ def api_workbench(
 
 @app.get("/api/live-tick/{code}")
 def api_live_tick(code: str) -> JSONResponse:
-    """Ultra-fast (~250ms) tick endpoint for 2s / 5s live quote + Dual-Engine capital flow polling."""
+    """Ultra-fast (~200ms) tick endpoint for 2s / 5s live quote + Dual-Engine capital flow polling."""
     try:
         norm = normalize_code(code)
     except ValueError as exc:
@@ -195,7 +225,6 @@ def api_flow_history(
     days: int = Query(default=10, ge=3, le=20),
     refresh: bool = Query(default=False),
 ) -> JSONResponse:
-    """Real multi-day (default 10d) volume-price + official shares + top-10 constituent main-force flow."""
     try:
         norm = normalize_code(code)
     except ValueError as exc:
@@ -218,7 +247,6 @@ def api_national_team(refresh: bool = Query(default=False)) -> JSONResponse:
 
 @app.get("/api/national-team/live")
 def api_national_team_live() -> JSONResponse:
-    """Ultra-fast (~200ms) live price/turnover/weight patch for 2s / 5s National Team radar polling."""
     base = _get_cached("national_team", ttl_sec=300.0, loader=lambda: analyze_national_team(use_cache=True))
     patched = refresh_national_team_live(base)
     return JSONResponse(content=patched)
@@ -235,7 +263,6 @@ def api_market_scan(refresh: bool = Query(default=False)) -> JSONResponse:
 
 @app.get("/api/market-scan/live")
 def api_market_scan_live() -> JSONResponse:
-    """Ultra-fast (~200ms) live quote patch for 2s / 5s Market Scan polling."""
     base_rows = _get_cached("market_scan", ttl_sec=300.0, loader=lambda: scan_sector_trends(use_cache=True))
     rows = copy.deepcopy(base_rows)
     codes = [r["code"] for r in rows]
@@ -248,3 +275,54 @@ def api_market_scan_live() -> JSONResponse:
         r["pct_1d"] = round(float(q.get("pct_chg") or 0.0), 2)
         r["amount_yi"] = round(float(q.get("amount_rmb") or 0.0) / 1e8, 2)
     return JSONResponse(content={"count": len(rows), "sectors": rows})
+
+
+# ==================== INTRADAY ALERT LOGGING & DAILY ARCHIVE / REVIEW ====================
+
+
+@app.post("/api/alerts/log")
+def api_log_alert(payload: AlertLogPayload) -> Dict[str, Any]:
+    res = append_alert_record(payload.model_dump(), date_iso=payload.date)
+    return {"ok": True, **res}
+
+
+@app.get("/api/alerts/{date_iso}")
+def api_get_alerts(date_iso: str) -> Dict[str, Any]:
+    return {"date": date_iso[:10], "alerts": load_alerts_for_date(date_iso)}
+
+
+@app.post("/api/archive/run")
+def api_run_archive() -> Dict[str, Any]:
+    """One-click daily snapshot archive from Web UI (Huijin + shares + 5m bars + Dual-Engine flow)."""
+    summary = record_daily_archive(use_cache=True)
+    return {"ok": True, "summary": summary}
+
+
+@app.get("/api/archive/list")
+def api_list_archives() -> Dict[str, Any]:
+    dates = list_archive_dates()
+    return {"count": len(dates), "dates": dates}
+
+
+@app.get("/api/archive/day/{date_iso}")
+def api_archive_day(date_iso: str) -> JSONResponse:
+    bundle = load_archive_day_bundle(date_iso)
+    return JSONResponse(content=bundle)
+
+
+@app.post("/api/archive/note/{date_iso}")
+def api_save_review_note(date_iso: str, payload: ReviewNotePayload) -> Dict[str, Any]:
+    doc = save_review_note(date_iso, payload.model_dump())
+    return {"ok": True, "note": doc}
+
+
+@app.get("/api/archive/export/{date_iso}")
+def api_export_archive_day(date_iso: str) -> Response:
+    bundle = load_archive_day_bundle(date_iso)
+    content = json.dumps(bundle, ensure_ascii=False, indent=2)
+    day = date_iso[:10]
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="etf_archive_{day}.json"'},
+    )
