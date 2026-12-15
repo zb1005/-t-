@@ -15,7 +15,7 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
-    assert r.json()["version"] == "2.3.0"
+    assert r.json()["version"] == "2.3.1"
 
     home = client.get("/")
     assert home.status_code == 200
@@ -25,6 +25,13 @@ def test_health_and_static():
     assert "近1年" in home.text and "近2年" in home.text
     assert "历史存档与复盘" in home.text
     assert "风险偏好气候" in home.text
+    assert "/static/vendor/echarts.min.js" in home.text
+
+    diag = client.get("/api/diagnostics")
+    assert diag.status_code == 200
+    dj = diag.json()
+    assert dj["all_core_ok"] is True
+    assert len(dj["sources"]) >= 5
 
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200

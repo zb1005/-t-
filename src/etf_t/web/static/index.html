@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A股ETF MACD做T声音提醒、双引擎资金流、2年国家队与复盘归档</title>
-  <link rel="stylesheet" href="/static/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=2.3.1" />
+  <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -39,6 +39,7 @@
           <button class="freq-btn" data-ms="15000">15秒</button>
         </div>
       </div>
+      <button class="btn btn-ghost btn-sm" id="diagBtn" type="button" title="一键检测腾讯/新浪/上交所各数据接口实时延迟与代理直连状态">接口诊断</button>
       <button class="btn btn-primary btn-sm" id="refreshBtn">全量刷新</button>
     </div>
   </header>
@@ -702,6 +703,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2.3.1"></script>
 </body>
 </html>

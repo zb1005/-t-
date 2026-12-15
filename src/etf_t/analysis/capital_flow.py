@@ -37,8 +37,10 @@ from etf_t.data.fetcher import (
 )
 
 # Stale-while-revalidate cache for Sina Level-2 flow so 2s/5s live ticks ALWAYS respond in ~200ms
+# Use polite 15s TTL + 45s rate-limit backoff so Sina never throttles/blocks user home IPs.
 _SINA_RT_CACHE: Dict[str, Tuple[float, Dict[str, Dict[str, Any]]]] = {}
 _SINA_REFRESHING: set[str] = set()
+_SINA_BACKOFF_UNTIL: float = 0.0
 _SINA_LOCK = threading.Lock()
 # Per-day intraday live time-series buffer populated by 2s/5s/15s polling
 _LIVE_FLOW_SERIES: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
@@ -46,38 +48,58 @@ _MAX_SERIES_POINTS = 400
 
 
 def _refresh_sina_bg(key: str, codes: List[str]) -> None:
+    global _SINA_BACKOFF_UNTIL
     try:
-        fresh = fetch_sina_rt_money_flow(codes, max_workers=4)
-        if fresh:
-            with _SINA_LOCK:
-                _SINA_RT_CACHE[key] = (time.time(), fresh)
+        fresh = fetch_sina_rt_money_flow(codes, max_workers=3)
+        now = time.time()
+        with _SINA_LOCK:
+            if fresh:
+                _SINA_RT_CACHE[key] = (now, fresh)
+            else:
+                _SINA_BACKOFF_UNTIL = now + 45.0
     finally:
         with _SINA_LOCK:
             _SINA_REFRESHING.discard(key)
 
 
-def _get_sina_rt_cached(codes: List[str], ttl_sec: float = 4.0) -> Dict[str, Dict[str, Any]]:
+def _get_sina_rt_cached(codes: List[str], ttl_sec: float = 15.0) -> Dict[str, Dict[str, Any]]:
+    global _SINA_BACKOFF_UNTIL
     key = ",".join(sorted(codes))
     now = time.time()
     with _SINA_LOCK:
         hit = _SINA_RT_CACHE.get(key)
         is_refreshing = key in _SINA_REFRESHING
+        in_backoff = now < _SINA_BACKOFF_UNTIL
 
     if hit:
         age = now - hit[0]
-        if age >= ttl_sec and not is_refreshing:
+        if age >= ttl_sec and not is_refreshing and not in_backoff:
             with _SINA_LOCK:
                 _SINA_REFRESHING.add(key)
             threading.Thread(target=_refresh_sina_bg, args=(key, list(codes)), daemon=True).start()
         return hit[1]
 
-    # Cold first load: fetch synchronously once with polite concurrency (~0.8s)
-    fresh = fetch_sina_rt_money_flow(codes, max_workers=4)
-    if fresh:
+    if in_backoff:
+        return {}
+
+    # Cold first load: launch background fetch immediately OR wait briefly (~2s) once; never block 2s polling!
+    if not is_refreshing:
         with _SINA_LOCK:
-            _SINA_RT_CACHE[key] = (time.time(), fresh)
-        return fresh
-    return {}
+            _SINA_REFRESHING.add(key)
+        threading.Thread(target=_refresh_sina_bg, args=(key, list(codes)), daemon=True).start()
+    # Wait up to 2.2s on cold start for initial Sina data; if Sina is slow/throttled, fall back to Tencent active flow immediately!
+    deadline = time.time() + 2.2
+    while time.time() < deadline:
+        with _SINA_LOCK:
+            hit = _SINA_RT_CACHE.get(key)
+            if hit:
+                return hit[1]
+            if key not in _SINA_REFRESHING:
+                break
+        time.sleep(0.08)
+    with _SINA_LOCK:
+        hit = _SINA_RT_CACHE.get(key)
+    return hit[1] if hit else {}
 
 
 def diagnose_dual_engine(
@@ -167,7 +189,7 @@ def diagnose_dual_engine(
 def build_live_capital_flow(
     code: str,
     quotes: Optional[Dict[str, Dict[str, Any]]] = None,
-    sina_ttl_sec: float = 4.0,
+    sina_ttl_sec: float = 15.0,
 ) -> Dict[str, Any]:
     """Build real-time Dual-Engine ETF Capital Flow snapshot and append to intraday series buffer."""
     leaders_codes = ETF_LEADER_STOCKS.get(code, [])
@@ -203,12 +225,16 @@ def build_live_capital_flow(
         "asks": rt.get("asks", []),
         "etf_r0_net_wan": etf_sf.get("r0_net_wan", 0.0),
         "etf_r1_net_wan": etf_sf.get("r1_net_wan", 0.0),
-        "etf_main_net_wan": etf_sf.get("main_net_wan", 0.0),
+        "etf_main_net_wan": etf_sf.get("main_net_wan", round(active_net_wan, 1) if not etf_sf else 0.0),
         "etf_retail_net_wan": etf_sf.get("retail_net_wan", 0.0),
-        "etf_net_amount_wan": etf_sf.get("net_amount_wan", 0.0),
+        "etf_net_amount_wan": etf_sf.get("net_amount_wan", round(active_net_wan, 1) if not etf_sf else 0.0),
     }
 
     # Engine B: Top constituent stocks real Level-2 main-force flow penetration
+    # Auto-fallback to Tencent constituent active-order flow `(outer - inner) * price` if Sina L2 is rate-limited
+    sina_hits = sum(1 for lc in leaders_codes if lc in sina_rt)
+    use_tencent_fallback = bool(leaders_codes) and (sina_hits < max(1, int(len(leaders_codes) * 0.3)))
+
     constituents: List[Dict[str, Any]] = []
     tot_main_wan = 0.0
     tot_r0_wan = 0.0
@@ -219,10 +245,24 @@ def build_live_capital_flow(
     for lc in leaders_codes:
         lq = quotes.get(lc, {})
         lsf = sina_rt.get(lc, {})
-        m_net = float(lsf.get("main_net_wan") or 0.0)
-        r0_net = float(lsf.get("r0_net_wan") or 0.0)
-        r1_net = float(lsf.get("r1_net_wan") or 0.0)
-        ret_net = float(lsf.get("retail_net_wan") or 0.0)
+        l_px = float(lq.get("price") or lsf.get("price") or 0.0)
+        l_amt_wan = float(lq.get("amount_rmb") or 0.0) / 1e4
+        if lsf and not use_tencent_fallback:
+            m_net = float(lsf.get("main_net_wan") or 0.0)
+            r0_net = float(lsf.get("r0_net_wan") or 0.0)
+            r1_net = float(lsf.get("r1_net_wan") or 0.0)
+            ret_net = float(lsf.get("retail_net_wan") or 0.0)
+            m_ratio = float(lsf.get("main_ratio_pct") or 0.0)
+        else:
+            # Tencent active outer-inner net flow fallback (zero extra latency!)
+            l_out = float(lq.get("outer_vol") or 0.0)
+            l_in = float(lq.get("inner_vol") or 0.0)
+            m_net = ((l_out - l_in) * l_px / 1e4) if l_px > 0 else 0.0
+            r0_net = 0.0
+            r1_net = m_net
+            ret_net = 0.0
+            m_ratio = round((m_net / l_amt_wan * 100.0) if l_amt_wan > 0 else 0.0, 2)
+
         tot_main_wan += m_net
         tot_r0_wan += r0_net
         tot_r1_wan += r1_net
@@ -233,13 +273,13 @@ def build_live_capital_flow(
             {
                 "code": lc,
                 "name": lq.get("name") or lsf.get("name") or lc,
-                "price": float(lq.get("price") or lsf.get("price") or 0.0),
+                "price": l_px,
                 "pct_chg": float(lq.get("pct_chg") if lq.get("pct_chg") is not None else (lsf.get("pct_chg") or 0.0)),
                 "amount_yi": round(float(lq.get("amount_rmb") or 0.0) / 1e8, 2),
                 "main_net_wan": round(m_net, 1),
                 "r0_net_wan": round(r0_net, 1),
                 "r1_net_wan": round(r1_net, 1),
-                "main_ratio_pct": float(lsf.get("main_ratio_pct") or 0.0),
+                "main_ratio_pct": m_ratio,
             }
         )
 
@@ -252,6 +292,7 @@ def build_live_capital_flow(
         "r0_net_wan": round(tot_r0_wan, 1),
         "r1_net_wan": round(tot_r1_wan, 1),
         "retail_net_wan": round(tot_retail_wan, 1),
+        "data_source": "腾讯重仓主动买卖差(新浪限流自动切换)" if use_tencent_fallback else "新浪Level-2分级资金",
         "constituents": constituents,
     }
 

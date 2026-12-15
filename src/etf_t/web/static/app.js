@@ -82,16 +82,28 @@
     return `${hh}:${mm}`;
   }
 
-  async function apiJson(url, opts = {}) {
-    const res = await fetch(url, opts);
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`HTTP ${res.status}: ${txt}`);
+  async function apiJson(url, opts = {}, timeoutMs = 15000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, controller ? { ...opts, signal: controller.signal } : opts);
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`HTTP ${res.status}: ${txt.slice(0, 140)}`);
+      }
+      return await res.json();
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error(`请求超时(${Math.round(timeoutMs / 1000)}s)`);
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return res.json();
   }
 
   function ensureChart(key, domId) {
+    if (typeof echarts === "undefined") return null;
     const dom = $(domId);
     if (!dom) return null;
     if (!state.charts[key]) {
@@ -467,11 +479,11 @@
           await loadFastLiveTick();
         }
       } else if (state.activeTab === "huijin") {
-        const d = await apiJson("/api/national-team/live");
+        const d = await apiJson("/api/national-team/live", {}, 12000);
         state.nationalTeam = d;
         renderNationalTeam(d);
       } else if (state.activeTab === "market") {
-        const d = await apiJson("/api/market-scan/live");
+        const d = await apiJson("/api/market-scan/live", {}, 12000);
         state.marketScan = d.sectors || [];
         renderMarketRiskClimate(d.risk_appetite);
         renderMarketScan();
@@ -480,10 +492,18 @@
       const nowStr = new Date().toTimeString().slice(0, 8);
       $("liveDot").className = "live-dot active";
       $("liveStatusText").textContent = `${state.refreshMs / 1000}s · ${nowStr} · ${elapsed}ms`;
+      $("liveStatusText").title = "盘中实时数据连接正常";
     } catch (err) {
       console.warn("Live poll tick warning:", err);
+      const msg = String(err?.message || err || "未知错误");
+      let shortMsg = "重连中";
+      if (msg.includes("超时")) shortMsg = "接口超时(重连中)";
+      else if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) shortMsg = "本地服务断开(重连中)";
+      else if (msg.startsWith("HTTP ")) shortMsg = `${msg.slice(0, 9)}(重连中)`;
+      else shortMsg = `异常:${msg.slice(0, 14)}`;
       $("liveDot").className = "live-dot";
-      $("liveStatusText").textContent = "网络重试中";
+      $("liveStatusText").textContent = shortMsg;
+      $("liveStatusText").title = `最近报错：${msg}（点击「接口诊断」查看上游详情）`;
     } finally {
       state.inFlight = false;
       scheduleNextPoll();
@@ -492,7 +512,7 @@
 
   async function loadFastLiveTick() {
     const code = state.activeCode || "159558";
-    const tick = await apiJson(`/api/live-tick/${code}`);
+    const tick = await apiJson(`/api/live-tick/${code}`, {}, 8000);
     if (!state.workbench || state.workbench.code !== code) return;
 
     // Patch header quote, PnL, time/IOPV guards & Dual-Engine capital flow smoothly in-place
@@ -823,7 +843,7 @@
     $("fkEtfSub").textContent = `特大 ${fmtSigned(ea.etf_r0_net_wan, 0, "万")} · 大单 ${fmtSigned(ea.etf_r1_net_wan, 0, "万")} · 散户 ${fmtSigned(ea.etf_retail_net_wan, 0, "万")}`;
 
     $("flowInflowRatio").textContent = eb.constituent_count
-      ? `主力净流入 ${eb.inflow_count} / 净流出 ${eb.outflow_count}`
+      ? `主力净流入 ${eb.inflow_count} / 净流出 ${eb.outflow_count}${eb.data_source ? ` · ${eb.data_source}` : ""}`
       : "";
 
     // Top-10 constituent table
@@ -1753,6 +1773,31 @@
     document.querySelectorAll("#refreshFreqBtns .freq-btn").forEach((b) => {
       b.addEventListener("click", () => setRefreshFreq(Number(b.dataset.ms)));
     });
+
+    if ($("diagBtn")) {
+      $("diagBtn").addEventListener("click", async () => {
+        const btn = $("diagBtn");
+        btn.disabled = true;
+        btn.textContent = "诊断中…";
+        try {
+          const d = await apiJson("/api/diagnostics", {}, 12000);
+          const proxyTag = d.proxy_env_detected
+            ? d.direct_bypass_active
+              ? "检测到本机代理（已自动直连绕过）"
+              : "代理模式"
+            : "无系统代理（直连）";
+          const items = (d.sources || [])
+            .map((s) => `${s.label}: ${s.ok ? `正常(${s.latency_ms}ms)` : `失败(${s.error || "超时"})`}`)
+            .join(" ｜ ");
+          showToast(d.all_core_ok ? "buy" : "warn", `接口诊断 · ${proxyTag}`, items);
+        } catch (err) {
+          showToast("warn", "接口诊断失败", String(err?.message || err));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "接口诊断";
+        }
+      });
+    }
 
     $("refreshBtn").addEventListener("click", async () => {
       await loadPortfolio();

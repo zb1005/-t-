@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import json
+import math
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -18,7 +19,7 @@ from etf_t.analysis.capital_flow import build_multiday_flow_review
 from etf_t.analysis.macd_t import build_fast_live_tick, build_macd_workbench
 from etf_t.analysis.market_pack import scan_sector_trends
 from etf_t.analysis.national_team import analyze_national_team, refresh_national_team_live
-from etf_t.data.fetcher import fetch_realtime_quotes
+from etf_t.data.fetcher import fetch_realtime_quotes, run_source_diagnostics
 from etf_t.data.portfolio import (
     load_portfolio,
     normalize_code,
@@ -40,11 +41,31 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 app = FastAPI(
     title="A股ETF MACD做T、声音提醒、双引擎资金流、2年国家队仓位与复盘归档",
     description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
-    version="2.3.0",
+    version="2.3.1",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 _CACHE: Dict[str, tuple[float, Any]] = {}
+
+
+def _clean_json(obj: Any) -> Any:
+    """Recursively replace NaN/Inf and numpy scalars so Starlette JSONResponse NEVER throws HTTP 500."""
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _clean_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_clean_json(v) for v in obj]
+    if hasattr(obj, "item") and callable(getattr(obj, "item")):
+        try:
+            return _clean_json(obj.item())
+        except Exception:
+            return None
+    return obj
+
+
+def _safe_json_response(data: Any) -> JSONResponse:
+    return JSONResponse(content=_clean_json(data))
 
 
 def _get_cached(key: str, ttl_sec: float, loader) -> Any:
@@ -95,7 +116,7 @@ class ReviewNotePayload(BaseModel):
 
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/favicon.ico")
@@ -111,7 +132,12 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.3.0"}
+    return {"status": "ok", "version": "2.3.1"}
+
+
+@app.get("/api/diagnostics")
+def api_diagnostics() -> JSONResponse:
+    return _safe_json_response(run_source_diagnostics())
 
 
 @app.get("/api/portfolio")
@@ -205,7 +231,7 @@ def api_workbench(
         ttl_sec=10.0,
         loader=lambda: build_macd_workbench(norm, timeframe=timeframe, use_cache=not refresh),
     )
-    return JSONResponse(content=data)
+    return _safe_json_response(data)
 
 
 @app.get("/api/live-tick/{code}")
@@ -216,7 +242,7 @@ def api_live_tick(code: str) -> JSONResponse:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     data = build_fast_live_tick(norm)
-    return JSONResponse(content=data)
+    return _safe_json_response(data)
 
 
 @app.get("/api/flow-history/{code}")
@@ -233,7 +259,7 @@ def api_flow_history(
     if refresh:
         _CACHE.pop(cache_key, None)
     data = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: build_multiday_flow_review(norm, days=days))
-    return JSONResponse(content=data)
+    return _safe_json_response(data)
 
 
 @app.get("/api/national-team")
@@ -242,14 +268,14 @@ def api_national_team(refresh: bool = Query(default=False)) -> JSONResponse:
     if refresh:
         _CACHE.pop(cache_key, None)
     data = _get_cached(cache_key, ttl_sec=60.0, loader=lambda: analyze_national_team(use_cache=not refresh))
-    return JSONResponse(content=data)
+    return _safe_json_response(data)
 
 
 @app.get("/api/national-team/live")
 def api_national_team_live() -> JSONResponse:
     base = _get_cached("national_team", ttl_sec=300.0, loader=lambda: analyze_national_team(use_cache=True))
     patched = refresh_national_team_live(base)
-    return JSONResponse(content=patched)
+    return _safe_json_response(patched)
 
 
 @app.get("/api/market-scan")
@@ -264,7 +290,7 @@ def api_market_scan(refresh: bool = Query(default=False)) -> JSONResponse:
         ra = get_cached_risk_appetite(ttl_sec=180.0)
     except Exception:
         ra = None
-    return JSONResponse(content={"count": len(rows), "risk_appetite": ra, "sectors": rows})
+    return _safe_json_response({"count": len(rows), "risk_appetite": ra, "sectors": rows})
 
 
 @app.get("/api/market-scan/live")
@@ -286,7 +312,7 @@ def api_market_scan_live() -> JSONResponse:
         ra = get_cached_risk_appetite(ttl_sec=180.0)
     except Exception:
         ra = None
-    return JSONResponse(content={"count": len(rows), "risk_appetite": ra, "sectors": rows})
+    return _safe_json_response({"count": len(rows), "risk_appetite": ra, "sectors": rows})
 
 
 # ==================== INTRADAY ALERT LOGGING & DAILY ARCHIVE / REVIEW ====================
@@ -319,7 +345,7 @@ def api_list_archives() -> Dict[str, Any]:
 @app.get("/api/archive/day/{date_iso}")
 def api_archive_day(date_iso: str) -> JSONResponse:
     bundle = load_archive_day_bundle(date_iso)
-    return JSONResponse(content=bundle)
+    return _safe_json_response(bundle)
 
 
 @app.post("/api/archive/note/{date_iso}")

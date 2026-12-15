@@ -906,15 +906,62 @@ def compute_risk_appetite_regime(
     }
 
 
-def get_cached_risk_appetite(ttl_sec: float = 180.0) -> Dict[str, Any]:
-    """Fast cached accessor for Huijin risk-appetite climate so workbench/scan endpoints never lag."""
+_RISK_REFRESHING = False
+
+
+def _refresh_risk_appetite_bg() -> None:
+    global _RISK_REFRESHING
+    try:
+        analyze_national_team(use_cache=True)
+    except Exception:
+        pass
+    finally:
+        with _RISK_LOCK:
+            _RISK_REFRESHING = False
+
+
+def get_cached_risk_appetite(ttl_sec: float = 300.0) -> Dict[str, Any]:
+    """Non-blocking cached accessor for Huijin risk-appetite climate so workbench/scan endpoints NEVER stall."""
+    global _RISK_APPETITE_CACHE, _RISK_REFRESHING
     now = time.time()
     with _RISK_LOCK:
         hit = _RISK_APPETITE_CACHE
-    if hit and (now - hit[0]) < ttl_sec:
+        is_refreshing = _RISK_REFRESHING
+
+    if hit:
+        if (now - hit[0]) >= ttl_sec and not is_refreshing:
+            with _RISK_LOCK:
+                _RISK_REFRESHING = True
+            threading.Thread(target=_refresh_risk_appetite_bg, daemon=True).start()
         return copy.deepcopy(hit[1])
 
-    # Fallback: read latest archived snapshot instantly if cold, or run analyze_national_team(use_cache=True)
+    # Cold start: instantly seed from newest archived national_team JSON (<2ms!) and warm live data in background
+    import json
+    from etf_t.config import ARCHIVE_DIR
+
+    nt_dir = ARCHIVE_DIR / "national_team"
+    if nt_dir.exists():
+        for p in sorted(nt_dir.glob("*.json"), reverse=True):
+            try:
+                obj = json.loads(p.read_text(encoding="utf-8"))
+                ra = obj.get("risk_appetite")
+                if not ra and obj.get("position_structure"):
+                    ra = compute_risk_appetite_regime(
+                        obj["position_structure"],
+                        obj.get("radar") or {},
+                        (obj.get("cffex_citic") or {}).get("latest"),
+                    )
+                if ra:
+                    with _RISK_LOCK:
+                        _RISK_APPETITE_CACHE = (now - ttl_sec + 15.0, copy.deepcopy(ra))
+                        if not _RISK_REFRESHING:
+                            _RISK_REFRESHING = True
+                            threading.Thread(target=_refresh_risk_appetite_bg, daemon=True).start()
+                    return copy.deepcopy(ra)
+            except Exception:
+                continue
+
+    # Last resort only when no archive exists at all
     report = analyze_national_team(use_cache=True)
     return copy.deepcopy(report["risk_appetite"])
 

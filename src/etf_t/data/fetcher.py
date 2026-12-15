@@ -19,7 +19,11 @@ from __future__ import annotations
 
 import datetime as dt
 import io
+import json
 import logging
+import os
+import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -50,8 +54,9 @@ _HTTP_HEADERS = {
 }
 
 
-def _make_session(retries: int = 2, backoff: float = 0.35) -> requests.Session:
+def _make_session(retries: int = 1, backoff: float = 0.25, trust_env: bool = False) -> requests.Session:
     session = requests.Session()
+    session.trust_env = trust_env
     retry = Retry(
         total=retries,
         connect=retries,
@@ -60,14 +65,48 @@ def _make_session(retries: int = 2, backoff: float = 0.35) -> requests.Session:
         status_forcelist=(429, 500, 502, 503, 504),
         allowed_methods=("GET",),
     )
-    adapter = HTTPAdapter(max_retries=retry, pool_connections=16, pool_maxsize=16)
+    adapter = HTTPAdapter(max_retries=retry, pool_connections=20, pool_maxsize=20)
     session.mount("http://", adapter)
     session.mount("https://", adapter)
     session.headers.update(_HTTP_HEADERS)
     return session
 
 
-_SESSION = _make_session()
+# Domestic A-share endpoints break frequently when routed through local Clash/v2ray proxies.
+# Default to direct connection (trust_env=False) with automatic fallback to system proxy only if direct fails,
+# or honor ETF_T_USE_PROXY=1 for strict corporate firewalls.
+_USE_PROXY_FIRST = os.environ.get("ETF_T_USE_PROXY", "").strip().lower() in ("1", "true", "yes")
+_DIRECT_SESSION = _make_session(retries=1, backoff=0.25, trust_env=False)
+_PROXY_SESSION = _make_session(retries=1, backoff=0.25, trust_env=True)
+_SESSION = _PROXY_SESSION if _USE_PROXY_FIRST else _DIRECT_SESSION
+
+_LAST_QUOTES_LOCK = threading.Lock()
+_LAST_QUOTES: Dict[str, Dict[str, Any]] = {}
+
+
+def _has_env_proxy() -> bool:
+    return any(
+        os.environ.get(k)
+        for k in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
+    )
+
+
+def _http_get(
+    url: str,
+    *,
+    params: Optional[Dict[str, Any]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    timeout: float = 6.0,
+) -> requests.Response:
+    """Perform GET using direct connection first for domestic A-share APIs, falling back to system proxy on error."""
+    primary = _PROXY_SESSION if _USE_PROXY_FIRST else _DIRECT_SESSION
+    secondary = _DIRECT_SESSION if _USE_PROXY_FIRST else _PROXY_SESSION
+    try:
+        return primary.get(url, params=params, headers=headers, timeout=timeout)
+    except requests.RequestException:
+        if _USE_PROXY_FIRST or _has_env_proxy():
+            return secondary.get(url, params=params, headers=headers, timeout=timeout)
+        raise
 
 
 def symbol_prefix(code: str) -> str:
@@ -131,7 +170,7 @@ def _fetch_tencent_qfq_daily(
             "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
             f"?param={full_sym},day,{cur_start.isoformat()},{cur_end.isoformat()},640,qfq"
         )
-        resp = _SESSION.get(url, timeout=10)
+        resp = _http_get(url, timeout=8)
         resp.raise_for_status()
         payload = resp.json()
         node = payload.get("data", {}).get(full_sym, {})
@@ -243,9 +282,18 @@ def fetch_daily_etf(
 def _fetch_tencent_intraday(full_sym: str, period: str = "5", count: int = 640) -> pd.DataFrame:
     freq_map = {"1": "m1", "5": "m5", "15": "m15", "30": "m30", "60": "m60"}
     freq = freq_map.get(str(period), "m5")
-    url = f"https://ifzq.gtimg.cn/appstock/app/kline/mkline?param={full_sym},{freq},,{count}"
-    resp = _SESSION.get(url, timeout=8)
-    resp.raise_for_status()
+    resp = None
+    for scheme in ("http", "https"):
+        url = f"{scheme}://ifzq.gtimg.cn/appstock/app/kline/mkline?param={full_sym},{freq},,{count}"
+        try:
+            r = _http_get(url, timeout=5)
+            if r.status_code == 200:
+                resp = r
+                break
+        except Exception:
+            continue
+    if resp is None:
+        return pd.DataFrame()
     payload = resp.json()
     bars = payload.get("data", {}).get(full_sym, {}).get(freq, [])
     if not bars:
@@ -276,6 +324,50 @@ def _fetch_tencent_intraday(full_sym: str, period: str = "5", count: int = 640) 
     return pd.DataFrame(rows).sort_values("datetime").reset_index(drop=True)
 
 
+def _fetch_sina_intraday_direct(full_sym: str, period: str = "5", count: int = 480) -> pd.DataFrame:
+    """Fetch intraday minute bars directly from Sina JSONP using direct-bypass session (avoids akshare proxy bugs)."""
+    if str(period) not in ("5", "15", "30", "60"):
+        return pd.DataFrame()
+    url = (
+        "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_x=/"
+        f"CN_MarketDataService.getKLineData?symbol={full_sym}&scale={period}&ma=no&datalen={count}"
+    )
+    resp = _http_get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=5)
+    if resp.status_code != 200:
+        return pd.DataFrame()
+    txt = resp.text
+    m = re.search(r"(\[\{.*\}\])", txt, re.S)
+    if not m:
+        return pd.DataFrame()
+    items = json.loads(m.group(1))
+    rows = []
+    for it in items:
+        d_raw = str(it.get("day") or "")
+        if len(d_raw) < 16:
+            continue
+        ts_str = d_raw if len(d_raw) >= 19 else f"{d_raw}:00"
+        o = float(it.get("open") or 0)
+        h = float(it.get("high") or 0)
+        l = float(it.get("low") or 0)
+        c = float(it.get("close") or 0)
+        vol = float(it.get("volume") or 0)
+        if c <= 0:
+            continue
+        rows.append(
+            {
+                "datetime": ts_str,
+                "day": ts_str[:10],
+                "open": o,
+                "high": h,
+                "low": l,
+                "close": c,
+                "volume": vol,
+                "amount": c * vol,
+            }
+        )
+    return pd.DataFrame(rows).sort_values("datetime").reset_index(drop=True) if rows else pd.DataFrame()
+
+
 def _load_archived_intraday(code: str, period: str) -> pd.DataFrame:
     arch_dir = ARCHIVE_DIR / f"intraday_{period}m"
     if not arch_dir.exists():
@@ -298,7 +390,7 @@ def fetch_intraday_bars(
     use_cache: bool = True,
     max_cache_age_minutes: float = 2.0,
 ) -> pd.DataFrame:
-    """Fetch intraday minute bars (1m/5m/15m/30m/60m) with Parquet cache & archive merge."""
+    """Fetch intraday minute bars (1m/5m/15m/30m/60m) with fast direct failover & Parquet cache."""
     cache_path = INTRADAY_DIR / f"{code}_{period}m.parquet"
     existing = pd.read_parquet(cache_path) if cache_path.exists() else pd.DataFrame()
 
@@ -310,13 +402,22 @@ def fetch_intraday_bars(
     fsym = full_symbol(code)
     fresh = pd.DataFrame()
 
-    # Tencent mkline is fast & reliable for 1m/15m; Sina gives deeper 5m (~42 days)
-    if str(period) in ("1", "15", "30", "60"):
-        try:
-            fresh = _fetch_tencent_intraday(fsym, period=str(period), count=640)
-        except Exception as exc:
-            logger.debug("Tencent %sm failed for %s: %s", period, code, exc)
+    # 1. Tencent direct HTTP/HTTPS mkline (~0.25s, supports 1/5/15/30/60)
+    try:
+        fresh = _fetch_tencent_intraday(fsym, period=str(period), count=640)
+    except Exception as exc:
+        logger.debug("Tencent %sm failed for %s: %s", period, code, exc)
 
+    # 2. Sina direct JSONP (bypassing system proxy, deeper 5m history when cache is shallow)
+    if fresh.empty or (str(period) == "5" and len(existing) < 200):
+        try:
+            sina_direct = _fetch_sina_intraday_direct(fsym, period=str(period), count=480)
+            if not sina_direct.empty:
+                fresh = pd.concat([sina_direct, fresh], ignore_index=True) if not fresh.empty else sina_direct
+        except Exception as exc:
+            logger.debug("Sina direct %sm failed for %s: %s", period, code, exc)
+
+    # 3. AkShare Sina fallback only if both direct sources returned empty
     if fresh.empty:
         try:
             raw = ak.stock_zh_a_hist_min_sina(symbol=fsym, period=str(period), adjust="")
@@ -337,13 +438,7 @@ def fetch_intraday_bars(
                 )
                 fresh["amount"] = fresh["amount"].fillna(fresh["close"] * fresh["volume"])
         except Exception as exc:
-            logger.debug("Sina %sm failed for %s: %s", period, code, exc)
-
-    if fresh.empty:
-        try:
-            fresh = _fetch_tencent_intraday(fsym, period=str(period), count=640)
-        except Exception as exc:
-            logger.debug("Tencent fallback %sm failed for %s: %s", period, code, exc)
+            logger.debug("AkShare Sina %sm failed for %s: %s", period, code, exc)
 
     archived = _load_archived_intraday(code, str(period))
     parts = [df for df in (archived, existing, fresh) if df is not None and not df.empty]
@@ -354,12 +449,15 @@ def fetch_intraday_bars(
     combined = combined.dropna(subset=["open", "high", "low", "close"])
     combined = combined.drop_duplicates(subset=["datetime"], keep="last")
     combined = combined.sort_values("datetime").reset_index(drop=True)
-    combined.to_parquet(cache_path, index=False)
+    try:
+        combined.to_parquet(cache_path, index=False)
+    except Exception:
+        pass
     return combined
 
 
 def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[str, Dict[str, Any]]:
-    """Fetch live real-time quotes via Tencent qt.gtimg.cn (chunked, retry-safe) with Sina fallback."""
+    """Fetch live real-time quotes via Tencent HTTP -> Tencent HTTPS -> Sina HQ -> last-good-quote cache."""
     unique_codes = list(dict.fromkeys(str(c).strip() for c in codes if c))
     if not unique_codes:
         return {}
@@ -379,10 +477,15 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
         sym_map = {full_symbol(c): c for c in chunk}
         q_param = ",".join(sym_map.keys())
         fetched = False
-        for attempt in range(2):
+
+        # Try Tencent HTTP first (~2x faster & immune to proxy TLS MITM), then Tencent HTTPS
+        for scheme in ("http", "https"):
             try:
-                resp = _SESSION.get(f"https://qt.gtimg.cn/q={q_param}", timeout=8)
+                resp = _http_get(f"{scheme}://qt.gtimg.cn/q={q_param}", timeout=4.5)
+                if resp.status_code != 200:
+                    continue
                 resp.encoding = "gbk"
+                parsed_any = False
                 for line in resp.text.strip().splitlines():
                     if "=" not in line or '"' not in line:
                         continue
@@ -468,19 +571,21 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                         "orderbook_imbalance_pct": round(obi_pct, 1),
                         "spread_bps": round(spread_bps, 2),
                         "update_time": ts_fmt,
+                        "source": f"tencent_{scheme}",
                     }
-                fetched = True
-                break
+                    parsed_any = True
+                if parsed_any:
+                    fetched = True
+                    break
             except Exception as exc:
-                logger.debug("Tencent realtime chunk attempt %d failed: %s", attempt + 1, exc)
-                time.sleep(0.3)
+                logger.debug("Tencent %s realtime chunk failed: %s", scheme, exc)
 
         if not fetched:
             try:
-                resp = _SESSION.get(
+                resp = _http_get(
                     f"https://hq.sinajs.cn/list={q_param}",
                     headers={"Referer": "https://finance.sina.com.cn"},
-                    timeout=8,
+                    timeout=5.0,
                 )
                 resp.encoding = "gbk"
                 for line in resp.text.strip().splitlines():
@@ -494,11 +599,27 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                     parts = rhs.strip().strip(";").strip('"').split(",")
                     if len(parts) < 32:
                         continue
-                    open_p, prev_close, price = float(parts[1]), float(parts[2]), float(parts[3])
-                    high_p, low_p = float(parts[4]), float(parts[5])
-                    bid1, ask1 = float(parts[6]), float(parts[7])
-                    vol, amt = float(parts[8]), float(parts[9])
+                    open_p, prev_close, price = _f(parts, 1), _f(parts, 2), _f(parts, 3)
+                    high_p, low_p = _f(parts, 4), _f(parts, 5)
+                    vol, amt = _f(parts, 8), _f(parts, 9)
                     vwap = (amt / vol) if vol > 0 else price
+                    bids, asks = [], []
+                    for lvl in range(5):
+                        bv = _f(parts, 10 + lvl * 2)
+                        bp = _f(parts, 11 + lvl * 2)
+                        av = _f(parts, 20 + lvl * 2)
+                        ap = _f(parts, 21 + lvl * 2)
+                        if bp > 0:
+                            bids.append({"price": bp, "vol": bv})
+                        if ap > 0:
+                            asks.append({"price": ap, "vol": av})
+                    bid1 = bids[0]["price"] if bids else _f(parts, 6)
+                    bid1_vol = bids[0]["vol"] if bids else _f(parts, 10)
+                    ask1 = asks[0]["price"] if asks else _f(parts, 7)
+                    ask1_vol = asks[0]["vol"] if asks else _f(parts, 20)
+                    tot_bid5 = sum(x["vol"] for x in bids)
+                    tot_ask5 = sum(x["vol"] for x in asks)
+                    obi_pct = ((tot_bid5 - tot_ask5) / (tot_bid5 + tot_ask5) * 100.0) if (tot_bid5 + tot_ask5) > 0 else 0.0
                     out[code] = {
                         "code": code,
                         "name": parts[0],
@@ -509,6 +630,8 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                         "low": low_p,
                         "pct_chg": round(((price / prev_close - 1.0) * 100.0) if prev_close > 0 else 0.0, 2),
                         "volume": vol,
+                        "outer_vol": 0.0,
+                        "inner_vol": 0.0,
                         "amount_rmb": amt,
                         "vwap": round(vwap, 4),
                         "vwap_dev_pct": round(((price / vwap - 1.0) * 100.0) if vwap > 0 else 0.0, 3),
@@ -517,14 +640,29 @@ def fetch_realtime_quotes(codes: Sequence[str], chunk_size: int = 70) -> Dict[st
                         "prev_nav": None,
                         "total_shares": None,
                         "bid1": bid1,
-                        "bid1_vol": float(parts[10]),
+                        "bid1_vol": bid1_vol,
                         "ask1": ask1,
-                        "ask1_vol": float(parts[20]),
-                        "spread_bps": round(((ask1 - bid1) / price * 10_000.0) if price > 0 else 0.0, 2),
+                        "ask1_vol": ask1_vol,
+                        "bids": bids,
+                        "asks": asks,
+                        "orderbook_imbalance_pct": round(obi_pct, 1),
+                        "spread_bps": round(((ask1 - bid1) / price * 10_000.0) if (price > 0 and ask1 > 0 and bid1 > 0) else 0.0, 2),
                         "update_time": f"{parts[30]} {parts[31]}",
+                        "source": "sina_hq",
                     }
             except Exception as exc2:
                 logger.warning("Both Tencent & Sina realtime failed for chunk: %s", exc2)
+
+    # Update & consult last-good-quote cache so transient single-tick glitches never zero out the UI
+    with _LAST_QUOTES_LOCK:
+        for k, v in out.items():
+            if float(v.get("price") or 0) > 0:
+                _LAST_QUOTES[k] = dict(v)
+        for c in unique_codes:
+            if c not in out and c in _LAST_QUOTES:
+                stale = dict(_LAST_QUOTES[c])
+                stale["stale"] = True
+                out[c] = stale
 
     return out
 
@@ -533,7 +671,7 @@ def fetch_sse_shares_for_date(date_iso: str, target_codes: Optional[Iterable[str
     """Fetch official Shanghai Stock Exchange daily ETF share count (in shares) for one date."""
     code_set = set(target_codes) if target_codes is not None else None
     try:
-        resp = _SESSION.get(
+        resp = _http_get(
             "https://query.sse.com.cn/commonQuery.do",
             params={
                 "isPagination": "true",
@@ -655,7 +793,7 @@ def fetch_cffex_citic_day(date_iso: str) -> Optional[Dict[str, Any]]:
     for prod in products:
         url = f"http://www.cffex.com.cn/sj/ccpm/{ym}/{dd}/{prod}_1.csv"
         try:
-            resp = _SESSION.get(url, timeout=5)
+            resp = _http_get(url, timeout=5)
             if resp.status_code == 404:
                 not_found_count += 1
                 continue
@@ -820,7 +958,7 @@ def fetch_sina_rt_money_flow(codes: Sequence[str], max_workers: int = 4) -> Dict
             f"MoneyFlow.ssi_ssfx_flzjtj?daima={fsym}"
         )
         try:
-            resp = _SESSION.get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=3.5)
+            resp = _http_get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=3.5)
             if resp.status_code != 200 or not resp.text.strip().startswith("{"):
                 return code, None
             raw = resp.json()
@@ -891,7 +1029,7 @@ def fetch_sina_hist_money_flow(
             f"MoneyFlow.ssl_qsfx_lscjfb?page=1&num={days}&sort=opendate&asc=0&daima={fsym}"
         )
         try:
-            resp = _SESSION.get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=6)
+            resp = _http_get(url, headers={"Referer": "https://finance.sina.com.cn"}, timeout=6)
             if resp.status_code != 200 or not resp.text.strip().startswith("["):
                 return code, []
             rows = resp.json()
@@ -928,4 +1066,68 @@ def fetch_sina_hist_money_flow(
         for code, recs in pool.map(_one, unique_codes):
             out[code] = recs
     return out
+
+
+def run_source_diagnostics() -> Dict[str, Any]:
+    """Concurrently probe all upstream A-share free endpoints and report exact latency/status."""
+    checks = [
+        ("tencent_http", "腾讯实时行情(HTTP直连)", "http://qt.gtimg.cn/q=sz159558", {}),
+        ("tencent_https", "腾讯实时行情(HTTPS备源)", "https://qt.gtimg.cn/q=sz159558", {}),
+        ("sina_hq", "新浪实时行情(备源)", "https://hq.sinajs.cn/list=sz159558", {"Referer": "https://finance.sina.com.cn"}),
+        (
+            "sina_l2_flow",
+            "新浪Level-2资金流",
+            "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/MoneyFlow.ssi_ssfx_flzjtj?daima=sz159558",
+            {"Referer": "https://finance.sina.com.cn"},
+        ),
+        (
+            "tencent_kline",
+            "腾讯分钟K线",
+            "http://ifzq.gtimg.cn/appstock/app/kline/mkline?param=sz159558,m5,,5",
+            {},
+        ),
+        (
+            "sse_shares",
+            "上交所官方份额",
+            "https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&pageHelp.pageSize=5&STAT_DATE=2026-12-14",
+            {"Referer": "https://www.sse.com.cn/"},
+        ),
+    ]
+
+    def _probe(item: tuple[str, str, str, Dict[str, str]]) -> Dict[str, Any]:
+        key, label, url, hdr = item
+        t0 = time.time()
+        try:
+            r = _http_get(url, headers=hdr or None, timeout=4.0)
+            ms = round((time.time() - t0) * 1000.0)
+            ok = r.status_code == 200 and len(r.text.strip()) > 10
+            return {
+                "key": key,
+                "label": label,
+                "ok": ok,
+                "http_status": r.status_code,
+                "latency_ms": ms,
+                "error": None if ok else f"HTTP {r.status_code} (len={len(r.text)})",
+            }
+        except Exception as exc:
+            ms = round((time.time() - t0) * 1000.0)
+            return {
+                "key": key,
+                "label": label,
+                "ok": False,
+                "http_status": None,
+                "latency_ms": ms,
+                "error": f"{type(exc).__name__}: {str(exc)[:120]}",
+            }
+
+    with ThreadPoolExecutor(max_workers=len(checks)) as pool:
+        results = list(pool.map(_probe, checks))
+
+    return {
+        "proxy_env_detected": _has_env_proxy(),
+        "direct_bypass_active": not _USE_PROXY_FIRST,
+        "all_core_ok": any(r["ok"] for r in results if r["key"] in ("tencent_http", "tencent_https", "sina_hq")),
+        "checked_at": dt.datetime.now().strftime("%H:%M:%S"),
+        "sources": results,
+    }
 
