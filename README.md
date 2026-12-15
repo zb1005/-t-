@@ -2,25 +2,23 @@
 
 面向 **20万资金 · 万0.5 · 免5** A 股 ETF 实战交易者的精简版工作台。
 
-## 核心功能（v2.2）
+## 核心功能（v2.4）
 
-1. **MACD 盘中做T + 声音提醒 + 双引擎资金流向穿透台（支持 `2秒 / 5秒 / 15秒` 实时刷新）**
-   - 实时 `1分 / 5分 / 15分 / 日线` 联动 K 线 + 分时均线 `VWAP` + `BOLL(20,2)` + 底部经典 `MACD(12,26,9)`。
-   - **做T时机声音提醒（Web Audio 离线合成，无需音频文件）**：
-     - 顶部内置 `🔔 提醒音:开/关` 开关与 `试听` 按钮，区分三类提示音：**高抛/诱多（下行三音）**、**低吸/接回（上行三音）**、**IOPV 折溢价≥0.35% / 单边上涨保护（双脉冲音）**。
-     - 严格受真实 T+1 持仓约束（空仓与 T+1 锁定绝不响卖出音），内置 30 分钟同信号防刷屏去重，触发时同步弹出右下角 Toast 并自动落盘至 `archive/alerts/{date}.jsonl`。
-   - **双引擎资金流向监控（破解 ETF 做市商统计失真）**：
-     - **引擎 A**：实时 `IOPV` 折溢价率 + 内外盘主动买卖差 + 5 档买卖盘口与委比 OBI%。
-     - **引擎 B**：并发实时穿透底层前 10 大核心重仓股的真实 Level-2 分级资金流（特大单 + 大单 = 主力净流入），自动诊断「真拉升」「诱多预警」「逆势吸筹（越跌越买）」「真砸盘」，并动态绘制 2s/5s 盘中双引擎曲线。
-     - **引擎 C**：近 10 个交易日真实量价、份额变动与前十大重仓股主力资金复盘。
-   - 严格绑定 `config/portfolio.json` 中的真实持仓股数、可卖份额与可用现金（默认预置 `159558 半导体设备ETF易方达` 全仓），内置万0.5免5做T速算器。
-2. **国家队（中央汇金）总仓位占比变化（近20日 / 近1年 / 近2年）& 五维雷达**
-   - 保留 2025 年报（§9.2）基准对比柱状图、7 大宽基占总仓位明细表与五维异动雷达。
-   - 在历史曲线图上新增 **`近20日 | 近1年 | 近2年`** 切换（上交所 2 年真实官方周频/日频份额 + 深交所定期报告季度官方份额插值），**左轴汇金纯份额总仓位水位%，右轴叠加沪深300ETF (`510300`) 走势**，支持切换「总仓位水位+沪深300」与「7 大宽基占总仓位堆叠演变」双视角。
-3. **每日数据存档与持续复盘改进中心（Web 第4个标签页 + 自动归档）**
-   - Web 内置「历史存档与复盘」面板：支持**一键归档今日全量数据**（汇金仓位与雷达快照、双引擎资金流快照、5 分钟 K 线 `.csv.gz`、盘中提醒记录、滚动份额库）、按日期回溯每日数据、编写并保存结构化「每日复盘与改进日志」（存入 `archive/review_notes/{date}.json`），以及一键导出当日完整 JSON。
-   - `scripts/fetch_review_pack.py` 一键输出全市场客观数据，供盘前/盘后综合复盘（不做机械打分）。
-   - GitHub Actions 每个交易日收盘后自动运行 `scripts/record_daily.py` 归档至 `archive/`。
+1. **Windows 10/11 桌面置顶悬浮监控窗（完整保留 Web 端，共用同一后台与提醒日志）**
+   - 极简暗色无边框置顶小窗，纵向同屏展示所有持仓与自选 ETF：**代码简称 + 现价/红绿涨跌幅 + 实时做T卖出位(反T高抛) & 做T买入位(低吸/接回) + 实时触发信号**。
+   - **双击任意位置瞬间隐藏**为屏幕角落极低调的半透明小圆点（可拖动，触发做T信号时小圆点会闪烁提示，**再双击小圆点即刻还原**）；右键菜单可调透明度与 `2s / 5s / 15s` 刷新频率。
+   - 内置纯离线波形合成提示音（Windows 原生 `winsound` 异步播放，无需第三方音频库），同步写入 `archive/alerts/`。
+   - Windows 可直接双击根目录 `start_desktop_float.bat`（自动静默拉起内置 Web 后台 + 桌面悬浮窗，零黑框），或命令行运行 `PYTHONPATH=src python scripts/run_float.py`。
+   - Web 顶栏同步附带 Chrome/Edge 一键「悬浮小窗」（画中画）按钮。
+2. **MACD 盘中做T（v2.4 双周期共振升级）+ 声音提醒 + 双引擎资金流向穿透台（支持 `2秒 / 5秒 / 15秒` 实时刷新）**
+   - 实时 `1分 / 5分 / 15分 / 日线` 联动 K 线 + 分时均线 `VWAP` + `BOLL(20,2)` + 底部经典 `MACD(12,26,9)`，内嵌「中央汇金持仓 × 风险偏好气候」日趋势联合研判条。
+   - **v2.4 实盘回测改进版做T规则（零未来函数，32只ETF 41日盲测验证）**：摒弃易卖飞/接飞刀的逆势极值猜顶抄底，升级为 **「15m大周期定方向 + VWAP分水岭 + 5m MACD顺势金死叉」**，配合 **持仓≥10m浮盈抽脚止盈 + `2.5×ATR`防卖飞动态止损 + `14:15`后只平不开**，反T净胜率由 `44.2% → 67.7%`（`159558` 由 `51.2% → 72.7%`）。支持随时运行 `scripts/backtest_intraday_t.py` 复现与跟踪回测。
+   - **做T时机声音提醒（Web Audio 离线合成）**：高抛下行三音 / 低吸上行三音 / 折溢价双脉冲音，严格受 T+1 持仓约束（空仓与 T+1 锁定绝不响卖出音），自动去重并落盘 `archive/alerts/{date}.jsonl`。
+   - **双引擎资金流向监控**：实时 `IOPV` 折溢价 + 5 档委比 + 前 10 大重仓股 Level-2 主力资金穿透（新浪限流自动无缝切换腾讯重仓主动买卖差），国内行情接口默认直连绕过本机代理。
+3. **国家队（中央汇金）总仓位占比变化（近20日 / 近1年 / 近2年）& A股风险偏好气候 & 五维雷达**
+   - 保留 2025 年报（§9.2）基准对比柱状图、7 大宽基占总仓位明细表与五维雷达；历史图支持 **`近20日 | 近1年 | 近2年`** 切换并叠加右轴 **沪深300ETF (`510300`)**；自动提炼「汇金持仓 × 风险偏好气候」并联动至全站日趋势判断。
+4. **每日数据存档与持续复盘改进中心（Web 第4个标签页 + 自动归档）**
+   - 一键归档每日汇金仓位与雷达、双引擎资金流、5 分钟 K 线 `.csv.gz`、盘中提醒记录、滚动份额库，支持历史日期回溯、复盘改进日志与一键导出 JSON。
 
 ## 本地拉取与运行指令
 
@@ -36,36 +34,47 @@ python3 -m venv .venv
 source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 3. 启动 Web 监控看板（启动后在浏览器打开 http://127.0.0.1:8050）
+# 3A. 启动 Windows 桌面悬浮窗 + 自动拉起 Web 看板（推荐！Windows 也可直接双击 start_desktop_float.bat）
+PYTHONPATH=src python scripts/run_float.py --host 127.0.0.1 --port 8050
+
+# 3B. 仅启动 Web 监控看板（启动后在浏览器打开 http://127.0.0.1:8050）
 PYTHONPATH=src python scripts/run_web.py --host 127.0.0.1 --port 8050
 
-# 4. 手动拉取每日客观复盘数据包（供盘前/盘后复盘）
+# 4. 运行日内做T策略回测（对比改进前 v2.3.1 vs 改进后 v2.4.0，次根开盘成交+万0.5免5+滑点）
+PYTHONPATH=src python scripts/backtest_intraday_t.py --code 159558 --show-trades
+PYTHONPATH=src python scripts/backtest_intraday_t.py --all
+
+# 5. 手动拉取每日客观复盘数据包（供盘前/盘后复盘）
 PYTHONPATH=src python scripts/fetch_review_pack.py --fast
 
-# 5. 手动执行盘后全量客观数据归档（或直接在 Web「历史存档与复盘」页点击归档）
+# 6. 手动执行盘后全量客观数据归档（或直接在 Web「历史存档与复盘」页点击归档）
 PYTHONPATH=src python scripts/record_daily.py
 ```
 
 ## 目录结构（精简版）
 
 ```text
+├── start_desktop_float.bat            # Windows 双击无黑框一键启动桌面悬浮窗 + Web 后台
 ├── config/portfolio.json              # 真实持仓、可用现金与自选配置
 ├── archive/                           # 每日全量客观存档与复盘沉淀
 │   ├── shares/                        # 2年周频+滚动日频官方份额历史 (etf_shares_history.csv)
-│   ├── national_team/                 # 每日汇金总仓位与五维雷达快照 (.json)
+│   ├── national_team/                 # 每日汇金总仓位、风险偏好气候与五维雷达快照 (.json)
 │   ├── capital_flow/                  # 每日持仓/自选ETF双引擎资金穿透与10日复盘 (.json)
 │   ├── intraday_5m/                   # 每日5分钟K线压缩存档 (.csv.gz)
 │   ├── alerts/                        # 每日盘中做T声音提醒触发记录 (.jsonl)
 │   └── review_notes/                  # 每日复盘与策略改进日志 (.json)
 ├── scripts/
+│   ├── run_float.py                   # 启动 Windows/跨平台桌面置顶悬浮窗（自动保活 Web 后台）
 │   ├── run_web.py                     # 启动 Web 看板
+│   ├── backtest_intraday_t.py         # 日内做T策略零未来函数回测工具（支持单标的与全库样本外验证）
 │   ├── fetch_review_pack.py           # 每日盘前/盘后客观数据包采集
 │   ├── record_daily.py                # 盘后全量客观数据归档
 │   └── seed_huijin_2y_shares.py       # 一次性回补2年上交所+深交所官方份额基线
 ├── src/etf_t/
 │   ├── config.py                      # 账户口径、16只国家队监控宽基、前十大龙头股映射
-│   ├── data/                          # 多源行情抓取 (fetcher)、持仓管理 (portfolio)、归档与复盘库 (recorder)
-│   ├── analysis/                      # 经典 MACD 做T (macd_t)、双引擎资金流 (capital_flow)、国家队2Y仓位与雷达 (national_team)、客观扫描 (market_pack)
-│   └── web/                           # FastAPI 后端与四页签看盘复盘台
-└── tests/                             # MACD 持仓约束、国家队五维与 v2.2 Web/归档 API 测试
+│   ├── data/                          # 多源直连行情抓取 (fetcher)、持仓管理 (portfolio)、归档 (recorder)
+│   ├── analysis/                      # v2.4 双周期共振 MACD 做T (macd_t)、双引擎资金流 (capital_flow)、国家队2Y与风偏气候 (national_team)
+│   ├── desktop/                       # Windows 桌面置顶悬浮窗 (float_widget) 与离线 WAV 提示音引擎 (sound)
+│   └── web/                           # FastAPI 后端、本地化 ECharts 与四页签看盘复盘台
+└── tests/                             # MACD 持仓约束与防卖飞止损、桌面悬浮点位/音频、国家队风偏与 Web/归档 API 测试
 ```

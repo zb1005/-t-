@@ -119,3 +119,81 @@ def test_describe_macd_state_fields():
     st = describe_macd_state(df)
     assert st["dif"] is not None and st["dea"] is not None and st["macd"] is not None
     assert st["bias"] in ("bull", "bear", "caution_high", "caution_low", "neutral")
+
+
+def test_v24_intraday_t_markers_strict_t1_and_pairing():
+    from etf_t.analysis.macd_t import generate_intraday_t_markers
+
+    df = compute_macd_frame(_make_synthetic_intraday(96), is_intraday=True)
+    assert "dif15" in df.columns and "atr_pct" in df.columns
+
+    # watch_only and t1_locked must NEVER emit sell markers
+    cap_watch = evaluate_t_capability(None, available_cash=50_000.0)
+    m_watch = generate_intraday_t_markers(df, cap_watch, window_start_idx=0)
+    assert all(m["type"] != "sell" for m in m_watch)
+
+    cap_t1 = evaluate_t_capability({"held_shares": 100_000, "sellable_shares": 0}, available_cash=0.0)
+    m_t1 = generate_intraday_t_markers(df, cap_t1, window_start_idx=0)
+    assert all(m["type"] != "sell" for m in m_t1)
+
+    # reverse_t_only must always sell before any real buyback on the same day
+    cap_rev = evaluate_t_capability({"held_shares": 225_400, "sellable_shares": 225_400}, available_cash=0.0)
+    m_rev = generate_intraday_t_markers(df, cap_rev, window_start_idx=0)
+    by_day = {}
+    for m in m_rev:
+        by_day.setdefault(m["time"][:10], []).append(m)
+    for day, ms in by_day.items():
+        sold_first = False
+        for m in ms:
+            if m["type"] == "sell":
+                sold_first = True
+                assert "反T高抛" in m["label"]
+                assert m["time"][11:16] <= "14:15"
+            elif m["type"] == "buy":
+                assert sold_first, f"v2.4 emitted buy before sell on {day}: {ms}"
+                assert "反T接回" in m["label"]
+                sold_first = False
+
+
+def test_v24_profit_lock_and_anti_sell_fly_stop():
+    """Verify both v2.4.0 profit-lock buyback (signal) and immediate anti-sell-fly stop (stop)."""
+    from etf_t.analysis.macd_t import generate_intraday_t_markers
+
+    def _run_day2(day2_tail: list[float]) -> list[dict]:
+        df = _make_synthetic_intraday(96)
+        closes = df["close"].to_numpy(dtype=float).copy()
+        for i in range(0, 48):
+            closes[i] = 1.00 - 0.0015 * i
+        for k, val in enumerate(day2_tail):
+            if 48 + k < len(closes):
+                closes[48 + k] = val
+        df["close"] = np.round(closes, 4)
+        df["open"] = np.r_[closes[0], closes[:-1]].round(4)
+        df["high"] = np.maximum(df["open"], df["close"]) + 0.002
+        df["low"] = np.minimum(df["open"], df["close"]) - 0.002
+        df["amount"] = df["volume"] * df["close"]
+        ind = compute_macd_frame(df, is_intraday=True)
+        cap_rev = evaluate_t_capability({"held_shares": 200_000, "sellable_shares": 200_000}, available_cash=0.0)
+        markers = generate_intraday_t_markers(ind, cap_rev, window_start_idx=0)
+        return [m for m in markers if m["time"].startswith("2026-12-14") and m["type"] in ("sell", "buy")]
+
+    # Case 1: Entry followed by drop into profit then bounce -> profit-lock buyback ('signal')
+    prefix = (
+        [0.940, 0.935, 0.926, 0.916, 0.908, 0.902, 0.898, 0.896]
+        + [0.900, 0.905, 0.909, 0.912, 0.913, 0.912]
+    )
+    profit_tail = prefix + [0.908, 0.904, 0.900, 0.896, 0.893, 0.890] + [0.890 + 0.004 * j for j in range(1, 30)]
+    d2_profit = _run_day2(profit_tail)
+    assert len(d2_profit) >= 2
+    assert d2_profit[0]["type"] == "sell" and "反T高抛" in d2_profit[0]["label"]
+    assert d2_profit[1]["type"] == "buy" and d2_profit[1].get("exit_kind") == "signal"
+
+    # Case 2: Entry followed IMMEDIATELY by sharp squeeze up at entry_idx + 1 -> anti-sell-fly stop ('stop')
+    entry_offset = d2_profit[0]["idx"] - 48
+    entry_val = profit_tail[entry_offset]
+    stop_tail = profit_tail[: entry_offset + 1] + [entry_val + 0.012 * j for j in range(1, 48 - entry_offset)]
+    d2_stop = _run_day2(stop_tail)
+    assert len(d2_stop) >= 2, f"Expected entry + anti-sell-fly stop, got {d2_stop}"
+    assert d2_stop[0]["type"] == "sell" and "反T高抛" in d2_stop[0]["label"]
+    assert d2_stop[1]["type"] == "buy" and d2_stop[1].get("exit_kind") == "stop"
+

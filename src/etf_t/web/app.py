@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from etf_t.analysis.capital_flow import build_multiday_flow_review
-from etf_t.analysis.macd_t import build_fast_live_tick, build_macd_workbench
+from etf_t.analysis.macd_t import build_fast_live_tick, build_float_feed, build_macd_workbench
 from etf_t.analysis.market_pack import scan_sector_trends
 from etf_t.analysis.national_team import analyze_national_team, refresh_national_team_live
 from etf_t.data.fetcher import fetch_realtime_quotes, run_source_diagnostics
@@ -39,9 +39,9 @@ from etf_t.data.recorder import (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
-    title="A股ETF MACD做T、声音提醒、双引擎资金流、2年国家队仓位与复盘归档",
-    description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
-    version="2.3.1",
+    title="A股ETF MACD做T、桌面悬浮窗、声音提醒、双引擎资金流与2年国家队仓位",
+    description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + Windows置顶悬浮窗 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
+    version="2.4.0",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -132,7 +132,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.3.1"}
+    return {"status": "ok", "version": "2.4.0"}
 
 
 @app.get("/api/diagnostics")
@@ -243,6 +243,12 @@ def api_live_tick(code: str) -> JSONResponse:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     data = build_fast_live_tick(norm)
     return _safe_json_response(data)
+
+
+@app.get("/api/float-feed")
+def api_float_feed() -> JSONResponse:
+    """Ultra-fast multi-ETF feed for the Windows always-on-top desktop floating monitor & Web PiP."""
+    return _safe_json_response(build_float_feed())
 
 
 @app.get("/api/flow-history/{code}")

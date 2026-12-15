@@ -15,7 +15,7 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
-    assert r.json()["version"] == "2.3.1"
+    assert r.json()["version"] == "2.4.0"
 
     home = client.get("/")
     assert home.status_code == 200
@@ -25,6 +25,7 @@ def test_health_and_static():
     assert "近1年" in home.text and "近2年" in home.text
     assert "历史存档与复盘" in home.text
     assert "风险偏好气候" in home.text
+    assert "悬浮小窗" in home.text
     assert "/static/vendor/echarts.min.js" in home.text
 
     diag = client.get("/api/diagnostics")
@@ -32,6 +33,17 @@ def test_health_and_static():
     dj = diag.json()
     assert dj["all_core_ok"] is True
     assert len(dj["sources"]) >= 5
+
+    ff = client.get("/api/float-feed")
+    assert ff.status_code == 200
+    fj = ff.json()
+    assert fj["count"] >= 1
+    first = fj["items"][0]
+    assert first["code"] == "159558"
+    assert first["t_levels"]["can_sell"] is True
+    assert first["t_levels"]["sell_price"] is not None
+    assert first["t_levels"]["buy_price"] is not None
+    assert first["t_levels"]["sell_price"] > first["t_levels"]["buy_price"]
 
     fav = client.get("/favicon.ico")
     assert fav.status_code == 200

@@ -1774,6 +1774,74 @@
       b.addEventListener("click", () => setRefreshFreq(Number(b.dataset.ms)));
     });
 
+    if ($("pipFloatBtn")) {
+      $("pipFloatBtn").addEventListener("click", async () => {
+        if (!("documentPictureInPicture" in window)) {
+          showToast(
+            "info",
+            "建议使用 Windows 独立桌面悬浮窗",
+            "当前浏览器不支持网页画中画，请直接双击项目根目录的 start_desktop_float.bat 或运行 python scripts/run_float.py（支持双击隐藏为角落小圆点）。"
+          );
+          return;
+        }
+        try {
+          const pipWin = await window.documentPictureInPicture.requestWindow({ width: 580, height: 220 });
+          pipWin.document.title = "ETF做T置顶悬浮窗（双击关闭）";
+          pipWin.document.body.style.cssText =
+            "margin:0;background:#15181e;color:#eef1f6;font-family:-apple-system,'Microsoft YaHei UI',sans-serif;font-size:12px;user-select:none;";
+          const rootEl = pipWin.document.createElement("div");
+          rootEl.style.cssText = "padding:8px 10px;";
+          rootEl.innerHTML = `<div style="color:#8e98ab;">正在加载实时做T点位…</div>`;
+          pipWin.document.body.appendChild(rootEl);
+          pipWin.document.body.addEventListener("dblclick", () => pipWin.close());
+
+          const renderPip = async () => {
+            if (pipWin.closed) return;
+            try {
+              const feed = await apiJson("/api/float-feed", {}, 8000);
+              const rowsHtml = (feed.items || [])
+                .map((it) => {
+                  const tl = it.t_levels || {};
+                  const chgCol = it.pct_chg > 0 ? "#ff5c5c" : it.pct_chg < 0 ? "#28c784" : "#eef1f6";
+                  const sellTxt = tl.sell_price != null ? `卖 ${Number(tl.sell_price).toFixed(3)} (${fmtPct(tl.sell_dist_pct, 1)})` : tl.sell_label || "空仓不卖";
+                  const buyTxt = tl.buy_price != null ? `买 ${Number(tl.buy_price).toFixed(3)} (${fmtPct(tl.buy_dist_pct, 1)})` : "--";
+                  const sigTxt = it.signal ? it.signal.badge : it.m5_status || "待机";
+                  return `<tr style="border-bottom:1px solid #262c38;">
+                    <td style="padding:5px 4px;font-weight:700;">${escHtml(it.code)} ${escHtml(String(it.name || "").slice(0, 6))}</td>
+                    <td style="padding:5px 4px;text-align:right;font-family:Consolas,monospace;color:${chgCol};font-weight:700;">${fmtNum(it.price, 3)} ${fmtPct(it.pct_chg)}</td>
+                    <td style="padding:5px 4px;text-align:right;font-family:Consolas,monospace;color:#28c784;">${escHtml(sellTxt)}</td>
+                    <td style="padding:5px 4px;text-align:right;font-family:Consolas,monospace;color:#ff5c5c;">${escHtml(buyTxt)}</td>
+                    <td style="padding:5px 4px;color:${it.signal ? "#f5b942" : "#8e98ab"};">${escHtml(sigTxt)}</td>
+                  </tr>`;
+                })
+                .join("");
+              rootEl.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#8e98ab;font-size:11px;">
+                  <span><strong style="color:#eef1f6;">ETF做T置顶小窗</strong> · ${escHtml(feed.huijin_short || "")}</span>
+                  <span>${escHtml(feed.updated_at || "")} · 双击隐藏</span>
+                </div>
+                <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                  <tbody>${rowsHtml || '<tr><td style="color:#8e98ab;">暂无自选标的</td></tr>'}</tbody>
+                </table>`;
+            } catch (err) {
+              rootEl.innerHTML = `<div style="color:#ff5c5c;">拉取失败：${escHtml(err?.message || err)}</div>`;
+            }
+          };
+          await renderPip();
+          const pipTimer = setInterval(() => {
+            if (pipWin.closed) {
+              clearInterval(pipTimer);
+              return;
+            }
+            renderPip();
+          }, Math.max(2000, state.refreshMs || 5000));
+          pipWin.addEventListener("pagehide", () => clearInterval(pipTimer));
+        } catch (err) {
+          showToast("warn", "弹出悬浮小窗失败", String(err?.message || err));
+        }
+      });
+    }
+
     if ($("diagBtn")) {
       $("diagBtn").addEventListener("click", async () => {
         const btn = $("diagBtn");
