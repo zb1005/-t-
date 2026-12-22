@@ -11,9 +11,12 @@ Design boundary (strictly enforced):
 from __future__ import annotations
 
 import datetime as dt
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
 from etf_t.analysis.macd_t import build_macd_workbench, compute_macd_frame
@@ -22,6 +25,7 @@ from etf_t.config import REPRESENTATIVE_SECTOR_ETFS
 from etf_t.data.fetcher import (
     fetch_daily_etf,
     fetch_full_etf_catalog,
+    fetch_intraday_bars,
     fetch_realtime_quotes,
 )
 from etf_t.data.portfolio import load_portfolio
@@ -36,6 +40,318 @@ BENCHMARK_INDICES = [
     ("000016", "上证50", "sh000016"),
     ("000852", "中证1000", "sh000852"),
 ]
+
+_VOL_PROFILE_LOCK = threading.Lock()
+_VOL_PROFILE_CACHE: Optional[Tuple[float, Dict[str, Any]]] = None
+_VOL_PROFILE_REFRESHING = False
+_VOL_PROFILE_TTL_SEC = 1800.0  # Historical 5-day intraday volume curves don't change intra-session
+
+# Typical A-share cumulative intraday volume curve fallback (minute -> fraction of full day)
+_FALLBACK_MINUTES = np.array([0, 5, 15, 30, 60, 90, 120, 150, 180, 210, 240], dtype=float)
+_FALLBACK_FRACS = np.array([0.0, 0.085, 0.195, 0.305, 0.455, 0.560, 0.635, 0.720, 0.805, 0.895, 1.0], dtype=float)
+
+
+def _time_to_trading_minutes(ts_str: str) -> float:
+    """Convert `YYYY-MM-DD HH:MM[:SS]` or `HH:MM` into elapsed A-share trading minutes in [0, 240]."""
+    s = str(ts_str or "").strip()
+    hhmmss = s[11:19] if len(s) >= 16 and ":" in s[11:16] else (s[:8] if ":" in s[:5] else "")
+    if not hhmmss:
+        return 0.0
+    parts = hhmmss.split(":")
+    try:
+        hh = int(parts[0])
+        mm = int(parts[1])
+        ss = int(parts[2]) if len(parts) >= 3 else 0
+    except Exception:
+        return 0.0
+    total_m = hh * 60.0 + mm + ss / 60.0
+    if total_m <= 9 * 60 + 30:
+        return 0.0
+    if total_m <= 11 * 60 + 30:
+        return total_m - (9 * 60 + 30)
+    if total_m <= 13 * 60:
+        return 120.0
+    if total_m <= 15 * 60:
+        return 120.0 + (total_m - 13 * 60)
+    return 240.0
+
+
+def _build_index_volume_curve(sym: str, today_iso: str) -> Optional[Dict[str, Any]]:
+    """Build yesterday & 5-day historical cumulative intraday volume curves from 5m bars."""
+    df = fetch_intraday_bars(sym, period="5", use_cache=True, max_cache_age_minutes=15.0)
+    if df is None or df.empty or "volume" not in df.columns:
+        return None
+    tcol = "datetime" if "datetime" in df.columns else df.columns[0]
+    work = df[[tcol, "volume"]].copy()
+    work["day"] = work[tcol].astype(str).str[:10]
+    work["mins"] = work[tcol].astype(str).map(_time_to_trading_minutes)
+    work["volume"] = pd.to_numeric(work["volume"], errors="coerce").fillna(0.0)
+
+    # Keep only completed trading days strictly before `today_iso` (or with >= 44 bars)
+    hist_days = sorted(d for d in work["day"].unique() if d < today_iso)
+    complete_days: List[str] = []
+    for d in hist_days:
+        sub = work[work["day"] == d]
+        if len(sub) >= 40 and float(sub["volume"].sum()) > 0:
+            complete_days.append(d)
+    if not complete_days:
+        return None
+
+    use_days = complete_days[-5:]
+    grid = np.arange(0.0, 245.0, 5.0)
+    day_cum_vols: List[np.ndarray] = []
+    day_fracs: List[np.ndarray] = []
+
+    for d in use_days:
+        sub = work[work["day"] == d].sort_values("mins")
+        # Aggregate by exact minute in case of duplicate timestamps
+        agg = sub.groupby("mins", as_index=False)["volume"].sum().sort_values("mins")
+        ms = np.concatenate(([0.0], agg["mins"].to_numpy(dtype=float)))
+        cv = np.concatenate(([0.0], np.cumsum(agg["volume"].to_numpy(dtype=float))))
+        full_v = float(cv[-1])
+        if full_v <= 0:
+            continue
+        cv_grid = np.interp(grid, ms, cv)
+        day_cum_vols.append(cv_grid)
+        day_fracs.append(cv_grid / full_v)
+
+    if not day_cum_vols:
+        return None
+
+    return {
+        "sym": sym,
+        "prev_day": use_days[-1],
+        "days_used": len(day_cum_vols),
+        "grid": grid,
+        "prev_cum_vol": day_cum_vols[-1],
+        "avg5_cum_vol": np.mean(day_cum_vols, axis=0),
+        "med5_frac": np.median(day_fracs, axis=0),
+    }
+
+
+def _refresh_vol_profile_bg(today_iso: str) -> None:
+    global _VOL_PROFILE_CACHE, _VOL_PROFILE_REFRESHING
+    try:
+        sh_c = _build_index_volume_curve("sh000001", today_iso)
+        sz_c = _build_index_volume_curve("sz399001", today_iso)
+        if sh_c and sz_c:
+            with _VOL_PROFILE_LOCK:
+                _VOL_PROFILE_CACHE = (time.time(), {"today_iso": today_iso, "sh": sh_c, "sz": sz_c})
+    except Exception:
+        pass
+    finally:
+        with _VOL_PROFILE_LOCK:
+            _VOL_PROFILE_REFRESHING = False
+
+
+def _get_vol_profile(today_iso: str, blocking_if_empty: bool = False) -> Optional[Dict[str, Any]]:
+    global _VOL_PROFILE_REFRESHING
+    now = time.time()
+    cached: Optional[Dict[str, Any]] = None
+    need_bg = False
+    with _VOL_PROFILE_LOCK:
+        if _VOL_PROFILE_CACHE is not None:
+            ts, prof = _VOL_PROFILE_CACHE
+            if prof.get("today_iso") == today_iso:
+                cached = prof
+                if (now - ts) >= _VOL_PROFILE_TTL_SEC and not _VOL_PROFILE_REFRESHING:
+                    _VOL_PROFILE_REFRESHING = True
+                    need_bg = True
+            elif not _VOL_PROFILE_REFRESHING:
+                _VOL_PROFILE_REFRESHING = True
+                need_bg = True
+        elif not _VOL_PROFILE_REFRESHING:
+            _VOL_PROFILE_REFRESHING = True
+            need_bg = True
+
+    if need_bg:
+        if blocking_if_empty and cached is None:
+            _refresh_vol_profile_bg(today_iso)
+            with _VOL_PROFILE_LOCK:
+                return _VOL_PROFILE_CACHE[1] if _VOL_PROFILE_CACHE else None
+        threading.Thread(
+            target=_refresh_vol_profile_bg, args=(today_iso,), daemon=True, name="vol-profile-bg"
+        ).start()
+    return cached
+
+
+def classify_volume_regime(
+    projected_total_yi: float,
+    vs_prev_pct: Optional[float],
+    vs_5d_pct: Optional[float],
+    is_projected: bool = True,
+) -> Dict[str, Any]:
+    """Classify SH+SZ turnover into clear regime + Heavyweight Main-Uptrend Veto flag.
+
+    Encodes the user's A-share microstructure Iron Law:
+    In severely shrinking-volume markets, heavy-cap sectors (e.g. Semiconductor Equipment 159558)
+    cannot sustain a fluent main uptrend and rallies tend to fade back into range oscillation.
+    """
+    est_wan = projected_total_yi / 10000.0
+    prefix = "预估" if is_projected else "全天"
+    vp = vs_prev_pct if vs_prev_pct is not None else 0.0
+    v5 = vs_5d_pct if vs_5d_pct is not None else 0.0
+    diff_str = f"({vs_prev_pct:+.0f}%)" if vs_prev_pct is not None else ""
+
+    if projected_total_yi <= 0:
+        return {
+            "regime_key": "waiting",
+            "regime_label": "等待开盘",
+            "tone": "neutral",
+            "heavyweight_veto": False,
+            "short_badge": "两市量能 · 等待开盘",
+            "hud_badge": "量能待开盘",
+            "advice": "盘前阶段，开盘前15~30分钟重点观察两市同比缩放，确认是否放量再决定大权重进攻节奏。",
+        }
+
+    if est_wan < 1.25 or (est_wan < 1.40 and (vp <= -10.0 or v5 <= -12.0)):
+        return {
+            "regime_key": "severe_shrink",
+            "regime_label": "严重缩量",
+            "tone": "warn_shrink",
+            "heavyweight_veto": True,
+            "short_badge": f"{prefix}{est_wan:.2f}万亿{diff_str} · 严重缩量 · 大权重防冲高回落",
+            "hud_badge": f"量{est_wan:.2f}万亿{diff_str}⚠缩量防回落",
+            "advice": "两市严重缩量，半设等大权重极难走流畅主升！严禁怕踏空追高，冲高压力区优先高抛20%~25%机动仓降本（留50%~60%底仓防踏空）。",
+        }
+    if est_wan < 1.40 or vp <= -5.0:
+        return {
+            "regime_key": "mild_shrink",
+            "regime_label": "存量缩量",
+            "tone": "caution_shrink",
+            "heavyweight_veto": True,
+            "short_badge": f"{prefix}{est_wan:.2f}万亿{diff_str} · 存量缩量 · 大权重难走主升",
+            "hud_badge": f"量{est_wan:.2f}万亿{diff_str}·缩量箱体",
+            "advice": "存量缩量博弈，半设大权重以箱体震荡为主、难走单边主升；逢冲高分批做反T，回踩强支撑再接回。",
+        }
+    if est_wan >= 1.60 and (vp >= -3.0 or est_wan >= 1.80):
+        return {
+            "regime_key": "expanding",
+            "regime_label": "放量活跃",
+            "tone": "bull_expand",
+            "heavyweight_veto": False,
+            "short_badge": f"{prefix}{est_wan:.2f}万亿{diff_str} · 放量活跃 · 支持权重主升",
+            "hud_badge": f"量{est_wan:.2f}万亿{diff_str}🔥放量主升",
+            "advice": "增量资金充沛，支持大权重赛道走主升波段；站稳分时均线且主力净流入时优先格局持股，避免过早卖飞。",
+        }
+    return {
+        "regime_key": "moderate",
+        "regime_label": "温和平量",
+        "tone": "neutral",
+        "heavyweight_veto": False,
+        "short_badge": f"{prefix}{est_wan:.2f}万亿{diff_str} · 温和平量 · 结构轮动",
+        "hud_badge": f"量{est_wan:.2f}万亿{diff_str}·平量轮动",
+        "advice": "量能温和平稳，结构性轮动格局；保持底仓防踏空 + 机动仓按5m/15m信号高抛低吸，不追高乖离。",
+    }
+
+
+def get_intraday_market_volume_pacing(
+    quotes: Optional[Dict[str, Dict[str, Any]]] = None,
+    blocking_profile: bool = False,
+) -> Dict[str, Any]:
+    """Compute real-time SH+SZ turnover, projected full-day turnover & shrinking-volume heavyweight veto.
+
+    Hot-path latency is <1ms once the 5-day intraday volume curve is warmed in background.
+    """
+    q_map = quotes
+    if not q_map or "sh000001" not in q_map or "sz399001" not in q_map:
+        fetched = fetch_realtime_quotes(["sh000001", "sz399001"])
+        q_map = {**(q_map or {}), **fetched}
+
+    q_sh = q_map.get("sh000001") or {}
+    q_sz = q_map.get("sz399001") or {}
+    sh_yi = float(q_sh.get("amount_rmb") or 0.0) / 1e8
+    sz_yi = float(q_sz.get("amount_rmb") or 0.0) / 1e8
+    live_total_yi = round(sh_yi + sz_yi, 1)
+    sh_vol = float(q_sh.get("volume") or 0.0)
+    sz_vol = float(q_sz.get("volume") or 0.0)
+
+    update_ts = str(q_sh.get("update_time") or q_sz.get("update_time") or "")
+    now_iso = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).date().isoformat()
+    quote_day = update_ts[:10] if len(update_ts) >= 10 and update_ts[:4].isdigit() else now_iso
+    elapsed_mins = _time_to_trading_minutes(update_ts)
+
+    # Determine whether we are mid-session (needs projection) or post-close / previous day (actual full day)
+    is_live_session = (quote_day == now_iso) and (0.0 < elapsed_mins < 238.0) and (live_total_yi > 0)
+    is_early_open = is_live_session and (elapsed_mins < 5.0)
+
+    prof = _get_vol_profile(quote_day, blocking_if_empty=blocking_profile)
+    vs_prev_pct: Optional[float] = None
+    vs_5d_pct: Optional[float] = None
+    prev_day = ""
+    progress_pct = 100.0 if not is_live_session else round(elapsed_mins / 240.0 * 100.0, 1)
+
+    if live_total_yi <= 0 or is_early_open:
+        reg = classify_volume_regime(0.0, None, None, is_projected=True)
+        if is_early_open:
+            reg["short_badge"] = f"开盘{int(elapsed_mins)}分钟 · 实时{live_total_yi:.0f}亿 · 测算中"
+            reg["hud_badge"] = f"开盘{live_total_yi:.0f}亿·测算中"
+        return {
+            "quote_date": quote_day,
+            "update_time": update_ts,
+            "elapsed_mins": round(elapsed_mins, 1),
+            "progress_pct": progress_pct,
+            "is_projected": is_live_session,
+            "live_sh_yi": round(sh_yi, 1),
+            "live_sz_yi": round(sz_yi, 1),
+            "live_total_yi": live_total_yi,
+            "projected_total_yi": live_total_yi,
+            "projected_total_wany": round(live_total_yi / 10000.0, 2),
+            "vs_prev_pct": None,
+            "vs_5d_pct": None,
+            "prev_day": prev_day,
+            **reg,
+        }
+
+    eval_m = elapsed_mins if is_live_session else 240.0
+    if prof and prof.get("sh") and prof.get("sz"):
+        sh_p, sz_p = prof["sh"], prof["sz"]
+        prev_day = str(sh_p.get("prev_day") or "")
+        f_sh = float(np.interp(eval_m, sh_p["grid"], sh_p["med5_frac"])) if is_live_session else 1.0
+        f_sz = float(np.interp(eval_m, sz_p["grid"], sz_p["med5_frac"])) if is_live_session else 1.0
+        f_sh = max(0.04, min(1.0, f_sh))
+        f_sz = max(0.04, min(1.0, f_sz))
+
+        est_sh_yi = sh_yi / f_sh
+        est_sz_yi = sz_yi / f_sz
+        projected_total_yi = round(est_sh_yi + est_sz_yi, 1)
+
+        prev_sh_v = float(np.interp(eval_m, sh_p["grid"], sh_p["prev_cum_vol"]))
+        prev_sz_v = float(np.interp(eval_m, sz_p["grid"], sz_p["prev_cum_vol"]))
+        avg5_sh_v = float(np.interp(eval_m, sh_p["grid"], sh_p["avg5_cum_vol"]))
+        avg5_sz_v = float(np.interp(eval_m, sz_p["grid"], sz_p["avg5_cum_vol"]))
+
+        w_sh = sh_yi / live_total_yi if live_total_yi > 0 else 0.45
+        w_sz = sz_yi / live_total_yi if live_total_yi > 0 else 0.55
+        if prev_sh_v > 0 and prev_sz_v > 0 and sh_vol > 0 and sz_vol > 0:
+            r_prev = w_sh * (sh_vol / prev_sh_v) + w_sz * (sz_vol / prev_sz_v)
+            vs_prev_pct = round((r_prev - 1.0) * 100.0, 1)
+        if avg5_sh_v > 0 and avg5_sz_v > 0 and sh_vol > 0 and sz_vol > 0:
+            r_5d = w_sh * (sh_vol / avg5_sh_v) + w_sz * (sz_vol / avg5_sz_v)
+            vs_5d_pct = round((r_5d - 1.0) * 100.0, 1)
+    else:
+        # Cold-start non-blocking fallback using empirical A-share intraday volume curve
+        f_fb = float(np.interp(eval_m, _FALLBACK_MINUTES, _FALLBACK_FRACS)) if is_live_session else 1.0
+        f_fb = max(0.04, min(1.0, f_fb))
+        projected_total_yi = round(live_total_yi / f_fb, 1)
+
+    reg = classify_volume_regime(projected_total_yi, vs_prev_pct, vs_5d_pct, is_projected=is_live_session)
+    return {
+        "quote_date": quote_day,
+        "update_time": update_ts,
+        "elapsed_mins": round(elapsed_mins, 1),
+        "progress_pct": progress_pct,
+        "is_projected": is_live_session,
+        "live_sh_yi": round(sh_yi, 1),
+        "live_sz_yi": round(sz_yi, 1),
+        "live_total_yi": live_total_yi,
+        "projected_total_yi": projected_total_yi,
+        "projected_total_wany": round(projected_total_yi / 10000.0, 2),
+        "vs_prev_pct": vs_prev_pct,
+        "vs_5d_pct": vs_5d_pct,
+        "prev_day": prev_day,
+        **reg,
+    }
 
 
 def _compute_weekly_alignment(daily_df: pd.DataFrame) -> Dict[str, Any]:
@@ -289,6 +605,7 @@ def build_daily_review_pack(include_full_market: bool = True, use_cache: bool = 
     else:
         liq_tier = "盘前/无成交"
 
+    vol_pacing = get_intraday_market_volume_pacing(quotes=idx_quotes, blocking_profile=True)
     market_liquidity = {
         "sh_amount_yi": sh_amt,
         "sz_amount_yi": sz_amt,
@@ -296,6 +613,7 @@ def build_daily_review_pack(include_full_market: bool = True, use_cache: bool = 
         "liquidity_tier": liq_tier,
         "csi1000_vs_sse50_pct": round(csi1000_pct - sse50_pct, 2),
         "cyb_vs_hs300_pct": round(cyb_pct - hs300_pct, 2),
+        "volume_pacing": vol_pacing,
     }
 
     # 2. National Team (Central Huijin) 5D report & risk-appetite climate

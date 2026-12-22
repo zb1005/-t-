@@ -698,6 +698,44 @@ h1, h2, h3, p { margin: 0; }
   margin-bottom: 4px;
   font-size: 12px;
 }
+.vol-pacing-strip {
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  background: #f8f6f0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.vol-pacing-strip.warn_shrink {
+  background: #fff7e6;
+  border-color: #eab95c;
+  color: #6b4300;
+}
+.vol-pacing-strip.caution_shrink {
+  background: #fffbf0;
+  border-color: #e6cb8a;
+  color: #5c4510;
+}
+.vol-pacing-strip.bull_expand {
+  background: #fff4f4;
+  border-color: #e8b0b0;
+  color: #7c1f1f;
+}
+.vol-pacing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+.vol-pacing-nums {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
 .plan-etf-block {
   border: 1px solid var(--border);
   border-radius: 7px;

@@ -115,9 +115,41 @@ def test_daily_plan_api_endpoint_and_health():
     client = TestClient(app)
     r_h = client.get("/api/health")
     assert r_h.status_code == 200
-    assert r_h.json()["version"] == "2.5.0"
+    assert r_h.json()["version"] == "2.5.2"
 
     r_p = client.get("/api/daily-plan")
     assert r_p.status_code == 200
     body = r_p.json()
     assert "etf_plans" in body and "summary_counts" in body and "sync_state" in body
+    assert "market_volume_pacing" in body
+
+
+def test_volume_regime_veto_and_no_popup_sync_helpers(tmp_path):
+    from etf_t.analysis.market_pack import classify_volume_regime
+    from etf_t.analysis.plan_monitor import _parse_github_remote_slug, _subprocess_no_window_kwargs
+
+    # Severe shrinking volume vetoes large-weight main uptrend
+    r_sev = classify_volume_regime(projected_total_yi=11800.0, vs_prev_pct=-14.5, vs_5d_pct=-18.0)
+    assert r_sev["regime_key"] == "severe_shrink"
+    assert r_sev["heavyweight_veto"] is True
+
+    # Mild shrinking volume (~1.31万亿) also vetoes large-weight main uptrend
+    r_mild = classify_volume_regime(projected_total_yi=13100.0, vs_prev_pct=-3.5, vs_5d_pct=-6.0)
+    assert r_mild["regime_key"] == "mild_shrink"
+    assert r_mild["heavyweight_veto"] is True
+
+    # Expanding volume (>= 1.65万亿) supports heavyweight main uptrend
+    r_exp = classify_volume_regime(projected_total_yi=16800.0, vs_prev_pct=18.0, vs_5d_pct=15.0)
+    assert r_exp["regime_key"] == "expanding"
+    assert r_exp["heavyweight_veto"] is False
+
+    # GitHub slug parser reads .git/config purely via file I/O (zero subprocess)
+    git_dir = tmp_path / ".git"
+    git_dir.mkdir()
+    (git_dir / "config").write_text('[remote "origin"]\n\turl = https://github.com/zb1005/-t-.git\n', encoding="utf-8")
+    assert _parse_github_remote_slug(project_root=tmp_path) == "zb1005/-t-"
+
+    kw = _subprocess_no_window_kwargs()
+    assert kw["env"]["GIT_TERMINAL_PROMPT"] == "0"
+    assert kw["env"]["GCM_INTERACTIVE"] == "never"
+

@@ -1511,7 +1511,7 @@ def build_float_feed() -> Dict[str, Any]:
     plan_codes = [str(ep.get("code")) for ep in (active_plan.get("etf_plans") or []) if ep.get("code")]
 
     etf_codes = [it["code"] for it in items]
-    all_quote_codes: List[str] = list(dict.fromkeys(etf_codes + plan_codes))
+    all_quote_codes: List[str] = list(dict.fromkeys(etf_codes + plan_codes + ["sh000001", "sz399001"]))
     for c in list(all_quote_codes):
         all_quote_codes.extend(ETF_LEADER_STOCKS.get(c, []))
     all_quote_codes = list(dict.fromkeys(all_quote_codes))
@@ -1736,6 +1736,7 @@ def build_float_feed() -> Dict[str, Any]:
             else ""
         ),
         "huijin_tone": huijin_regime.get("tone", "neutral") if huijin_regime else "neutral",
+        "market_volume_pacing": plan_eval.get("market_volume_pacing"),
         "plan_summary": {
             "trade_date": plan_eval.get("trade_date", ""),
             "session_tag": plan_eval.get("session_tag", ""),

@@ -14,11 +14,16 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
+import re
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+import requests
 
 from etf_t.config import ARCHIVE_DIR, CONFIG_DIR, PROJECT_ROOT
 
@@ -125,16 +130,100 @@ def get_sync_state() -> Dict[str, Any]:
         return dict(_SYNC_STATE)
 
 
+def _subprocess_no_window_kwargs() -> Dict[str, Any]:
+    """Prevent Windows from flashing PowerShell/CMD windows when running git from pythonw.exe."""
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GCM_INTERACTIVE"] = "never"
+    kwargs: Dict[str, Any] = {
+        "stdin": subprocess.DEVNULL,
+        "env": env,
+    }
+    if sys.platform == "win32":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", 1)
+        startupinfo.wShowWindow = 0  # SW_HIDE
+        kwargs["startupinfo"] = startupinfo
+    return kwargs
+
+
+def _parse_github_remote_slug(remote: str = "origin", project_root: Path = PROJECT_ROOT) -> Optional[str]:
+    """Extract `owner/repo` from `.git/config` purely via file I/O (zero subprocess spawned)."""
+    git_cfg = project_root / ".git" / "config"
+    if not git_cfg.exists():
+        return None
+    try:
+        text = git_cfg.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return None
+
+    in_section = False
+    target_hdr = f'[remote "{remote}"]'
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line.startswith("["):
+            in_section = line == target_hdr
+            continue
+        if in_section and line.lower().startswith("url"):
+            parts = line.split("=", 1)
+            if len(parts) < 2:
+                continue
+            url = parts[1].strip()
+            m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$", url)
+            if m:
+                return m.group(1)
+    return None
+
+
+_HTTP_SYNC_SKIP = False
+
+
+def _fetch_remote_plan_via_http(remote: str, branch: str, timeout_sec: float = 5.0) -> Optional[Dict[str, Any]]:
+    """Fetch latest `config/daily_plan.json` directly via GitHub HTTPS API (zero subprocess, zero console popup)."""
+    global _HTTP_SYNC_SKIP
+    if _HTTP_SYNC_SKIP:
+        return None
+    slug = _parse_github_remote_slug(remote=remote)
+    if not slug:
+        return None
+    url = f"https://api.github.com/repos/{slug}/contents/config/daily_plan.json"
+    try:
+        resp = requests.get(
+            url,
+            params={"ref": branch},
+            headers={
+                "Accept": "application/vnd.github.v3.raw",
+                "Cache-Control": "no-cache",
+                "User-Agent": "etf-t-monitor/2.5.2",
+            },
+            timeout=min(4.0, max(2.0, timeout_sec)),
+        )
+        if resp.status_code in (401, 403, 404):
+            # Private repo or unauthenticated API unavailable -> remember and jump directly to silent git
+            _HTTP_SYNC_SKIP = True
+            return None
+        if resp.status_code != 200:
+            return None
+        data = resp.json()
+        if isinstance(data, dict) and "etf_plans" in data:
+            return data
+    except Exception:
+        return None
+    return None
+
+
 def sync_daily_plan_from_remote(
     remote: str = "origin",
     branch: str = "main",
     force: bool = False,
     timeout_sec: float = 12.0,
 ) -> Dict[str, Any]:
-    """Conflict-free remote sync of ONLY `config/daily_plan.json` via `git fetch` + `git show`.
+    """Conflict-free remote sync of ONLY `config/daily_plan.json`.
 
-    Never modifies any other working-tree files (e.g. `config/portfolio.json` or `archive/`),
-    completely preventing git rebase/merge conflicts on the user's local PC.
+    Primary path: Pure HTTPS fetch via GitHub API (zero subprocesses, zero Windows console popups).
+    Fallback path: `git fetch` + `git show` with Windows `CREATE_NO_WINDOW` + `SW_HIDE` flags.
+    Never modifies any other working-tree files (e.g. `config/portfolio.json` or `archive/`).
     """
     with _SYNC_LOCK:
         if _SYNC_STATE["syncing"]:
@@ -143,44 +232,51 @@ def sync_daily_plan_from_remote(
         _SYNC_STATE["last_attempt_ts"] = time.time()
 
     try:
-        fetch = subprocess.run(
-            ["git", "fetch", remote, branch, "--quiet"],
-            cwd=str(PROJECT_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-        )
-        if fetch.returncode != 0:
-            err = (fetch.stderr or fetch.stdout or "git fetch failed").strip()[:160]
-            with _SYNC_LOCK:
-                _SYNC_STATE.update(
-                    {
-                        "last_status": "error",
-                        "last_message": f"拉取远端失败: {err}",
-                        "syncing": False,
-                    }
-                )
-                return dict(_SYNC_STATE)
+        remote_plan = _fetch_remote_plan_via_http(remote=remote, branch=branch, timeout_sec=timeout_sec)
 
-        show = subprocess.run(
-            ["git", "show", f"{remote}/{branch}:config/daily_plan.json"],
-            cwd=str(PROJECT_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-        )
-        if show.returncode != 0:
-            with _SYNC_LOCK:
-                _SYNC_STATE.update(
-                    {
-                        "last_status": "no_remote_plan",
-                        "last_message": "远端仓库暂未推送 daily_plan.json",
-                        "syncing": False,
-                    }
-                )
-                return dict(_SYNC_STATE)
+        if remote_plan is None:
+            sp_kwargs = _subprocess_no_window_kwargs()
+            fetch = subprocess.run(
+                ["git", "fetch", remote, branch, "--quiet"],
+                cwd=str(PROJECT_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=timeout_sec,
+                **sp_kwargs,
+            )
+            if fetch.returncode != 0:
+                err = (fetch.stderr or fetch.stdout or "git fetch failed").strip()[:160]
+                with _SYNC_LOCK:
+                    _SYNC_STATE.update(
+                        {
+                            "last_status": "error",
+                            "last_message": f"拉取远端失败: {err}",
+                            "syncing": False,
+                        }
+                    )
+                    return dict(_SYNC_STATE)
 
-        remote_plan = json.loads(show.stdout)
+            show = subprocess.run(
+                ["git", "show", f"{remote}/{branch}:config/daily_plan.json"],
+                cwd=str(PROJECT_ROOT),
+                capture_output=True,
+                text=True,
+                timeout=timeout_sec,
+                **sp_kwargs,
+            )
+            if show.returncode != 0:
+                with _SYNC_LOCK:
+                    _SYNC_STATE.update(
+                        {
+                            "last_status": "no_remote_plan",
+                            "last_message": "远端仓库暂未推送 daily_plan.json",
+                            "syncing": False,
+                        }
+                    )
+                    return dict(_SYNC_STATE)
+
+            remote_plan = json.loads(show.stdout)
+
         local_plan = load_daily_plan()
         r_gen = str(remote_plan.get("generated_at") or "")
         l_gen = str(local_plan.get("generated_at") or "")
@@ -586,9 +682,18 @@ def evaluate_daily_plan_live(
     from etf_t.data.fetcher import fetch_realtime_quotes
     from etf_t.data.portfolio import evaluate_t_capability, get_portfolio_item, load_portfolio
 
-    # Only fetch lightweight ETF quotes on the hot request path (~150ms); L2 leaders refresh in background!
+    # Only fetch lightweight ETF + SH/SZ index quotes on the hot request path (~150ms); L2 leaders refresh in background!
     if quotes is None:
-        quotes = fetch_realtime_quotes(codes) if codes else {}
+        req_codes = list(dict.fromkeys(codes + ["sh000001", "sz399001"]))
+        quotes = fetch_realtime_quotes(req_codes) if req_codes else {}
+
+    vol_pacing: Optional[Dict[str, Any]] = None
+    try:
+        from etf_t.analysis.market_pack import get_intraday_market_volume_pacing
+
+        vol_pacing = get_intraday_market_volume_pacing(quotes=quotes, blocking_profile=False)
+    except Exception:
+        vol_pacing = None
 
     port = load_portfolio()
     acct = port["account"]
@@ -669,6 +774,7 @@ def evaluate_daily_plan_live(
             "approaching": approaching_count,
         },
         "triggered_signals": triggered_signals,
+        "market_volume_pacing": vol_pacing,
         "sync_state": get_sync_state(),
         "evaluated_at": dt.datetime.now().strftime("%H:%M:%S"),
     }

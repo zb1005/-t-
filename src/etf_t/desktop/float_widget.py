@@ -219,6 +219,7 @@ class FloatingEtfMonitor:
         self._bind_drag_and_hide(self.header_frame)
         self._bind_drag_and_hide(self.title_lbl)
         self._bind_drag_and_hide(self.huijin_lbl)
+        self._bind_drag_and_hide(self.vol_lbl)
         self._bind_drag_and_hide(self.status_lbl)
         self._bind_drag_and_hide(self.table_frame)
         self._bind_drag_and_hide(self.footer_lbl)
@@ -254,7 +255,17 @@ class FloatingEtfMonitor:
             bg=COLORS["bg_header"],
             font=self.font_sm,
         )
-        self.huijin_lbl.pack(side="left", padx=(6, 6))
+        self.huijin_lbl.pack(side="left", padx=(6, 4))
+
+        self.vol_lbl = tk.Label(
+            self.header_frame,
+            text="",
+            fg=COLORS["muted"],
+            bg=COLORS["bg_header"],
+            font=self.font_sm,
+            padx=4,
+        )
+        self.vol_lbl.pack(side="left", padx=(2, 6))
 
         # Right-aligned compact action buttons (do NOT trigger double-click hide)
         btn_cfg = {
@@ -706,6 +717,21 @@ class FloatingEtfMonitor:
         h_color = COLORS["up"] if h_tone == "bull" else (COLORS["warn"] if h_tone in ("warm", "warn") else COLORS["muted"])
         if h_short:
             self.huijin_lbl.configure(text=f"  {h_short}", fg=h_color)
+
+        vp = data.get("market_volume_pacing") or {}
+        v_badge = str(vp.get("hud_badge") or "")
+        v_tone = str(vp.get("tone") or "neutral")
+        if v_badge:
+            if v_tone == "warn_shrink":
+                self.vol_lbl.configure(text=v_badge, fg="#ffcf6b", bg="#3d2b12")
+            elif v_tone == "caution_shrink":
+                self.vol_lbl.configure(text=v_badge, fg=COLORS["warn"], bg="#2b2416")
+            elif v_tone == "bull_expand":
+                self.vol_lbl.configure(text=v_badge, fg="#ff8585", bg="#381d22")
+            else:
+                self.vol_lbl.configure(text=v_badge, fg=COLORS["muted"], bg=COLORS["bg_header"])
+        else:
+            self.vol_lbl.configure(text="", bg=COLORS["bg_header"])
 
         ps = data.get("plan_summary") or {}
         if ps.get("total_rules"):

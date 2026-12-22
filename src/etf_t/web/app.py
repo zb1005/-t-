@@ -46,8 +46,8 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
     title="A股ETF AI波段交易指引、MACD做T、桌面悬浮窗与2年国家队仓位",
-    description="20万·万0.5免5·Neon AI每日波段指引与2秒级执行监视 + 经典MACD双周期做T + Windows置顶悬浮窗 + 双引擎资金穿透 + 汇金2年仓位气候",
-    version="2.5.0",
+    description="20万·万0.5免5·Neon AI每日波段指引与2秒级执行监视 + 盘中两市量能推演防踏空 + 经典MACD双周期做T + Windows置顶悬浮窗 + 双引擎资金穿透 + 汇金2年仓位气候",
+    version="2.5.2",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -138,7 +138,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.5.0"}
+    return {"status": "ok", "version": "2.5.2"}
 
 
 @app.get("/api/diagnostics")

@@ -2098,6 +2098,47 @@
       $("aiPlanSyncMeta").textContent = `${gen}${syncAt} · 实时评估 ${plan.evaluated_at || "--"}`;
     }
 
+    const vp = plan.market_volume_pacing || null;
+    if ($("aiPlanVolBadge")) {
+      const vb = $("aiPlanVolBadge");
+      if (vp && vp.short_badge) {
+        vb.textContent = vp.short_badge;
+        vb.className = `diag-badge ${vp.tone === "bull_expand" ? "bull_dip" : vp.heavyweight_veto ? "warn_high" : "neutral"}`;
+        vb.title = vp.advice || "";
+      } else {
+        vb.textContent = "两市量能推演中…";
+        vb.className = "diag-badge neutral";
+      }
+    }
+
+    let volStripHtml = "";
+    if (vp && Number(vp.projected_total_yi || 0) > 0) {
+      const prefix = vp.is_projected ? "盘中实时推演全天" : "两市全天实际成交";
+      const prevStr = vp.vs_prev_pct !== null && vp.vs_prev_pct !== undefined ? fmtPct(vp.vs_prev_pct, 1) : "--";
+      const d5Str = vp.vs_5d_pct !== null && vp.vs_5d_pct !== undefined ? fmtPct(vp.vs_5d_pct, 1) : "--";
+      const vetoTag = vp.heavyweight_veto
+        ? `<span class="diag-badge warn_high" style="margin-left:6px;">⛔ 缩量否决大权重主升</span>`
+        : vp.tone === "bull_expand"
+        ? `<span class="diag-badge bull_dip" style="margin-left:6px;">🔥 放量支持权重主升</span>`
+        : `<span class="diag-badge neutral" style="margin-left:6px;">平量结构轮动</span>`;
+      volStripHtml = `
+        <div class="vol-pacing-strip ${escHtml(vp.tone || "neutral")}">
+          <div class="vol-pacing-top">
+            <div>
+              <strong>📊 两市量能推演：${prefix} <span class="num">${Number(vp.projected_total_wany || 0).toFixed(2)} 万亿</span></strong>
+              ${vetoTag}
+            </div>
+            <div class="vol-pacing-nums num">
+              <span>实时 ${Number(vp.live_total_yi || 0).toFixed(0)}亿 (沪${Number(vp.live_sh_yi || 0).toFixed(0)}/深${Number(vp.live_sz_yi || 0).toFixed(0)})</span>
+              <span>较昨同期 ${prevStr}</span>
+              <span>较5日同期 ${d5Str}</span>
+            </div>
+          </div>
+          <div>${escHtml(vp.advice || "")}</div>
+        </div>
+      `;
+    }
+
     const overnightHtml = mr.overnight_note
       ? `<div class="muted" style="margin-top:4px;"><strong>隔夜/催化：</strong>${escHtml(mr.overnight_note)}</div>`
       : "";
@@ -2105,6 +2146,7 @@
       ? `<div class="muted" style="margin-top:4px;"><strong>昨日复盘 (${escHtml(audit.prev_date || "--")} · ${escHtml(audit.verdict || "--")})：</strong>${escHtml(audit.lesson)}</div>`
       : "";
     $("aiPlanRegimeBox").innerHTML = `
+      ${volStripHtml}
       <div class="ai-plan-regime-meta">
         <span><strong>大盘与波段定调：</strong>${escHtml(mr.stance || "--")}</span>
         <span><strong>汇金风偏：</strong>${escHtml(mr.huijin_climate || "--")}</span>
