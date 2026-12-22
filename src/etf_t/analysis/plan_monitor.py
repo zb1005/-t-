@@ -491,6 +491,82 @@ def evaluate_plan_rule(
     }
 
 
+_LIVE_CTX_LOCK = threading.Lock()
+_LIVE_CTX_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_BG_REFRESHING: set[str] = set()
+_CTX_TTL_SEC = 30.0
+
+
+def _refresh_plan_etf_ctx_bg(code: str) -> None:
+    """Refresh 5m/15m MACD states and Dual-Engine capital flow for one ETF off the request thread."""
+    try:
+        from etf_t.analysis.capital_flow import build_live_capital_flow
+        from etf_t.analysis.macd_t import describe_macd_state
+        from etf_t.config import ETF_LEADER_STOCKS
+        from etf_t.data.fetcher import fetch_intraday_bars, fetch_realtime_quotes
+
+        q_codes = [code] + list(ETF_LEADER_STOCKS.get(code, []))
+        quotes = fetch_realtime_quotes(q_codes)
+        m5_df = fetch_intraday_bars(code, period="5", use_cache=True, max_cache_age_minutes=1.0)
+        m15_df = fetch_intraday_bars(code, period="15", use_cache=True, max_cache_age_minutes=2.0)
+        ctx = {
+            "m5_state": describe_macd_state(m5_df),
+            "m15_state": describe_macd_state(m15_df),
+            "capital_flow": build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=20.0),
+        }
+        with _LIVE_CTX_LOCK:
+            _LIVE_CTX_CACHE[code] = (time.time(), ctx)
+    except Exception:
+        pass
+    finally:
+        with _LIVE_CTX_LOCK:
+            _BG_REFRESHING.discard(code)
+
+
+def _get_swr_etf_ctx(
+    code: str,
+    provided_struct: Optional[Dict[str, Any]] = None,
+    provided_flow: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Non-blocking Stale-While-Revalidate lookup for 5m/15m MACD & capital flow (always <1ms)."""
+    now = time.time()
+    if provided_struct is not None or provided_flow is not None:
+        with _LIVE_CTX_LOCK:
+            prev = (_LIVE_CTX_CACHE.get(code) or (0.0, {}))[1]
+            merged = {
+                "m5_state": (provided_struct or {}).get("m5_state") or prev.get("m5_state") or {"status": "--", "bias": "neutral"},
+                "m15_state": (provided_struct or {}).get("m15_state") or prev.get("m15_state") or {"status": "--", "bias": "neutral"},
+                "capital_flow": provided_flow if provided_flow is not None else prev.get("capital_flow"),
+            }
+            if provided_struct is not None and provided_flow is not None:
+                _LIVE_CTX_CACHE[code] = (now, merged)
+            return merged
+
+    need_bg = False
+    cached_ctx: Optional[Dict[str, Any]] = None
+    with _LIVE_CTX_LOCK:
+        hit = _LIVE_CTX_CACHE.get(code)
+        if hit:
+            ts, cached_ctx = hit
+            if (now - ts) >= _CTX_TTL_SEC and code not in _BG_REFRESHING:
+                _BG_REFRESHING.add(code)
+                need_bg = True
+        elif code not in _BG_REFRESHING:
+            _BG_REFRESHING.add(code)
+            need_bg = True
+
+    if need_bg:
+        threading.Thread(target=_refresh_plan_etf_ctx_bg, args=(code,), daemon=True, name=f"plan-ctx-{code}").start()
+
+    if cached_ctx is not None:
+        return cached_ctx
+    return {
+        "m5_state": {"status": "后台预热中", "bias": "neutral"},
+        "m15_state": {"status": "后台预热中", "bias": "neutral"},
+        "capital_flow": None,
+    }
+
+
 def evaluate_daily_plan_live(
     plan: Optional[Dict[str, Any]] = None,
     quotes: Optional[Dict[str, Dict[str, Any]]] = None,
@@ -499,7 +575,7 @@ def evaluate_daily_plan_live(
     caps: Optional[Dict[str, Dict[str, Any]]] = None,
     auto_sync: bool = True,
 ) -> Dict[str, Any]:
-    """Evaluate the entire active AI daily plan against live market state (fast <250ms)."""
+    """Evaluate active AI daily plan in <200ms using non-blocking 30s SWR background cache for klines/L2."""
     if auto_sync:
         maybe_auto_sync_daily_plan(min_interval_sec=180.0)
 
@@ -507,17 +583,12 @@ def evaluate_daily_plan_live(
     etf_plans = active_plan.get("etf_plans") or []
     codes = [str(ep.get("code")) for ep in etf_plans if ep.get("code")]
 
-    from etf_t.analysis.capital_flow import build_live_capital_flow
-    from etf_t.analysis.macd_t import describe_macd_state
-    from etf_t.config import ETF_LEADER_STOCKS
-    from etf_t.data.fetcher import fetch_intraday_bars, fetch_realtime_quotes
+    from etf_t.data.fetcher import fetch_realtime_quotes
     from etf_t.data.portfolio import evaluate_t_capability, get_portfolio_item, load_portfolio
 
+    # Only fetch lightweight ETF quotes on the hot request path (~150ms); L2 leaders refresh in background!
     if quotes is None:
-        all_q_codes: List[str] = list(codes)
-        for c in codes:
-            all_q_codes.extend(ETF_LEADER_STOCKS.get(c, []))
-        quotes = fetch_realtime_quotes(all_q_codes) if all_q_codes else {}
+        quotes = fetch_realtime_quotes(codes) if codes else {}
 
     port = load_portfolio()
     acct = port["account"]
@@ -539,19 +610,14 @@ def evaluate_daily_plan_live(
             item = get_portfolio_item(code)
             cap = evaluate_t_capability(item, acct["available_cash"])
 
-        if structs and code in structs:
-            m5_st = structs[code].get("m5_state") or {"status": "--", "bias": "neutral"}
-            m15_st = structs[code].get("m15_state") or {"status": "--", "bias": "neutral"}
-        else:
-            m5_df = fetch_intraday_bars(code, period="5", use_cache=True, max_cache_age_minutes=1.0)
-            m15_df = fetch_intraday_bars(code, period="15", use_cache=True, max_cache_age_minutes=2.0)
-            m5_st = describe_macd_state(m5_df)
-            m15_st = describe_macd_state(m15_df)
-
-        if capital_flows and code in capital_flows:
-            cf = capital_flows[code]
-        else:
-            cf = build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=15.0)
+        ctx = _get_swr_etf_ctx(
+            code,
+            provided_struct=(structs.get(code) if structs else None),
+            provided_flow=(capital_flows.get(code) if capital_flows else None),
+        )
+        m5_st = ctx["m5_state"]
+        m15_st = ctx["m15_state"]
+        cf = ctx["capital_flow"]
 
         eval_rules: List[Dict[str, Any]] = []
         for r in ep.get("rules") or []:
@@ -575,7 +641,6 @@ def evaluate_daily_plan_live(
             elif ev["status"] == "approaching":
                 approaching_count += 1
 
-        # Sort rules: triggered first, then approaching, then by priority
         order_map = {"triggered": 0, "approaching": 1, "waiting": 2, "waiting_open": 3, "blocked_t1": 4, "disabled": 5}
         eval_rules.sort(key=lambda x: (order_map.get(x["status"], 9), int(x.get("priority", 99))))
 

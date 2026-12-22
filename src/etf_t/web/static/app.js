@@ -474,13 +474,19 @@
     const t0 = performance.now();
     try {
       if (state.activeTab === "macd") {
-        // Every ~15s do a quiet full K-line/MACD refresh; every 2s/5s tick hit ultra-fast live-tick + AI Plan monitor!
+        // Every ~15s do a quiet full K-line/MACD refresh; every 2s/5s tick hit ultra-fast live-tick!
         const fullEvery = state.refreshMs <= 2500 ? 8 : state.refreshMs <= 6000 ? 4 : 1;
+        const planEvery = state.refreshMs <= 2500 ? 2 : 1; // 4s on 2s mode, 5s on 5s mode
+        const tasks = [];
         if (state.tickCounter % fullEvery === 0) {
-          await Promise.all([loadWorkbench(true), loadDailyPlan(false)]);
+          tasks.push(loadWorkbench(true));
         } else {
-          await Promise.all([loadFastLiveTick(), loadDailyPlan(false)]);
+          tasks.push(loadFastLiveTick());
         }
+        if (state.tickCounter % planEvery === 0) {
+          tasks.push(loadDailyPlan(false));
+        }
+        await Promise.all(tasks);
       } else if (state.activeTab === "huijin") {
         const d = await apiJson("/api/national-team/live", {}, 12000);
         state.nationalTeam = d;
@@ -2124,7 +2130,7 @@
       disabled: "已暂停监控",
     };
 
-    $("aiPlanEtfsContainer").innerHTML = etfs
+    const etfsHtml = etfs
       .map((ep) => {
         const px = Number(ep.live_price || 0);
         const pct = Number(ep.live_pct_chg || 0);
@@ -2192,6 +2198,10 @@
           </div>`;
       })
       .join("");
+
+    if (etfsHtml === state.lastPlanEtfsHtml) return;
+    state.lastPlanEtfsHtml = etfsHtml;
+    $("aiPlanEtfsContainer").innerHTML = etfsHtml;
 
     // Bind dynamic buttons
     $("aiPlanEtfsContainer").querySelectorAll(".plan-toggle-btn").forEach((btn) => {
