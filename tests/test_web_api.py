@@ -15,11 +15,12 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
-    assert r.json()["version"] == "2.6.0"
+    assert r.json()["version"] == "2.7.0"
 
     home = client.get("/")
     assert home.status_code == 200
     assert "双引擎资金" in home.text
+    assert "多因子诱多共振雷达" in home.text
     assert "2秒" in home.text
     assert "提醒音" in home.text
     assert "近1年" in home.text and "近2年" in home.text
@@ -86,6 +87,8 @@ def test_workbench_live_tick_and_flow_history():
     assert wb["huijin_regime"] is not None
     assert "regime_code" in wb["huijin_regime"]
     assert wb["daily_trend_context"]["combined_tag"]
+    assert "bull_trap_radar" in wb and len(wb["bull_trap_radar"]["factors"]) == 6
+    assert "market_volume_pacing" in wb
 
     r_tick = client.get("/api/live-tick/159558")
     assert r_tick.status_code == 200

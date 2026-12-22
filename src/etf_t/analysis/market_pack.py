@@ -46,6 +46,15 @@ _VOL_PROFILE_CACHE: Optional[Tuple[float, Dict[str, Any]]] = None
 _VOL_PROFILE_REFRESHING = False
 _VOL_PROFILE_TTL_SEC = 1800.0  # Historical 5-day intraday volume curves don't change intra-session
 
+# 4 core institutional/Huijin broad-market ETFs used for strictly causal intraday volume & index context
+# (100% live-backtest parity across 48+ trading days: CSI300, ChiNext, STAR50, CSI1000)
+CORE_BROAD_ETFS: Tuple[str, ...] = ("510300", "159915", "588000", "512100")
+
+_MKT_CTX_LOCK = threading.Lock()
+_MKT_CTX_CACHE: Optional[Tuple[float, Dict[Tuple[str, str], Dict[str, Any]]]] = None
+_MKT_CTX_REFRESHING = False
+_MKT_CTX_TTL_SEC = 30.0
+
 # Typical A-share cumulative intraday volume curve fallback (minute -> fraction of full day)
 _FALLBACK_MINUTES = np.array([0, 5, 15, 30, 60, 90, 120, 150, 180, 210, 240], dtype=float)
 _FALLBACK_FRACS = np.array([0.0, 0.085, 0.195, 0.305, 0.455, 0.560, 0.635, 0.720, 0.805, 0.895, 1.0], dtype=float)
@@ -352,6 +361,217 @@ def get_intraday_market_volume_pacing(
         "prev_day": prev_day,
         **reg,
     }
+
+
+def _floor_to_5m_hhmm(hhmm: str) -> str:
+    """Causally snap any `HH:MM` (e.g. 1m bar `09:53`) backward to the latest completed 5m slot (`09:50`)."""
+    s = str(hhmm or "").strip()[:5]
+    if len(s) != 5 or s[2] != ":":
+        return s
+    try:
+        hh = int(s[:2])
+        mm = int(s[3:5])
+        floored = (mm // 5) * 5
+        return f"{hh:02d}:{floored:02d}"
+    except Exception:
+        return s
+
+
+def _prev_5m_hhmm(hhmm: str) -> Optional[str]:
+    """Return the strictly prior 5-minute intraday slot on the same session (100% causal)."""
+    s = _floor_to_5m_hhmm(hhmm)
+    if len(s) != 5 or s[2] != ":":
+        return None
+    try:
+        hh = int(s[:2])
+        mm = int(s[3:5])
+        total = hh * 60 + mm - 5
+        if total == 12 * 60 + 55:
+            return "11:30"
+        if total < 9 * 60 + 35:
+            return None
+        return f"{total // 60:02d}:{total % 60:02d}"
+    except Exception:
+        return None
+
+
+def lookup_market_context(
+    market_ctx: Optional[Dict[Tuple[str, str], Dict[str, Any]]],
+    day: str,
+    hhmm: str,
+) -> Optional[Dict[str, Any]]:
+    """O(1) strictly causal lookup of market intraday context for `(day, HH:MM)`."""
+    if not market_ctx:
+        return None
+    hit = market_ctx.get((day, hhmm))
+    if hit is not None:
+        return hit
+    snapped = _floor_to_5m_hhmm(hhmm)
+    if snapped != hhmm:
+        hit = market_ctx.get((day, snapped))
+        if hit is not None:
+            return hit
+    prev_slot = _prev_5m_hhmm(snapped)
+    if prev_slot:
+        return market_ctx.get((day, prev_slot))
+    return None
+
+
+def build_market_intraday_context_from_frames(
+    frames: Dict[str, pd.DataFrame],
+    core_codes: Tuple[str, ...] = CORE_BROAD_ETFS,
+) -> Dict[Tuple[str, str], Dict[str, Any]]:
+    """Build strictly causal per-(day, HH:MM) market volume & broad-index intraday context.
+
+    Shared identically by live K-line / Desktop HUD and `scripts/backtest_intraday_t.py` (100% parity):
+    - Market Volume Pacing (`vol_vs_prev_pct`, `vol_vs_5d_pct`): cumulative intraday turnover across the
+      4 core institutional/Huijin broad ETFs (`510300` CSI300, `159915` ChiNext, `588000` STAR50, `512100` CSI1000)
+      compared strictly against yesterday (`shift(1)`) and prior 5-day rolling mean (`shift(1).rolling(5)`).
+    - Broad-Index Intraday Strength (`b300_below_vwap`, `b300_red`, `bcyb_below_vwap`, `bcyb_red`):
+      strictly causal cumulative VWAP and bar polarity of `510300` and `159915`.
+    """
+    amt_parts: List[pd.DataFrame] = []
+    for c in core_codes:
+        df = frames.get(c)
+        if df is None or df.empty or "datetime" not in df.columns:
+            continue
+        t = df[["datetime", "close", "volume"]].copy()
+        t["day"] = t["datetime"].astype(str).str.slice(0, 10)
+        t["tm"] = t["datetime"].astype(str).str.slice(11, 16)
+        vol = pd.to_numeric(t["volume"], errors="coerce").fillna(0.0)
+        cls = pd.to_numeric(t["close"], errors="coerce").fillna(0.0)
+        t["amt"] = vol * cls
+        amt_parts.append(t[["day", "tm", "amt"]])
+
+    pace_prev_df: Optional[pd.DataFrame] = None
+    pace_5d_df: Optional[pd.DataFrame] = None
+    if amt_parts:
+        all_amt = (
+            pd.concat(amt_parts, ignore_index=True)
+            .groupby(["day", "tm"])["amt"]
+            .sum()
+            .unstack("tm")
+            .fillna(0.0)
+            .sort_index()
+        )
+        cum_amt = all_amt.cumsum(axis=1)
+        prev_cum = cum_amt.shift(1).replace(0.0, np.nan)
+        avg5_cum = cum_amt.shift(1).rolling(5, min_periods=3).mean().replace(0.0, np.nan)
+        pace_prev_df = (cum_amt / prev_cum - 1.0) * 100.0
+        pace_5d_df = (cum_amt / avg5_cum - 1.0) * 100.0
+
+    def _extract_index_vwap(code: str) -> Dict[Tuple[str, str], Tuple[bool, bool, float, float]]:
+        df = frames.get(code)
+        if df is None or df.empty or "datetime" not in df.columns:
+            return {}
+        ind = df if "vwap" in df.columns else compute_macd_frame(df, is_intraday=True)
+        out: Dict[Tuple[str, str], Tuple[bool, bool, float, float]] = {}
+        ts_arr = ind["datetime"].astype(str).tolist()
+        c_arr = pd.to_numeric(ind["close"], errors="coerce").to_numpy(dtype=float)
+        o_arr = pd.to_numeric(ind["open"], errors="coerce").to_numpy(dtype=float)
+        v_arr = pd.to_numeric(ind["vwap"], errors="coerce").to_numpy(dtype=float)
+        for ts, cv, ov, vv in zip(ts_arr, c_arr, o_arr, v_arr):
+            if np.isnan(cv) or np.isnan(vv) or vv <= 0:
+                continue
+            out[(ts[:10], ts[11:16])] = (bool(cv < vv), bool(cv < ov), float(cv), float(vv))
+        return out
+
+    m300 = _extract_index_vwap("510300")
+    mcyb = _extract_index_vwap("159915")
+
+    keys: set[Tuple[str, str]] = set(m300.keys()) | set(mcyb.keys())
+    if pace_prev_df is not None:
+        for d in pace_prev_df.index:
+            ds = str(d)
+            for tm in pace_prev_df.columns:
+                keys.add((ds, str(tm)))
+
+    ctx: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for day, tm in keys:
+        vp: Optional[float] = None
+        v5: Optional[float] = None
+        if pace_prev_df is not None and day in pace_prev_df.index and tm in pace_prev_df.columns:
+            raw_vp = pace_prev_df.at[day, tm]
+            raw_v5 = pace_5d_df.at[day, tm] if pace_5d_df is not None else np.nan
+            if pd.notna(raw_vp) and np.isfinite(float(raw_vp)):
+                vp = round(float(raw_vp), 1)
+            if pd.notna(raw_v5) and np.isfinite(float(raw_v5)):
+                v5 = round(float(raw_v5), 1)
+
+        i300 = m300.get((day, tm))
+        icyb = mcyb.get((day, tm))
+        b300_below = i300[0] if i300 else False
+        b300_red = i300[1] if i300 else False
+        bcyb_below = icyb[0] if icyb else False
+        bcyb_red = icyb[1] if icyb else False
+        expanding_shield = bool((v5 is not None and v5 >= 15.0) or (vp is not None and vp >= 15.0))
+
+        ctx[(day, tm)] = {
+            "vol_vs_prev_pct": vp,
+            "vol_vs_5d_pct": v5,
+            "b300_below_vwap": b300_below,
+            "b300_red": b300_red,
+            "bcyb_below_vwap": bcyb_below,
+            "bcyb_red": bcyb_red,
+            "expanding_shield": expanding_shield,
+        }
+    return ctx
+
+
+def _refresh_market_ctx_bg() -> None:
+    global _MKT_CTX_CACHE, _MKT_CTX_REFRESHING
+    try:
+        frames: Dict[str, pd.DataFrame] = {}
+        with ThreadPoolExecutor(max_workers=len(CORE_BROAD_ETFS)) as pool:
+            futs = {
+                pool.submit(fetch_intraday_bars, c, "5", True, 1.0): c
+                for c in CORE_BROAD_ETFS
+            }
+            for fut, c in futs.items():
+                try:
+                    df = fut.result()
+                    if df is not None and not df.empty:
+                        frames[c] = df
+                except Exception:
+                    continue
+        if frames:
+            ctx = build_market_intraday_context_from_frames(frames)
+            with _MKT_CTX_LOCK:
+                _MKT_CTX_CACHE = (time.time(), ctx)
+    except Exception:
+        pass
+    finally:
+        with _MKT_CTX_LOCK:
+            _MKT_CTX_REFRESHING = False
+
+
+def get_market_intraday_context(
+    blocking_if_empty: bool = False,
+    ttl_sec: float = _MKT_CTX_TTL_SEC,
+) -> Dict[Tuple[str, str], Dict[str, Any]]:
+    """Return cached per-(day, HH:MM) market intraday context with non-blocking 30s SWR refresh."""
+    global _MKT_CTX_REFRESHING
+    now = time.time()
+    cached: Optional[Dict[Tuple[str, str], Dict[str, Any]]] = None
+    need_bg = False
+    with _MKT_CTX_LOCK:
+        if _MKT_CTX_CACHE is not None:
+            ts, ctx = _MKT_CTX_CACHE
+            cached = ctx
+            if (now - ts) >= ttl_sec and not _MKT_CTX_REFRESHING:
+                _MKT_CTX_REFRESHING = True
+                need_bg = True
+        elif not _MKT_CTX_REFRESHING:
+            _MKT_CTX_REFRESHING = True
+            need_bg = True
+
+    if need_bg:
+        if blocking_if_empty and cached is None:
+            _refresh_market_ctx_bg()
+            with _MKT_CTX_LOCK:
+                return _MKT_CTX_CACHE[1] if _MKT_CTX_CACHE else {}
+        threading.Thread(target=_refresh_market_ctx_bg, daemon=True, name="mkt-ctx-bg").start()
+    return cached or {}
 
 
 def _compute_weekly_alignment(daily_df: pd.DataFrame) -> Dict[str, Any]:

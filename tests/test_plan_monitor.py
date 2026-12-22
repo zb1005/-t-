@@ -115,7 +115,7 @@ def test_daily_plan_api_endpoint_and_health():
     client = TestClient(app)
     r_h = client.get("/api/health")
     assert r_h.status_code == 200
-    assert r_h.json()["version"] == "2.6.0"
+    assert r_h.json()["version"] == "2.7.0"
 
     r_p = client.get("/api/daily-plan")
     assert r_p.status_code == 200
@@ -155,7 +155,6 @@ def test_volume_regime_veto_and_no_popup_sync_helpers(tmp_path):
 
 
 def test_bull_trap_detector_triggers_and_respects_t1():
-    import numpy as np
     import pandas as pd
 
     from etf_t.analysis.macd_t import compute_macd_frame, generate_intraday_t_markers
@@ -187,9 +186,55 @@ def test_bull_trap_detector_triggers_and_respects_t1():
     assert len(bt_sells) >= 1
     assert bt_sells[0]["time"] == "2026-12-22 09:50:00"
 
+    # Multi-factor shrinking market + weak broad indices -> triggers with >= 75 score
+    shrink_ctx = {
+        ("2026-12-22", "09:50"): {
+            "vol_vs_prev_pct": -24.0,
+            "vol_vs_5d_pct": -12.0,
+            "b300_below_vwap": False,
+            "b300_red": True,
+            "bcyb_below_vwap": False,
+            "bcyb_red": True,
+            "expanding_shield": False,
+        }
+    }
+    m_mf = generate_intraday_t_markers(df, cap_held, prior_5d_ret_pct=2.0, market_ctx=shrink_ctx)
+    bt_mf = [m for m in m_mf if m.get("is_bull_trap") and m["type"] == "sell"]
+    assert len(bt_mf) >= 1
+    assert bt_mf[0]["bull_trap_score"] >= 75
+    assert "市场缩量" in bt_mf[0]["reason"]
+
+    # Expanding market volume (>= +15%) MUST trigger Expanding-Volume Washout Shield and BLOCK sell!
+    expand_entry = {
+        "vol_vs_prev_pct": 22.0,
+        "vol_vs_5d_pct": 19.0,
+        "b300_below_vwap": True,
+        "b300_red": True,
+        "bcyb_below_vwap": True,
+        "bcyb_red": True,
+        "expanding_shield": True,
+    }
+    expand_ctx = {("2026-12-22", "09:50"): expand_entry, ("2026-12-22", "09:55"): expand_entry}
+    m_exp = generate_intraday_t_markers(df, cap_held, prior_5d_ret_pct=2.0, market_ctx=expand_ctx, bull_trap_only=True)
+    assert len(m_exp) == 0
+
+    # Strong broad indices (both above VWAP & green) suppress marginal bull trap (< 75 score)
+    strong_entry = {
+        "vol_vs_prev_pct": -5.0,
+        "vol_vs_5d_pct": -2.0,
+        "b300_below_vwap": False,
+        "b300_red": False,
+        "bcyb_below_vwap": False,
+        "bcyb_red": False,
+        "expanding_shield": False,
+    }
+    strong_idx_ctx = {("2026-12-22", "09:50"): strong_entry, ("2026-12-22", "09:55"): strong_entry}
+    m_strong = generate_intraday_t_markers(df, cap_held, prior_5d_ret_pct=2.0, market_ctx=strong_idx_ctx, bull_trap_only=True)
+    assert len(m_strong) == 0
+
     # Watch-only MUST NOT emit a sell signal (only info anti-FOMO warn!)
     cap_watch = evaluate_t_capability(None, available_cash=200_000.0)
-    m_watch = generate_intraday_t_markers(df, cap_watch, prior_5d_ret_pct=2.0)
+    m_watch = generate_intraday_t_markers(df, cap_watch, prior_5d_ret_pct=2.0, market_ctx=shrink_ctx)
     assert all(m["type"] != "sell" for m in m_watch)
     assert any(m.get("is_bull_trap") and m["type"] == "info" for m in m_watch)
 

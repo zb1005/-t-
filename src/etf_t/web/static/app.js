@@ -711,8 +711,49 @@
     }
   }
 
+  function renderBullTrapRadar(radar) {
+    const strip = $("bullTrapRadarStrip");
+    if (!strip) return;
+    if (!radar || !radar.factors) {
+      strip.classList.add("hidden");
+      return;
+    }
+    strip.classList.remove("hidden");
+    const tone = radar.tone || "neutral";
+    strip.className = `bt-radar-strip tone-${tone}`;
+
+    const badge = $("btRadarBadge");
+    if (badge) {
+      badge.textContent = radar.badge || "--";
+      const bCls = tone === "danger" ? "warn" : tone === "shield" ? "bull" : tone === "warn" ? "warm" : "neutral";
+      badge.className = `diag-badge ${bCls}`;
+    }
+    const meta = $("btRadarMeta");
+    if (meta) {
+      meta.textContent = `触发门槛 ≥${radar.threshold || 75}分 · 放量≥15%护盾${radar.bar_time ? ` · ${radar.bar_time}` : ""}`;
+    }
+    const grid = $("btRadarFactors");
+    if (grid) {
+      grid.innerHTML = (radar.factors || [])
+        .map(
+          (f) => `
+          <div class="bt-factor-chip tone-${escHtml(f.tone || "neutral")}">
+            <div class="bt-f-head">
+              <strong>${escHtml(f.name || "")}</strong>
+              <span class="bt-f-pts num">${escHtml(f.pts || "")}</span>
+            </div>
+            <div class="muted">${escHtml(f.value || "--")}</div>
+          </div>`
+        )
+        .join("");
+    }
+    const sumEl = $("btRadarSummary");
+    if (sumEl) sumEl.textContent = radar.summary || "";
+  }
+
   function renderWorkbench(d) {
     renderQuoteStrip(d);
+    renderBullTrapRadar(d.bull_trap_radar);
 
     const q = d.quote || {};
     const pos = d.position;

@@ -29,6 +29,7 @@ from etf_t.analysis.macd_t import (
     compute_macd_frame,
     generate_intraday_t_markers,
 )
+from etf_t.analysis.market_pack import CORE_BROAD_ETFS, build_market_intraday_context_from_frames
 from etf_t.data.portfolio import evaluate_t_capability
 
 ETF_PREFIXES = ("159", "510", "512", "513", "515", "516", "518", "560", "561", "562", "563", "588")
@@ -89,12 +90,31 @@ def load_universe(
     return out
 
 
+def build_backtest_market_context(
+    data: Dict[str, pd.DataFrame],
+    root: Path = Path("."),
+) -> Dict[tuple[str, str], Dict[str, Any]]:
+    """Build strictly causal 4-core-ETF market context (510300/159915/588000/512100) for backtest."""
+    data_dir = root / "data" / "intraday"
+    archive_dir = root / "archive" / "intraday_5m"
+    ctx_frames: Dict[str, pd.DataFrame] = {}
+    for c in CORE_BROAD_ETFS:
+        if c in data:
+            ctx_frames[c] = data[c]
+        else:
+            df = _load_5m_for_code(c, data_dir, archive_dir)
+            if df is not None:
+                ctx_frames[c] = df
+    return build_market_intraday_context_from_frames(ctx_frames)
+
+
 def simulate_markers(
     data: Dict[str, pd.DataFrame],
     mode: str = "reverse_t_only",
-    version: str = "v24",
+    version: str = "v27",
     cost_bps: float = 5.0,
     is_cutoff: Optional[str] = None,
+    market_ctx: Optional[Dict[tuple[str, str], Dict[str, Any]]] = None,
 ) -> pd.DataFrame:
     """Simulate round-trip T trades strictly from production markers at next-bar open."""
     if mode == "reverse_t_only":
@@ -110,12 +130,56 @@ def simulate_markers(
     cutoff = is_cutoff or (all_days[len(all_days) // 2] if all_days else "9999-12-31")
 
     for code, df in data.items():
-        if version == "v26":
-            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=True, bull_trap_only=False)
+        if version == "v27":
+            markers = generate_intraday_t_markers(
+                df,
+                cap,
+                window_start_idx=0,
+                enable_bull_trap=True,
+                bull_trap_only=False,
+                market_ctx=market_ctx,
+                enable_expanding_shield=True,
+            )
+        elif version == "bull_trap_v27":
+            markers = generate_intraday_t_markers(
+                df,
+                cap,
+                window_start_idx=0,
+                enable_bull_trap=True,
+                bull_trap_only=True,
+                market_ctx=market_ctx,
+                enable_expanding_shield=True,
+            )
+        elif version == "v26":
+            markers = generate_intraday_t_markers(
+                df,
+                cap,
+                window_start_idx=0,
+                enable_bull_trap=True,
+                bull_trap_only=False,
+                market_ctx=None,
+                enable_expanding_shield=False,
+            )
         elif version == "bull_trap":
-            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=True, bull_trap_only=True)
+            markers = generate_intraday_t_markers(
+                df,
+                cap,
+                window_start_idx=0,
+                enable_bull_trap=True,
+                bull_trap_only=True,
+                market_ctx=None,
+                enable_expanding_shield=False,
+            )
         elif version == "v24":
-            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=False, bull_trap_only=False)
+            markers = generate_intraday_t_markers(
+                df,
+                cap,
+                window_start_idx=0,
+                enable_bull_trap=False,
+                bull_trap_only=False,
+                market_ctx=None,
+                enable_expanding_shield=False,
+            )
         else:
             raw = _detect_raw_macd_candidates(df, is_intraday=True)
             markers = _bind_markers_to_position(raw, cap, is_intraday=True, window_start_idx=0)
@@ -223,13 +287,13 @@ def _print_row(label: str, s: Dict[str, Any]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Backtest A-share ETF 5m Intraday T Strategy (v2.3.1 vs v2.4.0)")
+    parser = argparse.ArgumentParser(description="Backtest A-share ETF 5m Intraday T Strategy (v2.3.1 -> v2.7.0)")
     parser.add_argument("--code", type=str, default=None, help="Single ETF code (e.g. 159558). Omit or use --all for all cached ETFs.")
     parser.add_argument("--all", action="store_true", help="Run across all full-history ETFs in data/intraday/")
     parser.add_argument("--mode", choices=["reverse_t_only", "both_t", "all"], default="all")
     parser.add_argument("--cost-bps", type=float, default=5.0, help="Round-trip cost in bps (default 5.0 = 万0.5*2 + 4bps slippage)")
     parser.add_argument("--is-cutoff", type=str, default="2026-11-16", help="Date cutoff separating In-Sample vs Out-of-Sample")
-    parser.add_argument("--show-trades", action="store_true", help="Print trade-by-trade log for v2.4.0")
+    parser.add_argument("--show-trades", action="store_true", help="Print trade-by-trade log for v2.7.0")
     args = parser.parse_args()
 
     codes = [args.code] if (args.code and not args.all) else None
@@ -238,12 +302,17 @@ def main() -> None:
         print("未找到可用的完整48根5分钟ETF历史数据（data/intraday/*_5m.parquet）。")
         return
 
+    market_ctx = build_backtest_market_context(data)
+
     n_etf_days = sum(int(df.loc[df["is_full_day"], "day"].nunique()) for df in data.values())
     all_days = sorted({d for df in data.values() for d in df.loc[df["is_full_day"], "day"].unique()})
     print(
         f"=== 日内做T回测引擎 (次根开盘成交 · 零未来函数 · 双边成本 {args.cost_bps:.1f} bps · 14:55强制平T) ==="
     )
-    print(f"标的数: {len(data)} 只 | 完整交易日: {len(all_days)} 天 ({all_days[0]} ~ {all_days[-1]}) | 总样本: {n_etf_days} ETF-日 | IS/OOS分界: {args.is_cutoff}")
+    print(
+        f"标的数: {len(data)} 只 | 完整交易日: {len(all_days)} 天 ({all_days[0]} ~ {all_days[-1]}) "
+        f"| 总样本: {n_etf_days} ETF-日 | IS/OOS分界: {args.is_cutoff} | 市场量能上下文: {len(market_ctx)} 条5m切片"
+    )
 
     modes = ["reverse_t_only", "both_t"] if args.mode == "all" else [args.mode]
     for mode in modes:
@@ -252,15 +321,25 @@ def main() -> None:
         versions = [
             ("v23", "旧版 v2.3.1 (逆势极值)"),
             ("v24", "基线 v2.4.0 (双周期共振)"),
-            ("bull_trap", "v2.6.0 独立诱多高抛模块 (5日浮盈+假突破砸破VWAP)"),
-            ("v26", "最新 v2.6.0 (双周期共振 + 诱多高抛)"),
+            ("bull_trap", "v2.6.0 独立诱多模块 (单票5日浮盈)"),
+            ("v26", "v2.6.0 综合版 (双周期 + 单票诱多)"),
+            ("bull_trap_v27", "v2.7.0 多因子独立诱多 (量能×宽基×5日浮盈×15m ≥75分)"),
+            ("v27", "最新 v2.7.0 综合版 (多因子诱多 + 放量洗盘护盾)"),
         ] if mode == "reverse_t_only" else [
             ("v23", "旧版 v2.3.1 (逆势极值)"),
             ("v24", "基线 v2.4.0 (双周期共振)"),
-            ("v26", "最新 v2.6.0 (双周期共振 + 诱多高抛)"),
+            ("v26", "v2.6.0 综合版 (双周期 + 单票诱多)"),
+            ("v27", "最新 v2.7.0 综合版 (多因子诱多 + 放量洗盘护盾)"),
         ]
         for ver, vname in versions:
-            tdf = simulate_markers(data, mode=mode, version=ver, cost_bps=args.cost_bps, is_cutoff=args.is_cutoff)
+            tdf = simulate_markers(
+                data,
+                mode=mode,
+                version=ver,
+                cost_bps=args.cost_bps,
+                is_cutoff=args.is_cutoff,
+                market_ctx=market_ctx,
+            )
             print(f"[{vname}]")
             _print_row("全样本 (ALL)", summarize_trades(tdf))
             _print_row("样本内 (IS)", summarize_trades(tdf[tdf["split"] == "IS"]))
@@ -269,7 +348,7 @@ def main() -> None:
                 t15 = tdf[tdf["code"] == "159558"]
                 _print_row("↳ 159558 全样本", summarize_trades(t15))
                 _print_row("↳ 159558 样本外 (OOS)", summarize_trades(t15[t15["split"] == "OOS"]))
-            if args.show_trades and ver in ("v26", "bull_trap") and not tdf.empty:
+            if args.show_trades and ver in ("v27", "bull_trap_v27") and not tdf.empty:
                 print(f"\n  [{vname} 逐笔明细]")
                 cols = ["code", "entry_time", "exit_time", "side", "entry_tag", "exit_tag", "entry_px", "exit_px", "net_pct"]
                 print(tdf[cols].to_string(index=False))

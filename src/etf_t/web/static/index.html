@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A股ETF MACD做T声音提醒、双引擎资金流、2年国家队与复盘归档</title>
-  <link rel="stylesheet" href="/static/styles.css?v=2.6.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.7.0" />
   <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
@@ -152,6 +152,18 @@
               </div>
               <div class="hc-metrics small muted" id="hcMetricsLine">--</div>
               <div class="hc-summary small" id="hcSummaryLine">--</div>
+            </div>
+
+            <div class="bt-radar-strip hidden" id="bullTrapRadarStrip">
+              <div class="bt-radar-top">
+                <div class="bt-radar-left">
+                  <span class="hc-label">多因子诱多共振雷达（量能×宽基×获利盘×15m×资金）</span>
+                  <span class="diag-badge neutral" id="btRadarBadge">--</span>
+                </div>
+                <span class="small muted num" id="btRadarMeta">触发门槛 ≥75分 · 放量≥15%护盾</span>
+              </div>
+              <div class="bt-factor-grid" id="btRadarFactors"></div>
+              <div class="bt-radar-summary small" id="btRadarSummary">--</div>
             </div>
 
             <div class="alert-banner" id="actionBanner">
@@ -728,6 +740,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="/static/app.js?v=2.6.0"></script>
+  <script src="/static/app.js?v=2.7.0"></script>
 </body>
 </html>

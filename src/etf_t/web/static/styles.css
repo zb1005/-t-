@@ -874,6 +874,73 @@ h1, h2, h3, p { margin: 0; }
 .plan-check-chip.ok { border-color: #b7dfc9; color: var(--down); background: #f2fbf6; }
 .plan-check-chip.no { border-color: #e5dcd0; color: var(--muted); background: #faf8f4; }
 
+.bt-radar-strip {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #faf8f4;
+}
+.bt-radar-strip.tone-danger { border-color: #d97706; background: #fff9eb; }
+.bt-radar-strip.tone-warn { border-color: #eab308; background: #fefce8; }
+.bt-radar-strip.tone-shield { border-color: #0f766e; background: #effcf8; }
+.bt-radar-strip.tone-safe { border-color: #cbd5e1; background: #f8fafc; }
+.bt-radar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.bt-radar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bt-factor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.bt-factor-chip {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.bt-factor-chip .bt-f-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.bt-factor-chip .bt-f-pts {
+  font-weight: 700;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f1ede4;
+  color: var(--ink);
+}
+.bt-factor-chip.tone-danger { border-color: #f5b971; background: #fffbf2; }
+.bt-factor-chip.tone-danger .bt-f-pts { background: #d97706; color: #fff; }
+.bt-factor-chip.tone-warn { border-color: #ecd69c; }
+.bt-factor-chip.tone-warn .bt-f-pts { background: #fef3c7; color: #92400e; }
+.bt-factor-chip.tone-shield { border-color: #5eead4; background: #f0fdfa; }
+.bt-factor-chip.tone-shield .bt-f-pts { background: #0f766e; color: #fff; }
+.bt-factor-chip.tone-safe { border-color: #bbf7d0; background: #f4fdf7; }
+.bt-factor-chip.tone-safe .bt-f-pts { background: #dcfce7; color: #166534; }
+.bt-radar-summary {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
 @media (max-width: 1220px) {
   .workbench-grid, .archive-grid { grid-template-columns: 1fr; }
   .sidebar-panel, .archive-list-panel { position: static; }
