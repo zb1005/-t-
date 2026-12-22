@@ -59,6 +59,13 @@ def _empty_plan() -> Dict[str, Any]:
             "summary": "尚未同步今日 AI 交易指引，点击「同步最新 AI 指引」或等待定时复盘推送。",
             "overnight_note": "",
         },
+        "daily_forecast": {
+            "market_direction": "--",
+            "primary_path": "",
+            "alt_path": "",
+            "intraday_rhythm": [],
+            "key_buy_sell_map": {},
+        },
         "yesterday_audit": {
             "prev_date": "",
             "verdict": "--",
@@ -94,6 +101,7 @@ def save_daily_plan(plan: Dict[str, Any], path: Path = DAILY_PLAN_PATH, archive:
     clean.setdefault("updated_by", "Neon AI")
     clean.setdefault("session_tag", "AI交易指引")
     clean.setdefault("market_regime", {})
+    clean.setdefault("daily_forecast", {})
     clean.setdefault("yesterday_audit", {})
     clean.setdefault("etf_plans", [])
 

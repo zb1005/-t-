@@ -115,7 +115,7 @@ def test_daily_plan_api_endpoint_and_health():
     client = TestClient(app)
     r_h = client.get("/api/health")
     assert r_h.status_code == 200
-    assert r_h.json()["version"] == "2.5.2"
+    assert r_h.json()["version"] == "2.6.0"
 
     r_p = client.get("/api/daily-plan")
     assert r_p.status_code == 200
@@ -152,4 +152,49 @@ def test_volume_regime_veto_and_no_popup_sync_helpers(tmp_path):
     kw = _subprocess_no_window_kwargs()
     assert kw["env"]["GIT_TERMINAL_PROMPT"] == "0"
     assert kw["env"]["GCM_INTERACTIVE"] == "never"
+
+
+def test_bull_trap_detector_triggers_and_respects_t1():
+    import numpy as np
+    import pandas as pd
+
+    from etf_t.analysis.macd_t import compute_macd_frame, generate_intraday_t_markers
+
+    # Synthesize 2 days of 5m bars with a clean BOLL_UP false breakout slammed below VWAP
+    rows = []
+    # Warmup day 1 (48 bars flat around 0.900)
+    base_times = pd.date_range("2026-12-21 09:35:00", periods=24, freq="5min").tolist() + pd.date_range(
+        "2026-12-21 13:05:00", periods=24, freq="5min"
+    ).tolist()
+    for t in base_times:
+        rows.append({"datetime": t.strftime("%Y-%m-%d %H:%M:%S"), "open": 0.900, "high": 0.901, "low": 0.899, "close": 0.900, "volume": 1e7, "amount": 9e6})
+    # Day 2 morning bull trap: surge 09:35..09:45 above BOLL_UP & VWAP, then slam below VWAP at 09:50!
+    d2 = [
+        ("2026-12-22 09:35:00", 0.898, 0.903, 0.896, 0.903, 5e7),
+        ("2026-12-22 09:40:00", 0.903, 0.910, 0.902, 0.909, 6e7),
+        ("2026-12-22 09:45:00", 0.909, 0.912, 0.905, 0.908, 7e7),
+        ("2026-12-22 09:50:00", 0.907, 0.907, 0.899, 0.900, 4e7),
+        ("2026-12-22 09:55:00", 0.900, 0.900, 0.894, 0.895, 4e7),
+    ]
+    for ts, op, hi, lo, cl, vol in d2:
+        rows.append({"datetime": ts, "open": op, "high": hi, "low": lo, "close": cl, "volume": vol, "amount": vol * cl})
+    df = compute_macd_frame(pd.DataFrame(rows), is_intraday=True)
+
+    # Full position with prior 5d gain (+2.0%) MUST catch the 09:50 bull trap!
+    cap_held = evaluate_t_capability({"held_shares": 200_000, "sellable_shares": 200_000}, available_cash=0.0)
+    m_held = generate_intraday_t_markers(df, cap_held, prior_5d_ret_pct=2.0)
+    bt_sells = [m for m in m_held if m.get("is_bull_trap") and m["type"] == "sell"]
+    assert len(bt_sells) >= 1
+    assert bt_sells[0]["time"] == "2026-12-22 09:50:00"
+
+    # Watch-only MUST NOT emit a sell signal (only info anti-FOMO warn!)
+    cap_watch = evaluate_t_capability(None, available_cash=200_000.0)
+    m_watch = generate_intraday_t_markers(df, cap_watch, prior_5d_ret_pct=2.0)
+    assert all(m["type"] != "sell" for m in m_watch)
+    assert any(m.get("is_bull_trap") and m["type"] == "info" for m in m_watch)
+
+    # Negative 5d return (oversold bottom test) MUST NOT fire bull-trap sell!
+    m_down = generate_intraday_t_markers(df, cap_held, prior_5d_ret_pct=-3.5, bull_trap_only=True)
+    assert len(m_down) == 0
+
 

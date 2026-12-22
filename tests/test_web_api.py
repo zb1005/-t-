@@ -15,7 +15,7 @@ def test_health_and_static():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
-    assert r.json()["version"] == "2.5.2"
+    assert r.json()["version"] == "2.6.0"
 
     home = client.get("/")
     assert home.status_code == 200

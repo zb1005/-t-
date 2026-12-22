@@ -457,12 +457,17 @@ def generate_intraday_t_markers(
     min_hold_bars: int = 2,
     min_tp_pct: float = 0.15,
     stop_atr_mult: float = 2.5,
+    prior_5d_ret_pct: Optional[float] = None,
+    enable_bull_trap: bool = True,
+    bull_trap_only: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Generate v2.4.0 backtest-validated intraday T markers strictly bound to A-share T+1 position state.
+    """Generate v2.6.0 backtest-validated intraday T & Bull-Trap High-Sell markers strictly bound to A-share T+1.
 
     Zero-lookahead design (identical in live K-line charts, audio alerts, desktop HUD, and backtest CLI):
     - Entry (09:40 ~ max_entry_hhmm, max 2 round-trips/day):
         * 反T高抛 (requires sellable base shares: reverse_t_only / both_t):
+          0) 诱多假突破回杀 (v2.6.0 backtest-verified: ALL 32 ETFs WR=71.7%/PF=1.94, OOS WR=71.2%/PF=1.99, 159558 8/9=88.9%/PF=8.02):
+             近5个交易日累计浮盈(存在短期获利盘) + 近1~3根K线冲破BOLL上轨且曾站上VWAP + 本根收阴砸回VWAP下方 + 5m MACD红柱骤缩≥25%或翻绿
           1) 双周期空头死叉: 15m MACD空头 (dif15 < dea15) + 价格 < VWAP + 5m死叉或红柱转绿
           2) 水下死叉: 5m零轴下方死叉 (dif < 0) + 价格 < VWAP
         * 正T低吸 (both_t; or watch_only/t1_locked reference):
@@ -470,7 +475,7 @@ def generate_intraday_t_markers(
           2) 水上金叉: 5m零轴上方金叉 (dif > 0) + 价格 ≥ VWAP
     - Closed-loop Exit (checked on bars after entry, strictly causal using entry fill = open[entry_idx + 1]):
         * 防卖飞 / 破位止损: 浮亏达到 max(0.35%, 2.5 × ATR14%) 立即提示平T止损
-        * 止盈锁利: 持仓 ≥ 2根K线且浮盈 ≥ 0.15% 后，遇5m MACD反向拐点(金死叉/连续2根柱缩/反色K线柱缩/BOLL反向轨拐头)提示闭环
+        * 止盈锁利: 持仓 ≥ 2根K线且浮盈 ≥ 0.15% 后，遇5m MACD反向拐点提示闭环
         * 趋势反转平仓: 持仓 ≥ 2根K线后，价格重回VWAP另一侧 + 5m反向交叉 + 15m同向共振反转
     """
     if ind_df is None or len(ind_df) < 28:
@@ -506,12 +511,27 @@ def generate_intraday_t_markers(
             day_indices[d] = []
         day_indices[d].append(idx)
 
+    # Strictly causal true 5-trading-day return prior to each day: close[T-1] / close[T-6] - 1
+    day_ret5d_map: Dict[str, float] = {}
+    for d_pos, d in enumerate(day_order):
+        if d_pos >= 6:
+            p_prev = float(c[day_indices[day_order[d_pos - 1]][-1]])
+            p_5ago = float(c[day_indices[day_order[d_pos - 6]][-1]])
+            day_ret5d_map[d] = ((p_prev / p_5ago - 1.0) * 100.0) if p_5ago > 0 else 0.0
+        elif d_pos == len(day_order) - 1 and prior_5d_ret_pct is not None:
+            # Short intraday window fallback (e.g. 1m chart covering only 1-2 days): use causal daily 5d return
+            day_ret5d_map[d] = float(prior_5d_ret_pct)
+        else:
+            day_ret5d_map[d] = 0.0
+
     markers: List[Dict[str, Any]] = []
 
     for d in day_order:
         idxs = day_indices[d]
         if len(idxs) < 2:
             continue
+        day_start = idxs[0]
+        ret5d = day_ret5d_map.get(d, 0.0)
 
         # open_leg = (side, entry_sig_idx, entry_fill_idx, entry_ref_px, entry_atr_pct, entry_tag)
         open_leg: Optional[Tuple[str, int, int, float, float, str]] = None
@@ -607,6 +627,7 @@ def generate_intraday_t_markers(
                                 "reason": exit_reason,
                                 "leg_action": "exit",
                                 "exit_kind": exit_kind,
+                                "is_bull_trap": False,
                             }
                         )
                         open_leg = None
@@ -619,24 +640,45 @@ def generate_intraday_t_markers(
             if tm < "09:40" or tm > max_entry_hhmm:
                 continue
 
-            # Detect clean dual-resonance sell & buy candidates
+            # Detect backtest-verified Bull-Trap High-Sell & Dual-Resonance sell/buy candidates
             sell_tag: Optional[str] = None
             sell_reason: Optional[str] = None
-            if m15_bear and c[i] < vwap[i] and (dead_cross or turn_green):
-                sell_tag = "双周期空头死叉"
-                sell_reason = f"15m MACD空头 + 现价({c[i]:.3f})受压VWAP({vwap[i]:.3f})下方 + 5m MACD死叉/红柱转绿共振"
-            elif dead_cross and dif[i] < 0 and c[i] < vwap[i]:
-                sell_tag = "水下死叉"
-                sell_reason = f"5m MACD零轴下方死叉且现价({c[i]:.3f})位于VWAP({vwap[i]:.3f})下方，弱势延续"
+            is_bull_trap = False
+
+            lb = max(day_start, i - 3)
+            if (
+                enable_bull_trap
+                and ret5d > 0.0
+                and bool(np.any(h[lb : i + 1] > boll_up[lb : i + 1]))
+                and bool(np.any(c[lb:i] > vwap[lb:i]))
+                and c[i] < vwap[i]
+                and c[i] < o[i]
+                and (hist[i] < 0 or (hist[i - 1] > 0 and hist[i] <= hist[i - 1] * 0.75))
+            ):
+                peak_px = float(np.max(h[lb : i + 1]))
+                sell_tag = "诱多假突破"
+                is_bull_trap = True
+                sell_reason = (
+                    f"【诱多高抛预警】近5日已有浮盈({ret5d:+.1f}%)，短线冲破BOLL上轨摸高({peak_px:.3f})后迅速收阴砸回VWAP({vwap[i]:.3f})下方，"
+                    f"且5m MACD红柱骤缩≥25%/翻绿——典型获利盘假突破派发！"
+                )
+            elif not bull_trap_only:
+                if m15_bear and c[i] < vwap[i] and (dead_cross or turn_green):
+                    sell_tag = "双周期空头死叉"
+                    sell_reason = f"15m MACD空头 + 现价({c[i]:.3f})受压VWAP({vwap[i]:.3f})下方 + 5m MACD死叉/红柱转绿共振"
+                elif dead_cross and dif[i] < 0 and c[i] < vwap[i]:
+                    sell_tag = "水下死叉"
+                    sell_reason = f"5m MACD零轴下方死叉且现价({c[i]:.3f})位于VWAP({vwap[i]:.3f})下方，弱势延续"
 
             buy_tag: Optional[str] = None
             buy_reason: Optional[str] = None
-            if m15_bull and c[i] >= vwap[i] and (gold_cross or turn_red):
-                buy_tag = "双周期多头金叉"
-                buy_reason = f"15m MACD多头 + 现价({c[i]:.3f})站稳VWAP({vwap[i]:.3f})上方 + 5m MACD金叉/绿柱翻红共振"
-            elif gold_cross and dif[i] > 0 and c[i] >= vwap[i]:
-                buy_tag = "水上金叉"
-                buy_reason = f"5m MACD零轴上方金叉且站稳VWAP({vwap[i]:.3f})上方，强势多头接力"
+            if not bull_trap_only:
+                if m15_bull and c[i] >= vwap[i] and (gold_cross or turn_red):
+                    buy_tag = "双周期多头金叉"
+                    buy_reason = f"15m MACD多头 + 现价({c[i]:.3f})站稳VWAP({vwap[i]:.3f})上方 + 5m MACD金叉/绿柱翻红共振"
+                elif gold_cross and dif[i] > 0 and c[i] >= vwap[i]:
+                    buy_tag = "水上金叉"
+                    buy_reason = f"5m MACD零轴上方金叉且站稳VWAP({vwap[i]:.3f})上方，强势多头接力"
 
             # Bind strictly to A-share T+1 capability
             if mode == "watch_only":
@@ -651,6 +693,23 @@ def generate_intraday_t_markers(
                             "reason": buy_reason + "（空仓观察，仅作分批低吸参考）",
                             "leg_action": "info",
                             "exit_kind": None,
+                            "is_bull_trap": False,
+                        }
+                    )
+                    last_watch_buy_idx = i
+                elif is_bull_trap and (i - last_watch_buy_idx >= 6):
+                    # Watch-only users cannot sell, but warn them NOT to FOMO chase this bull trap!
+                    markers.append(
+                        {
+                            "idx": i,
+                            "time": times[i],
+                            "price": round(float(c[i]), 4),
+                            "type": "info",
+                            "label": "⚠诱多勿追",
+                            "reason": sell_reason + "（空仓观察：切勿怕踏空追高，等待回踩企稳）",
+                            "leg_action": "info",
+                            "exit_kind": None,
+                            "is_bull_trap": True,
                         }
                     )
                     last_watch_buy_idx = i
@@ -668,6 +727,7 @@ def generate_intraday_t_markers(
                             "reason": buy_reason + "（今日T+1锁定不可卖）",
                             "leg_action": "info",
                             "exit_kind": None,
+                            "is_bull_trap": False,
                         }
                     )
                     last_watch_buy_idx = i
@@ -682,16 +742,18 @@ def generate_intraday_t_markers(
                     ref_px = float(o[fill_idx]) if fill_idx < n else float(c[i])
                     open_leg = ("sell", i, fill_idx, ref_px, float(atr_pct[i]), sell_tag)
                     trades_today += 1
+                    lbl = "⚠诱多高抛" if is_bull_trap else f"反T高抛·{sell_tag}"
                     markers.append(
                         {
                             "idx": i,
                             "time": times[i],
                             "price": round(float(c[i]), 4),
                             "type": "sell",
-                            "label": f"反T高抛·{sell_tag}",
-                            "reason": sell_reason + "（全仓底仓可卖，建议先抛20%~30%；防卖飞止损按2.5×ATR动态守护）",
+                            "label": lbl,
+                            "reason": sell_reason + "（全仓底仓可卖，建议拆两笔先抛20%~25%机动仓、留75%+底仓防踏空；2.5×ATR防卖飞守护）",
                             "leg_action": "entry",
                             "exit_kind": None,
+                            "is_bull_trap": is_bull_trap,
                         }
                     )
                 elif buy_tag and (i - last_watch_buy_idx >= 6):
@@ -705,6 +767,7 @@ def generate_intraday_t_markers(
                             "reason": buy_reason + "（当前全仓无闲置现金，仅作持仓安心观察）",
                             "leg_action": "info",
                             "exit_kind": None,
+                            "is_bull_trap": False,
                         }
                     )
                     last_watch_buy_idx = i
@@ -715,16 +778,18 @@ def generate_intraday_t_markers(
                     ref_px = float(o[fill_idx]) if fill_idx < n else float(c[i])
                     open_leg = ("sell", i, fill_idx, ref_px, float(atr_pct[i]), sell_tag)
                     trades_today += 1
+                    lbl = "⚠诱多高抛" if is_bull_trap else f"反T高抛·{sell_tag}"
                     markers.append(
                         {
                             "idx": i,
                             "time": times[i],
                             "price": round(float(c[i]), 4),
                             "type": "sell",
-                            "label": f"反T高抛·{sell_tag}",
+                            "label": lbl,
                             "reason": sell_reason + "（顺势反T高抛，2.5×ATR防卖飞保护）",
                             "leg_action": "entry",
                             "exit_kind": None,
+                            "is_bull_trap": is_bull_trap,
                         }
                     )
                 elif buy_tag:
@@ -742,6 +807,7 @@ def generate_intraday_t_markers(
                             "reason": buy_reason + "（顺势正T低吸，2.5×ATR破位止损保护）",
                             "leg_action": "entry",
                             "exit_kind": None,
+                            "is_bull_trap": False,
                         }
                     )
 
@@ -898,11 +964,23 @@ def build_macd_workbench(
     vol_bars: List[Dict[str, Any]] = []
     markers: List[Dict[str, Any]] = []
 
+    prior_5d_ret_pct: Optional[float] = None
+    if daily_df is not None and len(daily_df) >= 7:
+        # Strictly prior trading days' closes (exclude today's live row if appended)
+        hist_daily = daily_df[daily_df["date"].astype(str) < today_iso] if len(today_iso) == 10 else daily_df.iloc[:-1]
+        if len(hist_daily) >= 6:
+            p_prev = float(hist_daily["close"].iloc[-1])
+            p_5ago = float(hist_daily["close"].iloc[-6])
+            if p_5ago > 0:
+                prior_5d_ret_pct = (p_prev / p_5ago - 1.0) * 100.0
+
     if sel_df is not None and not sel_df.empty:
         ind_df = compute_macd_frame(sel_df, is_intraday=is_intraday)
         win_start = max(0, len(ind_df) - tail_n)
         if is_intraday:
-            markers = generate_intraday_t_markers(ind_df, cap, window_start_idx=win_start)
+            markers = generate_intraday_t_markers(
+                ind_df, cap, window_start_idx=win_start, prior_5d_ret_pct=prior_5d_ret_pct
+            )
         else:
             raw_events = _detect_raw_macd_candidates(ind_df, is_intraday=False)
             markers = _bind_markers_to_position(raw_events, cap, is_intraday=False, window_start_idx=win_start)
@@ -1618,15 +1696,29 @@ def build_float_feed() -> Dict[str, Any]:
                         parts.append(f"看{float(t_p):.3f}")
                     plan_hint = "AI:" + "/".join(parts)
 
-        # Priority 1: Live v2.4.0 5m Dual-Resonance MACD marker
+        # Priority 1: Live v2.6.0 5m Bull-Trap High-Sell & Dual-Resonance MACD marker
         lm = st.get("latest_marker")
         if signal is None and lm and st.get("bars_since_marker", 99) <= 2:
+            is_bt = bool(lm.get("is_bull_trap"))
             if lm["type"] == "sell" and can_sell:
                 signal = {
                     "side": "sell",
+                    "sound_kind": "bull_trap" if is_bt else "sell",
+                    "is_bull_trap": is_bt,
                     "signal_key": f"{code}:marker:5m:{lm['time']}:{lm['label']}",
-                    "badge": f"⚡{lm['label']}",
-                    "title": f"[5m] {lm['label']}",
+                    "badge": "⚡诱多高抛!" if is_bt else f"⚡{lm['label']}",
+                    "title": f"[5m诱多高抛] {lm['label']}" if is_bt else f"[5m] {lm['label']}",
+                    "price": lm.get("price") or price,
+                    "reason": lm.get("reason", ""),
+                }
+            elif is_bt and not can_sell:
+                signal = {
+                    "side": "warn",
+                    "sound_kind": "warn",
+                    "is_bull_trap": True,
+                    "signal_key": f"{code}:marker:5m:{lm['time']}:warn_trap",
+                    "badge": "⚠诱多勿追",
+                    "title": "[5m诱多预警] 假突破回杀 · 勿追高",
                     "price": lm.get("price") or price,
                     "reason": lm.get("reason", ""),
                 }

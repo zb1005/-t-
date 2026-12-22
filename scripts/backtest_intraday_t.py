@@ -110,8 +110,12 @@ def simulate_markers(
     cutoff = is_cutoff or (all_days[len(all_days) // 2] if all_days else "9999-12-31")
 
     for code, df in data.items():
-        if version == "v24":
-            markers = generate_intraday_t_markers(df, cap, window_start_idx=0)
+        if version == "v26":
+            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=True, bull_trap_only=False)
+        elif version == "bull_trap":
+            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=True, bull_trap_only=True)
+        elif version == "v24":
+            markers = generate_intraday_t_markers(df, cap, window_start_idx=0, enable_bull_trap=False, bull_trap_only=False)
         else:
             raw = _detect_raw_macd_candidates(df, is_intraday=True)
             markers = _bind_markers_to_position(raw, cap, is_intraday=True, window_start_idx=0)
@@ -245,7 +249,17 @@ def main() -> None:
     for mode in modes:
         mode_cn = "全仓底仓·反T模式 (reverse_t_only)" if mode == "reverse_t_only" else "持仓+现金·双向做T模式 (both_t)"
         print(f"\n-------------------- {mode_cn} --------------------")
-        for ver, vname in [("v23", "改进前 v2.3.1 (逆势极值)"), ("v24", "改进后 v2.4.0 (双周期共振)")]:
+        versions = [
+            ("v23", "旧版 v2.3.1 (逆势极值)"),
+            ("v24", "基线 v2.4.0 (双周期共振)"),
+            ("bull_trap", "v2.6.0 独立诱多高抛模块 (5日浮盈+假突破砸破VWAP)"),
+            ("v26", "最新 v2.6.0 (双周期共振 + 诱多高抛)"),
+        ] if mode == "reverse_t_only" else [
+            ("v23", "旧版 v2.3.1 (逆势极值)"),
+            ("v24", "基线 v2.4.0 (双周期共振)"),
+            ("v26", "最新 v2.6.0 (双周期共振 + 诱多高抛)"),
+        ]
+        for ver, vname in versions:
             tdf = simulate_markers(data, mode=mode, version=ver, cost_bps=args.cost_bps, is_cutoff=args.is_cutoff)
             print(f"[{vname}]")
             _print_row("全样本 (ALL)", summarize_trades(tdf))
@@ -255,8 +269,8 @@ def main() -> None:
                 t15 = tdf[tdf["code"] == "159558"]
                 _print_row("↳ 159558 全样本", summarize_trades(t15))
                 _print_row("↳ 159558 样本外 (OOS)", summarize_trades(t15[t15["split"] == "OOS"]))
-            if args.show_trades and ver == "v24" and not tdf.empty:
-                print("\n  [v2.4.0 逐笔明细]")
+            if args.show_trades and ver in ("v26", "bull_trap") and not tdf.empty:
+                print(f"\n  [{vname} 逐笔明细]")
                 cols = ["code", "entry_time", "exit_time", "side", "entry_tag", "exit_tag", "entry_px", "exit_px", "net_pct"]
                 print(tdf[cols].to_string(index=False))
 

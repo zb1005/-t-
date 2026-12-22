@@ -768,7 +768,9 @@ class FloatingEtfMonitor:
                     side = str(sig.get("side") or "warn")
                     if self._initial_seed_done:
                         if self.audio_enabled:
-                            if sig.get("is_plan"):
+                            if sig.get("sound_kind"):
+                                play_chime(str(sig["sound_kind"]))
+                            elif sig.get("is_plan"):
                                 aside = str(sig.get("action_side") or side)
                                 chime_k = "plan_stop" if aside == "stop" else ("plan_sell" if aside == "sell" else "plan_buy")
                                 play_chime(chime_k)

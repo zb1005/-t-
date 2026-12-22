@@ -736,6 +736,57 @@ h1, h2, h3, p { margin: 0; }
   flex-wrap: wrap;
   font-size: 12px;
 }
+.forecast-card {
+  border-radius: 6px;
+  padding: 9px 11px;
+  margin-bottom: 8px;
+  border: 1px solid #d7d0c3;
+  background: #ffffff;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.forecast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.rhythm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+  margin: 7px 0;
+}
+.rhythm-cell {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.rhythm-cell strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.bs-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.bs-pill {
+  border-radius: 5px;
+  padding: 6px 8px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+}
+.bs-pill.sell { background: #f2fbf6; border-color: #b7dfc9; color: #0f5f42; }
+.bs-pill.buy { background: #fff5f5; border-color: #f0c2c2; color: #8c1f1f; }
+.bs-pill.stop { background: #fff8eb; border-color: #eed6b0; color: #7a4b00; }
 .plan-etf-block {
   border: 1px solid var(--border);
   border-radius: 7px;

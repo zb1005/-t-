@@ -143,6 +143,7 @@
       plan_buy: { wave: "triangle", notes: [523.25, 659.25, 783.99, 1046.5], gap: 0.12, dur: 0.24, gain: 0.22 },
       plan_sell: { wave: "triangle", notes: [1046.5, 783.99, 659.25, 523.25], gap: 0.12, dur: 0.24, gain: 0.22 },
       plan_stop: { wave: "sawtooth", notes: [880.0, 622.25, 880.0, 622.25], gap: 0.14, dur: 0.22, gain: 0.18 },
+      bull_trap: { wave: "triangle", notes: [987.77, 880.0, 698.46, 523.25], gap: 0.10, dur: 0.22, gain: 0.23 },
     };
     const cfg = patterns[kind] || patterns.buy;
     const now = ctx.currentTime + 0.02;
@@ -380,9 +381,10 @@
             name: wb.name,
             signal_key: key,
             side: m.type,
+            sound_kind: m.is_bull_trap && m.type === "sell" ? "bull_trap" : m.type,
             title: `[${wb.timeframe}] ${m.label}`,
             price: m.price,
-            flow_tag: flowTag,
+            flow_tag: m.is_bull_trap ? "诱多假突破预警" : flowTag,
             reason: m.reason || "",
           });
         }
@@ -984,26 +986,28 @@
         if (idx === undefined) return null;
         const isSell = m.type === "sell";
         const isInfo = m.type === "info";
-        const color = isSell ? "#127c56" : isInfo ? "#8b6914" : "#c43131";
+        const isTrap = Boolean(m.is_bull_trap);
+        const color = isTrap && isSell ? "#b45309" : isSell ? "#127c56" : isInfo ? "#8b6914" : "#c43131";
         return {
           name: m.label,
           coord: [idx, m.price],
           value: m.label,
           itemStyle: { color },
           symbol: isInfo ? "circle" : "pin",
-          symbolSize: isInfo ? 14 : 38,
+          symbolSize: isInfo ? 14 : isTrap ? 44 : 38,
           symbolRotate: isSell ? 0 : 180,
           label: {
             show: true,
             position: isSell ? "top" : "bottom",
             formatter: m.label,
-            fontSize: 10,
+            fontSize: isTrap ? 11 : 10,
+            fontWeight: isTrap ? "bold" : "normal",
             color,
-            backgroundColor: "rgba(255,255,255,0.92)",
+            backgroundColor: isTrap ? "#fffbeb" : "rgba(255,255,255,0.92)",
             borderColor: color,
-            borderWidth: 1,
+            borderWidth: isTrap ? 1.6 : 1,
             borderRadius: 3,
-            padding: [2, 4],
+            padding: [2, 5],
           },
           tooltip: {
             formatter: () => `<strong>${m.label}</strong><br/>时间：${m.time}<br/>价格：${m.price}<br/>依据：${m.reason}`,
@@ -2139,6 +2143,40 @@
       `;
     }
 
+    const fc = plan.daily_forecast || {};
+    let forecastHtml = "";
+    if (fc.primary_path || fc.market_direction) {
+      const rhythmHtml = (fc.intraday_rhythm || []).length
+        ? `<div class="rhythm-grid">${(fc.intraday_rhythm || [])
+            .map(
+              (seg) =>
+                `<div class="rhythm-cell"><strong>${escHtml(seg.window || "")}</strong><span>${escHtml(seg.view || "")}</span></div>`
+            )
+            .join("")}</div>`
+        : "";
+      const bs = fc.key_buy_sell_map || {};
+      const bsHtml =
+        bs.bull_trap_sell_zone || bs.ideal_buy_zone || bs.defense_stop_line
+          ? `<div class="bs-map-grid">
+              ${bs.bull_trap_sell_zone ? `<div class="bs-pill sell"><strong>🟢 合适卖点 / 诱多高抛区 (${escHtml(bs.code || "")})</strong><br/>${escHtml(bs.bull_trap_sell_zone)}</div>` : ""}
+              ${bs.ideal_buy_zone ? `<div class="bs-pill buy"><strong>🔴 合适买点 / 低吸接回区 (${escHtml(bs.code || "")})</strong><br/>${escHtml(bs.ideal_buy_zone)}</div>` : ""}
+              ${bs.defense_stop_line ? `<div class="bs-pill stop"><strong>⛔ 波段防守红线</strong><br/>${escHtml(bs.defense_stop_line)}</div>` : ""}
+            </div>`
+          : "";
+      forecastHtml = `
+        <div class="forecast-card">
+          <div class="forecast-head">
+            <strong>📈 今日行情走势预测：${escHtml(fc.market_direction || "--")}</strong>
+            <span class="small muted">概率化情景推演 · 非绝对保证</span>
+          </div>
+          ${fc.primary_path ? `<div><strong>主路径推演：</strong>${escHtml(fc.primary_path)}</div>` : ""}
+          ${fc.alt_path ? `<div class="muted small" style="margin-top:2px;"><strong>备选情景：</strong>${escHtml(fc.alt_path)}</div>` : ""}
+          ${rhythmHtml}
+          ${bsHtml}
+        </div>
+      `;
+    }
+
     const overnightHtml = mr.overnight_note
       ? `<div class="muted" style="margin-top:4px;"><strong>隔夜/催化：</strong>${escHtml(mr.overnight_note)}</div>`
       : "";
@@ -2147,6 +2185,7 @@
       : "";
     $("aiPlanRegimeBox").innerHTML = `
       ${volStripHtml}
+      ${forecastHtml}
       <div class="ai-plan-regime-meta">
         <span><strong>大盘与波段定调：</strong>${escHtml(mr.stance || "--")}</span>
         <span><strong>汇金风偏：</strong>${escHtml(mr.huijin_climate || "--")}</span>
