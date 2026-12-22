@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A股ETF MACD做T声音提醒、双引擎资金流、2年国家队与复盘归档</title>
-  <link rel="stylesheet" href="/static/styles.css?v=2.4.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.5.0" />
   <script src="/static/vendor/echarts.min.js"></script>
 </head>
 <body>
@@ -157,6 +157,29 @@
             <div class="alert-banner" id="actionBanner">
               <div class="alert-title" id="actionTitle">正在加载 MACD 多周期结构…</div>
               <ul class="alert-list" id="actionBullets"></ul>
+            </div>
+          </div>
+
+          <!-- AI Daily Swing Battle Plan & 2s Real-Time Execution Monitor -->
+          <div class="panel ai-plan-panel" id="aiDailyPlanPanel">
+            <div class="ai-plan-header">
+              <div class="ai-plan-title-group">
+                <h3>🤖 今日 AI 波段交易指引 &amp; 盘中实时执行监视器</h3>
+                <span class="diag-badge neutral" id="aiPlanDateBadge">待同步</span>
+                <span class="diag-badge warm" id="aiPlanCapBadge">仓位上限 --</span>
+                <span class="diag-badge neutral" id="aiPlanCountBadge">0条监控</span>
+              </div>
+              <div class="ai-plan-actions">
+                <span class="muted small" id="aiPlanSyncMeta">自动每3分钟无冲突同步</span>
+                <button class="btn btn-sm btn-primary" id="syncAiPlanBtn" type="button">🔄 同步最新AI指引</button>
+                <button class="btn btn-ghost btn-xs" id="toggleAiPlanBodyBtn" type="button">收起</button>
+              </div>
+            </div>
+            <div id="aiPlanBody">
+              <div class="ai-plan-regime" id="aiPlanRegimeBox">
+                正在加载今日 AI 波段指引与盘中触发条件…
+              </div>
+              <div id="aiPlanEtfsContainer"></div>
             </div>
           </div>
 
@@ -704,6 +727,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="/static/app.js?v=2.4.0"></script>
+  <script src="/static/app.js?v=2.5.0"></script>
 </body>
 </html>

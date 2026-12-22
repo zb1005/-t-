@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "plan_id": "2026-12-22-pre-v1",
+  "trade_date": "2026-12-22",
+  "generated_at": "2026-12-22 08:38:00",
+  "updated_by": "Neon AI 盘前综合研判",
+  "session_tag": "盘前定调",
+  "market_regime": {
+    "stance": "成长进攻窗口 · 借消息冲高防分歧",
+    "position_cap_pct": 80,
+    "huijin_climate": "低位回补 · 成长增配（汇金水位67.9%，近5日+479.9亿）",
+    "summary": "两市成交1.36万亿温和充沛，中证1000(+2.10%)大幅跑赢上证50(-0.59%)，汇金近20日回补+11.9pct且向中小成长倾斜(35.3%)，系统性底线扎实；但年末存量轮动快，建议总仓位上限80%，避免100%单吊无退路。",
+    "overnight_note": "美国参众两院全票通过《2026出口管制现代化法案》收紧对华AI芯片与制造设备出口；隔夜费城半导体(SOX)跌-1.94%，富时A50夜盘-0.17%(12685)。对A股半导体设备属于国产替代情绪催化+外盘承压双向博弈，谨防早盘高开缩量冲高回落。"
+  },
+  "yesterday_audit": {
+    "prev_date": "2026-12-21",
+    "verdict": "首日启用",
+    "lesson": "12-21 159558收0.901(-0.33%)，周线多头扩张且RS20(+11.73%)居全市场第2、MA20乖离仅+2.78%，短线正处于MA5/10(0.908)下方与MA20/60(0.877/0.879)上方的蓄势选择窗口；今日起每日盘后自动审计前一日指引胜率与误差。"
+  },
+  "etf_plans": [
+    {
+      "code": "159558",
+      "name": "半导体设备ETF易方达",
+      "role": "核心持仓(当前全仓)",
+      "swing_bias": "多头回踩蓄势 · 借消息反T降本+留机动现金",
+      "holding_advice": "周线多头+汇金成长顺风，中期主线逻辑未坏。当前全仓建议借早盘国产替代消息冲高滞涨时先反T高抛20%~25%（既做差价又腾出机动现金升级双向T）；若放量站稳0.925且重仓主力净流入则锁仓持股；波段铁底防守0.876(MA20/MA60共振)。",
+      "key_defense_price": 0.876,
+      "key_target_price": 0.928,
+      "rules": [
+        {
+          "id": "159558_sell_rally_fade",
+          "enabled": true,
+          "priority": 1,
+          "action_side": "sell",
+          "action_label": "反T高抛 / 腾出机动现金",
+          "position_sizing": "20%~25%底仓(约4.5~5.6万股)",
+          "scenario": "情景A · 借消息冲高压力区滞涨",
+          "time_window": ["09:40", "14:15"],
+          "conditions": {
+            "price_min": 0.916,
+            "price_max": 0.945,
+            "vwap_rel": "any",
+            "m5_macd": "bear_or_turn",
+            "m15_macd": "not_bull",
+            "flow_guard": "not_rally",
+            "max_premium_pct": null,
+            "min_premium_pct": null
+          },
+          "invalidation": "若放量突破0.925站稳VWAP且重仓主力大幅净流入(真拉升)，放弃高抛锁仓持股",
+          "rationale": "0.916~0.928为MA5/MA10及昨高(0.924)密集阻力带，叠加隔夜SOX跌1.94%，高开若无主力承接易回落，反T同时顺势留出15%~20%机动现金"
+        },
+        {
+          "id": "159558_buy_pullback_support",
+          "enabled": true,
+          "priority": 2,
+          "action_side": "buy",
+          "action_label": "反T接回 / 缩量回踩低吸",
+          "position_sizing": "接回已抛仓位(可留15%现金备用)",
+          "scenario": "情景B · 回踩MA20/60强支撑企稳",
+          "time_window": ["09:45", "14:50"],
+          "conditions": {
+            "price_min": 0.879,
+            "price_max": 0.896,
+            "vwap_rel": "any",
+            "m5_macd": "bull_or_turn",
+            "m15_macd": "not_bear",
+            "flow_guard": "not_dump",
+            "max_premium_pct": 0.35,
+            "min_premium_pct": null
+          },
+          "invalidation": "放量跌破0.876(MA20/MA60共振支撑)立即放弃接回",
+          "rationale": "0.877~0.879为日线MA20与MA60双重铁底，回踩该区域且5m绿柱抽脚+重仓股止跌，是极佳的反T闭环或波段低吸盈亏比位置"
+        },
+        {
+          "id": "159558_stop_defense",
+          "enabled": true,
+          "priority": 1,
+          "action_side": "stop",
+          "action_label": "波段防守红线 · 减仓控回撤",
+          "position_sizing": "减仓30%底仓",
+          "scenario": "情景C · 有效跌破MA20/MA60铁底",
+          "time_window": ["10:00", "14:52"],
+          "conditions": {
+            "price_min": null,
+            "price_max": 0.876,
+            "vwap_rel": "below",
+            "m5_macd": "bear_or_turn",
+            "m15_macd": "bear",
+            "flow_guard": "outflow",
+            "max_premium_pct": null,
+            "min_premium_pct": null
+          },
+          "invalidation": "尾盘14:45前快速放量收回0.882上方可暂缓减仓",
+          "rationale": "同时跌破MA20(0.877)与MA60(0.879)且15m空头+重仓主力流出，代表多头蓄势结构破坏，严守波段风控底线防深套"
+        }
+      ]
+    },
+    {
+      "code": "159819",
+      "name": "人工智能ETF易方达",
+      "role": "主升备选观察(需有现金)",
+      "swing_bias": "多头主升 · 乖离健康(仅+2.12%)",
+      "holding_advice": "20日RS超额+8.79%，日线均线1110多头+周线扩张，且MA20乖离仅+2.12%明显优于高乖离的机器人(+8.25%)。严禁追高，若腾出现金后遇缩量回踩1.365~1.385企稳可分批低吸20%。",
+      "key_defense_price": 1.350,
+      "key_target_price": 1.445,
+      "rules": [
+        {
+          "id": "159819_buy_dip",
+          "enabled": true,
+          "priority": 3,
+          "action_side": "buy",
+          "action_label": "备选主升 · 回踩MA5/10低吸",
+          "position_sizing": "20%机动现金(分批)",
+          "scenario": "主升回踩买点(严禁追高)",
+          "time_window": ["09:45", "14:50"],
+          "conditions": {
+            "price_min": 1.362,
+            "price_max": 1.386,
+            "vwap_rel": "any",
+            "m5_macd": "bull_or_turn",
+            "m15_macd": "not_bear",
+            "flow_guard": "not_dump",
+            "max_premium_pct": 0.35,
+            "min_premium_pct": null
+          },
+          "invalidation": "有效跌破MA20(1.350)放弃建仓",
+          "rationale": "多头趋势+周线共振+低乖离，回踩均线企稳或尾盘确认后上车，兼顾T+1安全边际"
+        }
+      ]
+    },
+    {
+      "code": "159530",
+      "name": "机器人ETF易方达",
+      "role": "领涨主线观察(防追高)",
+      "swing_bias": "RS全市场第1(+13.05%) · 但乖离偏高(+8.25%)",
+      "holding_advice": "全市场最强主升龙头，但昨大涨+4.92%后MA20乖离达+8.25%，今日严禁开盘追高接盘！仅在大幅分歧回踩MA5(1.320~1.350)企稳时才考虑低吸。",
+      "key_defense_price": 1.300,
+      "key_target_price": 1.430,
+      "rules": [
+        {
+          "id": "159530_buy_ma5_dip",
+          "enabled": true,
+          "priority": 4,
+          "action_side": "buy",
+          "action_label": "龙头分歧 · 深踩MA5低吸",
+          "position_sizing": "15%~20%机动现金",
+          "scenario": "高乖离龙头仅做回踩低吸",
+          "time_window": ["10:00", "14:50"],
+          "conditions": {
+            "price_min": 1.318,
+            "price_max": 1.352,
+            "vwap_rel": "any",
+            "m5_macd": "bull_or_turn",
+            "m15_macd": "not_bear",
+            "flow_guard": "not_dump",
+            "max_premium_pct": 0.35,
+            "min_premium_pct": null
+          },
+          "invalidation": "高位放量长阴砸破1.300则观望",
+          "rationale": "强势主升第1名只等情绪分歧回踩5日线买点，拒绝在+8.25%高乖离处盲目追高"
+        }
+      ]
+    }
+  ]
+}

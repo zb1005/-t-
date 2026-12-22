@@ -33,8 +33,70 @@ BENCHMARK_INDICES = [
     ("399006", "创业板指", "sz399006"),
     ("000688", "科创50", "sh000688"),
     ("000300", "沪深300", "sh000300"),
+    ("000016", "上证50", "sh000016"),
     ("000852", "中证1000", "sh000852"),
 ]
+
+
+def _compute_weekly_alignment(daily_df: pd.DataFrame) -> Dict[str, Any]:
+    """Derive objective weekly trend / MACD resonance from daily bars (no extra network call)."""
+    if daily_df is None or len(daily_df) < 35:
+        return {"weekly_bull": None, "weekly_status": "样本不足"}
+    w = daily_df.copy()
+    w["dt"] = pd.to_datetime(w["date"], errors="coerce")
+    w = w.dropna(subset=["dt"]).set_index("dt")
+    wk = (
+        w.resample("W-FRI")
+        .agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum", "amount": "sum"})
+        .dropna(subset=["close"])
+        .reset_index()
+    )
+    if len(wk) < 10:
+        return {"weekly_bull": None, "weekly_status": "样本不足"}
+    wk["date"] = wk["dt"].dt.strftime("%Y-%m-%d")
+    wind = compute_macd_frame(wk, is_intraday=False)
+    last = wind.iloc[-1]
+    prev = wind.iloc[-2]
+    above_wma5 = bool(not pd.isna(last["ma5"]) and float(last["close"]) >= float(last["ma5"]))
+    macd_pos = float(last["macd"]) > 0
+    macd_rising = float(last["macd"]) >= float(prev["macd"])
+    weekly_bull = bool(above_wma5 and (macd_pos or macd_rising))
+    if above_wma5 and macd_pos and macd_rising:
+        status = "周线多头扩张"
+    elif above_wma5 and macd_pos:
+        status = "周线多头整理"
+    elif above_wma5:
+        status = "周线站上5周线"
+    elif macd_pos:
+        status = "周线红柱回踩"
+    else:
+        status = "周线偏弱"
+    return {"weekly_bull": weekly_bull, "weekly_status": status}
+
+
+def _describe_swing_stage(
+    price: float,
+    ma5: float,
+    ma10: float,
+    ma20: float,
+    bias_ma20_pct: float,
+    dd_20h_pct: float,
+    rs_20d: float,
+) -> str:
+    """Strictly objective descriptive swing-structure label (NOT a mechanical buy/sell score)."""
+    if price >= ma5 >= ma10 >= ma20:
+        if bias_ma20_pct >= 8.5:
+            return "高位加速·高乖离(防追高)"
+        if rs_20d >= 2.0:
+            return "多头主升·强于大盘"
+        return "多头顺势·乖离适中"
+    if price >= ma20 and ma10 >= ma20:
+        if dd_20h_pct <= -3.0:
+            return "多头回踩MA10/20观察"
+        return "趋势整理·均线支撑"
+    if price < ma10 and price < ma20 and ma5 < ma20:
+        return "空头承压·弱势防守"
+    return "均线纠缠·箱体震荡"
 
 
 def scan_liquid_market_etfs(min_amount_yi: float = 1.0, top_n: int = 30) -> Dict[str, Any]:
@@ -86,11 +148,11 @@ def scan_liquid_market_etfs(min_amount_yi: float = 1.0, top_n: int = 30) -> Dict
 
 
 def scan_sector_trends(use_cache: bool = True) -> List[Dict[str, Any]]:
-    """Compute objective 1d/5d/20d returns, MA alignment, and daily MACD across representative sector ETFs."""
+    """Compute objective 1d/5d/20d returns, RS vs CSI300, MA20 bias, ATR14%, weekly alignment & daily MACD."""
     codes = [x["code"] for x in REPRESENTATIVE_SECTOR_ETFS]
     sec_map = {x["code"]: x["sector"] for x in REPRESENTATIVE_SECTOR_ETFS}
     quotes = fetch_realtime_quotes(codes)
-    start_date = (dt.date.today() - dt.timedelta(days=140)).isoformat()
+    start_date = (dt.date.today() - dt.timedelta(days=180)).isoformat()
 
     daily_map: Dict[str, pd.DataFrame] = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -142,8 +204,13 @@ def scan_sector_trends(use_cache: bool = True) -> List[Dict[str, Any]]:
         ma10 = float(ind["ma10"].iloc[-1])
         ma20 = float(ind["ma20"].iloc[-1])
         ma60 = float(closes.tail(60).mean()) if len(closes) >= 60 else ma20
+        high_20d = float(ind["high"].tail(20).max())
+        bias_ma20 = ((price / ma20 - 1.0) * 100.0) if ma20 > 0 else 0.0
+        dd_20h = ((price / high_20d - 1.0) * 100.0) if high_20d > 0 else 0.0
+        atr14_pct = float(ind["atr_pct"].iloc[-1]) if "atr_pct" in ind.columns else 0.0
         avg20_amt = float(ind["amount"].iloc[:-1].tail(20).mean()) / 1e8 if len(ind) > 5 else 0.0
         amt_today = float(q.get("amount_rmb", 0) or 0) / 1e8
+        wk = _compute_weekly_alignment(d)
 
         ma_stack = f"{int(price > ma5)}{int(ma5 > ma10)}{int(ma10 > ma20)}{int(ma20 > ma60)}"
         rows.append(
@@ -161,48 +228,100 @@ def scan_sector_trends(use_cache: bool = True) -> List[Dict[str, Any]]:
                 "ma5": round(ma5, 4),
                 "ma10": round(ma10, 4),
                 "ma20": round(ma20, 4),
+                "bias_ma20_pct": round(bias_ma20, 2),
+                "dd_from_20h_pct": round(dd_20h, 2),
+                "atr14_pct": round(atr14_pct, 2),
+                "weekly_bull": wk["weekly_bull"],
+                "weekly_status": wk["weekly_status"],
                 "dif": round(float(ind["dif"].iloc[-1]), 5),
                 "macd": round(float(ind["macd"].iloc[-1]), 5),
             }
         )
 
-    rows.sort(key=lambda x: x["pct_20d"], reverse=True)
+    # Compute relative strength (RS) vs CSI300 ETF (510300)
+    bench = next((r for r in rows if r["code"] == "510300"), None)
+    b5 = float(bench["pct_5d"]) if bench else 0.0
+    b20 = float(bench["pct_20d"]) if bench else 0.0
+    for r in rows:
+        r["rs_5d"] = round(float(r["pct_5d"]) - b5, 2)
+        r["rs_20d"] = round(float(r["pct_20d"]) - b20, 2)
+        r["swing_stage_fact"] = _describe_swing_stage(
+            r["price"], r["ma5"], r["ma10"], r["ma20"], r["bias_ma20_pct"], r["dd_from_20h_pct"], r["rs_20d"]
+        )
+
+    rows.sort(key=lambda x: x["rs_20d"], reverse=True)
     return rows
 
 
 def build_daily_review_pack(include_full_market: bool = True, use_cache: bool = True) -> Dict[str, Any]:
-    """Assemble the complete objective data pack for AI pre-market / post-close market review."""
-    # 1. Major A-share indices
+    """Assemble the complete objective data pack for AI pre-market / post-close market & swing review."""
+    # 1. Major A-share indices & total SH+SZ liquidity / style spread
     idx_syms = [s for _, _, s in BENCHMARK_INDICES]
     idx_quotes = fetch_realtime_quotes(idx_syms)
     indices = []
+    idx_by_code: Dict[str, Dict[str, Any]] = {}
     for code, name, sym in BENCHMARK_INDICES:
         q = idx_quotes.get(sym, {})
-        indices.append(
-            {
-                "code": code,
-                "name": name,
-                "price": q.get("price"),
-                "pct_chg": q.get("pct_chg"),
-                "amount_yi": round(float(q.get("amount_rmb", 0) or 0) / 1e8, 1),
-            }
-        )
+        rec = {
+            "code": code,
+            "name": name,
+            "price": q.get("price"),
+            "pct_chg": q.get("pct_chg"),
+            "amount_yi": round(float(q.get("amount_rmb", 0) or 0) / 1e8, 1),
+        }
+        indices.append(rec)
+        idx_by_code[code] = rec
 
-    # 2. National Team (Central Huijin) 5D report
+    sh_amt = float(idx_by_code.get("000001", {}).get("amount_yi") or 0.0)
+    sz_amt = float(idx_by_code.get("399001", {}).get("amount_yi") or 0.0)
+    hs_total_yi = round(sh_amt + sz_amt, 1)
+    csi1000_pct = float(idx_by_code.get("000852", {}).get("pct_chg") or 0.0)
+    sse50_pct = float(idx_by_code.get("000016", {}).get("pct_chg") or 0.0)
+    cyb_pct = float(idx_by_code.get("399006", {}).get("pct_chg") or 0.0)
+    hs300_pct = float(idx_by_code.get("000300", {}).get("pct_chg") or 0.0)
+
+    if hs_total_yi >= 15000:
+        liq_tier = "放量活跃(≥1.5万亿)"
+    elif hs_total_yi >= 10000:
+        liq_tier = "温和充沛(1.0~1.5万亿)"
+    elif hs_total_yi > 0:
+        liq_tier = "缩量存量(<1.0万亿)"
+    else:
+        liq_tier = "盘前/无成交"
+
+    market_liquidity = {
+        "sh_amount_yi": sh_amt,
+        "sz_amount_yi": sz_amt,
+        "hs_total_amount_yi": hs_total_yi,
+        "liquidity_tier": liq_tier,
+        "csi1000_vs_sse50_pct": round(csi1000_pct - sse50_pct, 2),
+        "cyb_vs_hs300_pct": round(cyb_pct - hs300_pct, 2),
+    }
+
+    # 2. National Team (Central Huijin) 5D report & risk-appetite climate
     national_team = analyze_national_team(use_cache=use_cache)
 
-    # 3. Representative sector trends
+    # 3. Representative sector trends (now with RS, MA20 bias, weekly resonance, ATR14%)
     sector_trends = scan_sector_trends(use_cache=use_cache)
+    sector_by_code = {s["code"]: s for s in sector_trends}
 
     # 4. Full-market liquid ETF movers (optional for fast mode)
     full_market = scan_liquid_market_etfs(min_amount_yi=1.0, top_n=25) if include_full_market else None
 
     # 5. Deep structure for every ETF in user's portfolio / watchlist
+    from etf_t.analysis.capital_flow import build_multiday_flow_review
+
     port = load_portfolio()
     watched_reports = []
     for item in port["items"]:
         wb = build_macd_workbench(item["code"], timeframe="5m", use_cache=use_cache)
-        # Keep compact summary without huge chart arrays for JSON review pack
+        sec_info = sector_by_code.get(item["code"], {})
+        try:
+            hist_10d = build_multiday_flow_review(item["code"], days=10)
+            flow_10d_summary = hist_10d.get("summary")
+        except Exception:
+            flow_10d_summary = None
+
         watched_reports.append(
             {
                 "code": wb["code"],
@@ -211,7 +330,19 @@ def build_daily_review_pack(include_full_market: bool = True, use_cache: bool = 
                 "position": wb["position"],
                 "capability": wb["capability"],
                 "mtf_macd": wb["mtf_macd"],
+                "daily_trend_context": wb.get("daily_trend_context"),
                 "key_levels": wb["key_levels"],
+                "swing_metrics": {
+                    "rs_5d": sec_info.get("rs_5d"),
+                    "rs_20d": sec_info.get("rs_20d"),
+                    "bias_ma20_pct": sec_info.get("bias_ma20_pct"),
+                    "dd_from_20h_pct": sec_info.get("dd_from_20h_pct"),
+                    "atr14_pct": sec_info.get("atr14_pct"),
+                    "weekly_status": sec_info.get("weekly_status"),
+                    "swing_stage_fact": sec_info.get("swing_stage_fact"),
+                    "flow_10d_summary": flow_10d_summary,
+                },
+                "capital_flow_diagnosis": (wb.get("capital_flow") or {}).get("diagnosis"),
                 "trend_guard": wb["trend_guard"],
                 "iopv_warning": wb["iopv_warning"],
                 "leaders": wb["leaders"],
@@ -219,13 +350,24 @@ def build_daily_review_pack(include_full_market: bool = True, use_cache: bool = 
             }
         )
 
+    # Include current/previous daily plan so AI review can audit yesterday's accuracy
+    current_plan = None
+    try:
+        from etf_t.analysis.plan_monitor import load_daily_plan
+
+        current_plan = load_daily_plan()
+    except Exception:
+        current_plan = None
+
     return {
         "generated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "trade_date": national_team["trade_date"],
         "indices": indices,
+        "market_liquidity": market_liquidity,
         "national_team": national_team,
         "sector_trends": sector_trends,
         "full_market": full_market,
         "portfolio_account": port["account"],
         "watched_etfs": watched_reports,
+        "existing_daily_plan": current_plan,
     }

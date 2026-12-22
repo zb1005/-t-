@@ -204,8 +204,12 @@ def _fetch_tencent_qfq_daily(
     return df
 
 
+_AKSHARE_V8_LOCK = threading.Lock()
+
+
 def _fetch_sina_daily(full_sym: str, start_date: str = "2023-01-01") -> pd.DataFrame:
-    df = ak.fund_etf_hist_sina(symbol=full_sym)
+    with _AKSHARE_V8_LOCK:
+        df = ak.fund_etf_hist_sina(symbol=full_sym)
     if df is None or df.empty:
         return pd.DataFrame()
     out = df.copy()
@@ -227,7 +231,7 @@ def fetch_daily_etf(
     use_cache: bool = True,
     max_cache_age_hours: float = 12.0,
 ) -> pd.DataFrame:
-    """Fetch forward-adjusted daily ETF OHLCV + exact RMB turnover, backed by Parquet cache."""
+    """Fetch forward-adjusted daily ETF OHLCV + RMB turnover, backed by Parquet cache."""
     cache_path = DAILY_DIR / f"{code}.parquet"
     if use_cache and cache_path.exists():
         age_hours = (time.time() - cache_path.stat().st_mtime) / 3600.0
@@ -248,23 +252,13 @@ def fetch_daily_etf(
     except Exception as exc:
         logger.debug("Tencent qfq daily failed for %s: %s", code, exc)
 
-    try:
-        sina_df = _fetch_sina_daily(fsym, start_date=start_date)
-    except Exception as exc:
-        logger.debug("Sina daily failed for %s: %s", code, exc)
+    if qfq_df.empty:
+        try:
+            sina_df = _fetch_sina_daily(fsym, start_date=start_date)
+        except Exception as exc:
+            logger.debug("Sina daily failed for %s: %s", code, exc)
 
-    if not qfq_df.empty and not sina_df.empty:
-        merged = qfq_df.merge(
-            sina_df[["date", "amount", "volume"]].rename(
-                columns={"amount": "sina_amount", "volume": "sina_volume"}
-            ),
-            on="date",
-            how="left",
-        )
-        merged["amount"] = merged["sina_amount"].fillna(merged["amount"])
-        merged["volume"] = merged["sina_volume"].fillna(merged["volume"])
-        df = merged[["date", "open", "high", "low", "close", "volume", "amount"]].copy()
-    elif not qfq_df.empty:
+    if not qfq_df.empty:
         df = qfq_df
     elif not sina_df.empty:
         df = sina_df

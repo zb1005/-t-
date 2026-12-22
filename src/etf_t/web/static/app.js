@@ -140,6 +140,9 @@
       sell: { wave: "triangle", notes: [880.0, 698.46, 523.25], gap: 0.13, dur: 0.22, gain: 0.18 }, // Descending chime: 高抛 / 诱多
       warn: { wave: "sine", notes: [740.0, 740.0], gap: 0.18, dur: 0.18, gain: 0.16 },              // Double pulse: 折溢价/单边保护
       test: { wave: "sine", notes: [587.33, 880.0], gap: 0.14, dur: 0.20, gain: 0.16 },
+      plan_buy: { wave: "triangle", notes: [523.25, 659.25, 783.99, 1046.5], gap: 0.12, dur: 0.24, gain: 0.22 },
+      plan_sell: { wave: "triangle", notes: [1046.5, 783.99, 659.25, 523.25], gap: 0.12, dur: 0.24, gain: 0.22 },
+      plan_stop: { wave: "sawtooth", notes: [880.0, 622.25, 880.0, 622.25], gap: 0.14, dur: 0.22, gain: 0.18 },
     };
     const cfg = patterns[kind] || patterns.buy;
     const now = ctx.currentTime + 0.02;
@@ -238,7 +241,7 @@
     if (state.seenAlertKeys.has(alertObj.signal_key)) return;
     state.seenAlertKeys.add(alertObj.signal_key);
 
-    playAlertSound(alertObj.side);
+    playAlertSound(alertObj.sound_kind || alertObj.side);
     const pricePart = alertObj.price ? ` @ ${fmtNum(alertObj.price, 3)}` : "";
     showToast(alertObj.side, `${alertObj.code} ${alertObj.title}${pricePart}`, alertObj.reason || alertObj.flow_tag || "");
 
@@ -471,12 +474,12 @@
     const t0 = performance.now();
     try {
       if (state.activeTab === "macd") {
-        // Every ~15s do a quiet full K-line/MACD refresh; every 2s/5s tick hit ultra-fast live-tick!
+        // Every ~15s do a quiet full K-line/MACD refresh; every 2s/5s tick hit ultra-fast live-tick + AI Plan monitor!
         const fullEvery = state.refreshMs <= 2500 ? 8 : state.refreshMs <= 6000 ? 4 : 1;
         if (state.tickCounter % fullEvery === 0) {
-          await loadWorkbench(true);
+          await Promise.all([loadWorkbench(true), loadDailyPlan(false)]);
         } else {
-          await loadFastLiveTick();
+          await Promise.all([loadFastLiveTick(), loadDailyPlan(false)]);
         }
       } else if (state.activeTab === "huijin") {
         const d = await apiJson("/api/national-team/live", {}, 12000);
@@ -1013,6 +1016,26 @@
       itemStyle: { color: v >= 0 ? "#c43131" : "#127c56" },
     }));
 
+    const planMarkLines = [];
+    if (d.ai_plan) {
+      if (d.ai_plan.key_defense_price) {
+        planMarkLines.push({
+          yAxis: Number(d.ai_plan.key_defense_price),
+          name: "AI波段防守线",
+          lineStyle: { color: "#127c56", width: 1.5, type: "dashed" },
+          label: { formatter: `AI防守线 ${Number(d.ai_plan.key_defense_price).toFixed(3)}`, color: "#127c56", fontSize: 10, position: "insideEndBottom" },
+        });
+      }
+      if (d.ai_plan.key_target_price) {
+        planMarkLines.push({
+          yAxis: Number(d.ai_plan.key_target_price),
+          name: "AI波段目标位",
+          lineStyle: { color: "#c43131", width: 1.5, type: "dashed" },
+          label: { formatter: `AI目标位 ${Number(d.ai_plan.key_target_price).toFixed(3)}`, color: "#c43131", fontSize: 10, position: "insideEndTop" },
+        });
+      }
+    }
+
     const isIntraday = d.timeframe !== "daily";
     chart.setOption(
       {
@@ -1044,6 +1067,7 @@
             data: c.candles || [],
             itemStyle: { color: "#c43131", color0: "#127c56", borderColor: "#c43131", borderColor0: "#127c56" },
             markPoint: { data: markPoints },
+            markLine: planMarkLines.length ? { symbol: ["none", "none"], silent: true, data: planMarkLines } : undefined,
           },
           { name: isIntraday ? "VWAP" : "MA5", type: "line", data: isIntraday ? c.vwap : c.ma5, showSymbol: false, lineStyle: { width: 1.8, color: "#c58a17" } },
           { name: "BOLL上轨", type: "line", data: c.boll_up, showSymbol: false, lineStyle: { width: 1, type: "dashed", color: "#6b88a8" } },
@@ -1870,13 +1894,25 @@
     $("refreshBtn").addEventListener("click", async () => {
       await loadPortfolio();
       if (state.activeTab === "macd") {
-        await loadWorkbench(true);
+        await Promise.all([loadWorkbench(true), loadDailyPlan(false)]);
         if (state.multiDayOpen) await loadMultiDayFlow(true);
       }
       if (state.activeTab === "huijin") await loadNationalTeam(true);
       if (state.activeTab === "market") await loadMarketScan(true);
       if (state.activeTab === "archive") await loadArchiveList(state.activeArchiveDate);
     });
+
+    if ($("syncAiPlanBtn")) {
+      $("syncAiPlanBtn").addEventListener("click", () => syncDailyPlanNow());
+    }
+    if ($("toggleAiPlanBodyBtn")) {
+      $("toggleAiPlanBodyBtn").addEventListener("click", () => {
+        const body = $("aiPlanBody");
+        if (!body) return;
+        const hidden = body.classList.toggle("hidden");
+        $("toggleAiPlanBodyBtn").textContent = hidden ? "展开" : "收起";
+      });
+    }
 
     $("tfButtons").querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1945,7 +1981,7 @@
       $("portfolioForm").classList.add("hidden");
       state.activeCode = payload.code;
       await loadPortfolio();
-      await loadWorkbench(true);
+      await Promise.all([loadWorkbench(true), loadDailyPlan(false)]);
     });
 
     $("saveCashBtn").addEventListener("click", async () => {
@@ -1956,7 +1992,7 @@
         body: JSON.stringify({ available_cash: cash }),
       });
       await loadPortfolio();
-      await loadWorkbench(true);
+      await Promise.all([loadWorkbench(true), loadDailyPlan(false)]);
     });
 
     ["calcSellPrice", "calcBuyPrice", "calcShares", "calcBaseShares"].forEach((id) => {
@@ -1973,12 +2009,248 @@
     });
   }
 
+  /* ==================== AI DAILY SWING BATTLE PLAN & 2S MONITOR ==================== */
+  async function loadDailyPlan(syncNow = false) {
+    try {
+      const url = syncNow ? "/api/daily-plan?sync=true" : "/api/daily-plan";
+      const plan = await apiJson(url, {}, 10000);
+      state.dailyPlan = plan;
+      renderDailyPlan(plan);
+      // Fire unmistakable Web Audio + Toast + Alert Log whenever an AI Plan rule triggers live!
+      (plan.triggered_signals || []).forEach((sig) => {
+        if (!sig || !sig.signal_key) return;
+        const aside = String(sig.action_side || sig.side || "buy");
+        const soundKind = aside === "stop" ? "plan_stop" : aside === "sell" ? "plan_sell" : "plan_buy";
+        fireIntradayAlert({
+          date: plan.trade_date || todayIsoLocal(),
+          code: sig.code,
+          name: sig.name || "",
+          signal_key: sig.signal_key,
+          side: sig.side || "warn",
+          sound_kind: soundKind,
+          title: sig.title || sig.badge || "触发 AI 交易指引",
+          price: sig.price ?? null,
+          flow_tag: "AI每日指引",
+          reason: sig.reason || "",
+        });
+      });
+    } catch (err) {
+      console.warn("Load daily plan warning:", err);
+    }
+  }
+
+  async function syncDailyPlanNow() {
+    const btn = $("syncAiPlanBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "同步中…";
+    }
+    try {
+      const res = await apiJson("/api/daily-plan/sync", { method: "POST" }, 15000);
+      const syncMsg = res.sync?.last_message || "同步完成";
+      if (res.plan) {
+        state.dailyPlan = res.plan;
+        renderDailyPlan(res.plan);
+      }
+      showToast(res.ok ? "buy" : "warn", "AI 交易指引同步", syncMsg);
+      await loadWorkbench(false);
+    } catch (err) {
+      showToast("warn", "同步 AI 指引失败", String(err?.message || err));
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔄 同步最新AI指引";
+      }
+    }
+  }
+
+  function renderDailyPlan(plan) {
+    if (!plan || !$("aiPlanRegimeBox")) return;
+    const mr = plan.market_regime || {};
+    const sc = plan.summary_counts || {};
+    const ss = plan.sync_state || {};
+    const audit = plan.yesterday_audit || {};
+
+    if ($("aiPlanDateBadge")) {
+      $("aiPlanDateBadge").textContent = `${plan.trade_date || "--"} · ${plan.session_tag || "AI指引"}`;
+    }
+    if ($("aiPlanCapBadge")) {
+      const cap = mr.position_cap_pct !== undefined && mr.position_cap_pct !== null ? `${mr.position_cap_pct}%` : "--";
+      $("aiPlanCapBadge").textContent = `建议总仓位上限 ${cap}`;
+    }
+    if ($("aiPlanCountBadge")) {
+      const tr = Number(sc.triggered || 0);
+      const ap = Number(sc.approaching || 0);
+      const tot = Number(sc.total_rules || 0);
+      const badge = $("aiPlanCountBadge");
+      badge.textContent = tr > 0 ? `⚡ 已触发 ${tr} 条!` : ap > 0 ? `⏳ 接近 ${ap} / ${tot} 条` : `${tot} 条监控中`;
+      badge.className = `diag-badge ${tr > 0 ? "bull_dip" : ap > 0 ? "warm" : "neutral"}`;
+    }
+    if ($("aiPlanSyncMeta")) {
+      const gen = plan.generated_at ? `指引生成 ${plan.generated_at}` : "";
+      const syncAt = ss.last_sync_at ? ` · 远端同步 ${ss.last_sync_at}` : "";
+      $("aiPlanSyncMeta").textContent = `${gen}${syncAt} · 实时评估 ${plan.evaluated_at || "--"}`;
+    }
+
+    const overnightHtml = mr.overnight_note
+      ? `<div class="muted" style="margin-top:4px;"><strong>隔夜/催化：</strong>${escHtml(mr.overnight_note)}</div>`
+      : "";
+    const auditHtml = audit.lesson
+      ? `<div class="muted" style="margin-top:4px;"><strong>昨日复盘 (${escHtml(audit.prev_date || "--")} · ${escHtml(audit.verdict || "--")})：</strong>${escHtml(audit.lesson)}</div>`
+      : "";
+    $("aiPlanRegimeBox").innerHTML = `
+      <div class="ai-plan-regime-meta">
+        <span><strong>大盘与波段定调：</strong>${escHtml(mr.stance || "--")}</span>
+        <span><strong>汇金风偏：</strong>${escHtml(mr.huijin_climate || "--")}</span>
+      </div>
+      <div>${escHtml(mr.summary || "暂无指引摘要")}</div>
+      ${overnightHtml}
+      ${auditHtml}
+    `;
+
+    const etfs = plan.etf_plans || [];
+    const watchedSet = new Set((state.portfolio?.items || []).map((x) => x.code));
+    if (!etfs.length) {
+      $("aiPlanEtfsContainer").innerHTML = `<div class="muted small">当前无可执行 ETF 条件计划，点击右上角「同步最新AI指引」获取 Neon 盘后/盘前推送。</div>`;
+      return;
+    }
+
+    const statusLabelMap = {
+      triggered: "⚡ 满足条件 · 立即执行",
+      approaching: "⏳ 接近触发区间",
+      waiting: "盯盘等待中",
+      waiting_open: "休市 / 等待开盘",
+      blocked_t1: "T+1 / 空仓禁卖",
+      disabled: "已暂停监控",
+    };
+
+    $("aiPlanEtfsContainer").innerHTML = etfs
+      .map((ep) => {
+        const px = Number(ep.live_price || 0);
+        const pct = Number(ep.live_pct_chg || 0);
+        const inWatch = watchedSet.has(ep.code);
+        const defTxt = ep.key_defense_price ? `防守红线 ${Number(ep.key_defense_price).toFixed(3)}` : "";
+        const tgtTxt = ep.key_target_price ? `目标位 ${Number(ep.key_target_price).toFixed(3)}` : "";
+        const rulesHtml = (ep.rules || [])
+          .map((r) => {
+            const st = r.status || "waiting";
+            const sideCls = r.action_side === "sell" ? "side-sell" : r.action_side === "stop" ? "side-stop" : "side-buy";
+            const checksHtml = (r.checks || [])
+              .map(
+                (ck) =>
+                  `<span class="plan-check-chip ${ck.passed ? "ok" : "no"}" title="${escHtml(ck.detail || "")}">${ck.passed ? "✓" : "○"} ${escHtml(ck.name)}</span>`
+              )
+              .join("");
+            const distTxt =
+              r.distance_pct === 0
+                ? `<strong class="up">已入价位区</strong>`
+                : r.distance_pct !== null && r.distance_pct !== undefined
+                ? `<span class="num muted">距触发 ${fmtPct(r.distance_pct, 2)}</span>`
+                : "";
+            return `
+              <div class="plan-rule-card ${escHtml(st)} ${sideCls}">
+                <div class="plan-rule-top">
+                  <div>
+                    <span class="plan-status-pill ${escHtml(st)} ${sideCls}">${escHtml(statusLabelMap[st] || st)}</span>
+                    <strong style="margin-left:5px;">${escHtml(r.action_label || "")}</strong>
+                    <span class="muted">(${escHtml(r.position_sizing || "")})</span>
+                  </div>
+                  <button class="btn btn-ghost btn-xs plan-toggle-btn" type="button"
+                    data-code="${escHtml(ep.code)}" data-rule-id="${escHtml(r.id)}" data-next="${r.enabled ? "false" : "true"}">
+                    ${r.enabled ? "暂停" : "启用"}
+                  </button>
+                </div>
+                <div class="small"><strong>${escHtml(r.scenario || "")}</strong> ${distTxt}</div>
+                <div class="plan-checks">${checksHtml}</div>
+                <div class="small muted">${escHtml(r.rationale || "")}</div>
+                ${r.invalidation ? `<div class="small" style="color:var(--warn);margin-top:3px;">红线：${escHtml(r.invalidation)}</div>` : ""}
+              </div>`;
+          })
+          .join("");
+
+        return `
+          <div class="plan-etf-block">
+            <div class="plan-etf-head">
+              <div>
+                <strong>${escHtml(ep.code)} ${escHtml(ep.name || "")}</strong>
+                <span class="arch-badge ok" style="margin-left:6px;">${escHtml(ep.role || "观察")}</span>
+                <span class="arch-badge" style="margin-left:4px;">${escHtml(ep.swing_bias || "--")}</span>
+                <span class="num ${clsChg(pct)}" style="margin-left:8px;font-weight:700;">${px > 0 ? `${px.toFixed(3)} (${fmtPct(pct)})` : "--"}</span>
+                <span class="muted small" style="margin-left:8px;">${escHtml([defTxt, tgtTxt].filter(Boolean).join(" ｜ "))}</span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-ghost btn-xs plan-focus-btn" type="button" data-code="${escHtml(ep.code)}">切到K线</button>
+                ${
+                  inWatch
+                    ? ""
+                    : `<button class="btn btn-xs btn-primary plan-add-watch-btn" type="button" data-code="${escHtml(ep.code)}" data-name="${escHtml(ep.name || "")}">+加入自选盯盘</button>`
+                }
+              </div>
+            </div>
+            <div class="plan-etf-advice">${escHtml(ep.holding_advice || "")}</div>
+            <div class="plan-rules-grid">${rulesHtml}</div>
+          </div>`;
+      })
+      .join("");
+
+    // Bind dynamic buttons
+    $("aiPlanEtfsContainer").querySelectorAll(".plan-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const res = await apiJson("/api/daily-plan/rule/toggle", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: btn.dataset.code,
+              rule_id: btn.dataset.ruleId,
+              enabled: btn.dataset.next === "true",
+            }),
+          });
+          if (res.plan) renderDailyPlan(res.plan);
+        } catch (err) {
+          showToast("warn", "切换规则状态失败", String(err?.message || err));
+        }
+      });
+    });
+
+    $("aiPlanEtfsContainer").querySelectorAll(".plan-focus-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.activeCode = btn.dataset.code;
+        await loadWorkbench(false);
+      });
+    });
+
+    $("aiPlanEtfsContainer").querySelectorAll(".plan-add-watch-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await apiJson("/api/portfolio/item", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: btn.dataset.code,
+              name: btn.dataset.name || null,
+              held_shares: 0,
+              sellable_shares: 0,
+              avg_cost: 0,
+              note: "AI波段主升备选观察",
+            }),
+          });
+          showToast("buy", `已加入自选监控`, `${btn.dataset.code} ${btn.dataset.name || ""} 已加入桌面悬浮窗与自选盯盘列表。`);
+          await loadPortfolio();
+          await loadDailyPlan(false);
+        } catch (err) {
+          showToast("warn", "加入自选失败", String(err?.message || err));
+        }
+      });
+    });
+  }
+
   async function init() {
     syncAudioUi();
     bindEvents();
     await loadPortfolio();
     await loadTodayAlerts();
-    await loadWorkbench(false);
+    await Promise.all([loadWorkbench(false), loadDailyPlan(false)]);
     recalcTTrade();
     setRefreshFreq(5000); // Default to 5s live refresh; user can switch to 2s / 15s / pause anytime
   }

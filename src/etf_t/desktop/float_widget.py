@@ -279,6 +279,9 @@ class FloatingEtfMonitor:
         self.web_btn = tk.Button(self.header_frame, text="Web", command=self.open_web, **{**btn_cfg, "fg": COLORS["accent"]})
         self.web_btn.pack(side="right", padx=(3, 0))
 
+        self.sync_btn = tk.Button(self.header_frame, text="同步AI", command=self.sync_plan_now, **{**btn_cfg, "fg": COLORS["warn"]})
+        self.sync_btn.pack(side="right", padx=(3, 0))
+
         self.alpha_btn = tk.Button(self.header_frame, text="透", command=self.cycle_alpha, **btn_cfg)
         self.alpha_btn.pack(side="right", padx=(3, 0))
 
@@ -304,7 +307,7 @@ class FloatingEtfMonitor:
             ("现价 / 涨跌%", 15, "e"),
             ("做T卖出(高抛)", 17, "e"),
             ("做T买入(低吸/接回)", 17, "e"),
-            ("实时信号 / 资金", 18, "w"),
+            ("AI指引 / 实时信号", 20, "w"),
         ]
         for txt, width, anchor in cols:
             lbl = tk.Label(
@@ -353,6 +356,7 @@ class FloatingEtfMonitor:
         tk = self.tk
         self.menu = tk.Menu(self.root, tearoff=0, bg="#222732", fg=COLORS["fg"], activebackground="#343d4e", activeforeground="#ffffff")
         self.menu.add_command(label="隐藏为角落小圆点（双击）", command=self.hide_to_dot)
+        self.menu.add_command(label="同步最新 AI 交易指引", command=self.sync_plan_now)
         self.menu.add_command(label="打开完整 Web 看板", command=self.open_web)
         self.menu.add_separator()
         self.menu.add_command(label="刷新频率：2秒", command=lambda: self.set_refresh(2))
@@ -371,6 +375,7 @@ class FloatingEtfMonitor:
 
         self.dot_menu = tk.Menu(self.root, tearoff=0, bg="#222732", fg=COLORS["fg"], activebackground="#343d4e", activeforeground="#ffffff")
         self.dot_menu.add_command(label="展开 ETF 悬浮窗（双击小圆点）", command=self.show_from_dot)
+        self.dot_menu.add_command(label="同步最新 AI 交易指引", command=self.sync_plan_now)
         self.dot_menu.add_command(label="打开完整 Web 看板", command=self.open_web)
         self.dot_menu.add_command(label="开关声音提醒", command=self.toggle_audio)
         self.dot_menu.add_separator()
@@ -542,6 +547,24 @@ class FloatingEtfMonitor:
     def open_web(self) -> None:
         webbrowser.open(self.base_url)
 
+    def sync_plan_now(self) -> None:
+        """Trigger immediate conflict-free sync of AI daily plan from GitHub without blocking UI."""
+        self.footer_lbl.configure(text="正在同步远端最新 AI 交易指引…", fg=COLORS["warn"])
+
+        def _do() -> None:
+            try:
+                r = self._local_sess.post(f"{self.base_url}/api/daily-plan/sync", timeout=14.0)
+                if r.status_code == 200:
+                    msg = (r.json().get("sync") or {}).get("last_message") or "同步完成"
+                    self.root.after(0, lambda m=msg: self.footer_lbl.configure(text=f"AI指引同步: {m} · 双击隐藏", fg=COLORS["down"]))
+                    self._poll_wake.set()
+                else:
+                    self.root.after(0, lambda: self.footer_lbl.configure(text=f"同步失败 HTTP {r.status_code}", fg=COLORS["up"]))
+            except Exception as exc:
+                self.root.after(0, lambda e=type(exc).__name__: self.footer_lbl.configure(text=f"同步异常: {e}", fg=COLORS["up"]))
+
+        threading.Thread(target=_do, daemon=True, name="float-plan-sync").start()
+
     def quit_app(self) -> None:
         self.running = False
         self._poll_wake.set()
@@ -649,7 +672,7 @@ class FloatingEtfMonitor:
             c_price = tk.Label(fr, width=15, anchor="e", bg=bg, fg=COLORS["fg"], font=self.font_num)
             c_sell = tk.Label(fr, width=17, anchor="e", bg=bg, fg=COLORS["down"], font=self.font_num)
             c_buy = tk.Label(fr, width=17, anchor="e", bg=bg, fg=COLORS["up"], font=self.font_num)
-            c_sig = tk.Label(fr, width=18, anchor="w", bg=bg, fg=COLORS["muted"], font=self.font_sm)
+            c_sig = tk.Label(fr, width=20, anchor="w", bg=bg, fg=COLORS["muted"], font=self.font_sm)
 
             for w in (c_name, c_price, c_sell, c_buy, c_sig):
                 w.pack(side="left", padx=2)
@@ -684,6 +707,19 @@ class FloatingEtfMonitor:
         if h_short:
             self.huijin_lbl.configure(text=f"  {h_short}", fg=h_color)
 
+        ps = data.get("plan_summary") or {}
+        if ps.get("total_rules"):
+            tr_n = int(ps.get("triggered") or 0)
+            ap_n = int(ps.get("approaching") or 0)
+            cap_p = ps.get("position_cap_pct")
+            cap_s = f"仓位上限{cap_p}% · " if cap_p is not None else ""
+            stat_s = f"⚡已触发{tr_n}条!" if tr_n else (f"接近{ap_n}条" if ap_n else f"{ps['total_rules']}条监控中")
+            f_col = COLORS["up"] if tr_n else (COLORS["warn"] if ap_n else "#7d889c")
+            self.footer_lbl.configure(
+                text=f"AI指引 {ps.get('trade_date', '')} {ps.get('session_tag', '')} · {cap_s}{stat_s} · 双击隐藏",
+                fg=f_col,
+            )
+
         items = data.get("items") or []
         self._ensure_row_count(len(items))
 
@@ -698,7 +734,7 @@ class FloatingEtfMonitor:
             tl = row.get("t_levels") or {}
             sig = row.get("signal")
 
-            # Trigger sound + flash + persistent log on new valid T signals (strictly T+1 filtered by backend)
+            # Trigger sound + flash + persistent log on new valid T / AI Plan signals (strictly T+1 filtered)
             if sig and sig.get("signal_key"):
                 skey = str(sig["signal_key"])
                 if skey not in self.seen_alert_keys:
@@ -706,9 +742,14 @@ class FloatingEtfMonitor:
                     side = str(sig.get("side") or "warn")
                     if self._initial_seed_done:
                         if self.audio_enabled:
-                            play_chime(side)
-                        self.alert_flash_until[code] = (now + 8.0, side)
-                        self.dot_flash_until = now + 10.0
+                            if sig.get("is_plan"):
+                                aside = str(sig.get("action_side") or side)
+                                chime_k = "plan_stop" if aside == "stop" else ("plan_sell" if aside == "sell" else "plan_buy")
+                                play_chime(chime_k)
+                            else:
+                                play_chime(side)
+                        self.alert_flash_until[code] = (now + 10.0 if sig.get("is_plan") else now + 8.0, side)
+                        self.dot_flash_until = now + (14.0 if sig.get("is_plan") else 10.0)
                         self.dot_flash_color = COLORS["up"] if side == "buy" else (COLORS["down"] if side == "sell" else COLORS["warn"])
                         self._persist_alert_async(row, sig)
 
@@ -735,11 +776,16 @@ class FloatingEtfMonitor:
             if sig:
                 side = sig.get("side")
                 s_col = COLORS["down"] if side == "sell" else (COLORS["up"] if side == "buy" else COLORS["warn"])
-                rw["sig"].configure(text=sig.get("badge", ""), fg=s_col)
+                rw["sig"].configure(text=str(sig.get("badge", ""))[:18], fg=s_col)
             else:
-                main_w = float(row.get("leaders_main_net_wan") or 0.0)
-                f_txt = f"主力{main_w:+.0f}万" if abs(main_w) >= 1.0 else (row.get("m5_status") or "待机")
-                rw["sig"].configure(text=f_txt[:14], fg=COLORS["muted"])
+                p_hint = str(row.get("plan_hint") or "")
+                if p_hint:
+                    p_col = COLORS["warn"] if p_hint.startswith("接近") else "#9ca8bc"
+                    rw["sig"].configure(text=p_hint[:18], fg=p_col)
+                else:
+                    main_w = float(row.get("leaders_main_net_wan") or 0.0)
+                    f_txt = f"主力{main_w:+.0f}万" if abs(main_w) >= 1.0 else (row.get("m5_status") or "待机")
+                    rw["sig"].configure(text=f_txt[:16], fg=COLORS["muted"])
 
             # Row background flash if recently triggered
             flash = self.alert_flash_until.get(code)

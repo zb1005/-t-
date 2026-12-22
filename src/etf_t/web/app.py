@@ -19,6 +19,12 @@ from etf_t.analysis.capital_flow import build_multiday_flow_review
 from etf_t.analysis.macd_t import build_fast_live_tick, build_float_feed, build_macd_workbench
 from etf_t.analysis.market_pack import scan_sector_trends
 from etf_t.analysis.national_team import analyze_national_team, refresh_national_team_live
+from etf_t.analysis.plan_monitor import (
+    evaluate_daily_plan_live,
+    save_daily_plan,
+    sync_daily_plan_from_remote,
+    toggle_plan_rule,
+)
 from etf_t.data.fetcher import fetch_realtime_quotes, run_source_diagnostics
 from etf_t.data.portfolio import (
     load_portfolio,
@@ -39,9 +45,9 @@ from etf_t.data.recorder import (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
-    title="A股ETF MACD做T、桌面悬浮窗、声音提醒、双引擎资金流与2年国家队仓位",
-    description="20万·万0.5免5·经典MACD多周期盘中做T声音提醒 + Windows置顶悬浮窗 + 双引擎资金穿透 + 汇金20日/1年/2年仓位演变 + 每日数据存档与复盘日志",
-    version="2.4.0",
+    title="A股ETF AI波段交易指引、MACD做T、桌面悬浮窗与2年国家队仓位",
+    description="20万·万0.5免5·Neon AI每日波段指引与2秒级执行监视 + 经典MACD双周期做T + Windows置顶悬浮窗 + 双引擎资金穿透 + 汇金2年仓位气候",
+    version="2.5.0",
 )
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -132,7 +138,7 @@ def favicon() -> Response:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.4.0"}
+    return {"status": "ok", "version": "2.5.0"}
 
 
 @app.get("/api/diagnostics")
@@ -249,6 +255,51 @@ def api_live_tick(code: str) -> JSONResponse:
 def api_float_feed() -> JSONResponse:
     """Ultra-fast multi-ETF feed for the Windows always-on-top desktop floating monitor & Web PiP."""
     return _safe_json_response(build_float_feed())
+
+
+class PlanRuleTogglePayload(BaseModel):
+    code: str
+    rule_id: str
+    enabled: bool
+
+
+@app.get("/api/daily-plan")
+def api_get_daily_plan(sync: bool = Query(default=False)) -> JSONResponse:
+    """Return active AI daily swing & intraday battle plan with real-time per-condition evaluation."""
+    if sync:
+        sync_daily_plan_from_remote(force=False)
+    return _safe_json_response(evaluate_daily_plan_live(auto_sync=not sync))
+
+
+@app.post("/api/daily-plan/sync")
+def api_sync_daily_plan(force: bool = Query(default=False)) -> JSONResponse:
+    """Conflict-free remote sync of `config/daily_plan.json` from GitHub origin/main."""
+    sync_res = sync_daily_plan_from_remote(force=force)
+    _CACHE.clear()
+    evaluated = evaluate_daily_plan_live(auto_sync=False)
+    return _safe_json_response({"ok": sync_res.get("last_status") != "error", "sync": sync_res, "plan": evaluated})
+
+
+@app.post("/api/daily-plan")
+def api_save_daily_plan(payload: Dict[str, Any]) -> JSONResponse:
+    """Save or import a custom/pasted AI daily plan JSON."""
+    try:
+        saved = save_daily_plan(payload, archive=True)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _CACHE.clear()
+    return _safe_json_response({"ok": True, "plan": evaluate_daily_plan_live(plan=saved, auto_sync=False)})
+
+
+@app.post("/api/daily-plan/rule/toggle")
+def api_toggle_plan_rule(payload: PlanRuleTogglePayload) -> JSONResponse:
+    """Toggle a single AI daily plan rule on/off."""
+    try:
+        saved = toggle_plan_rule(payload.code, payload.rule_id, payload.enabled)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    _CACHE.clear()
+    return _safe_json_response({"ok": True, "plan": evaluate_daily_plan_live(plan=saved, auto_sync=False)})
 
 
 @app.get("/api/flow-history/{code}")

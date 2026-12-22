@@ -1018,8 +1018,22 @@ def build_macd_workbench(
         }
 
     from etf_t.analysis.capital_flow import build_live_capital_flow
+    from etf_t.analysis.plan_monitor import evaluate_daily_plan_live
 
     cap_flow = build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=15.0)
+
+    ai_plan_item: Optional[Dict[str, Any]] = None
+    try:
+        full_plan = evaluate_daily_plan_live(
+            quotes=quotes,
+            structs={code: {"m5_state": mtf["5m"], "m15_state": mtf["15m"]}},
+            capital_flows={code: cap_flow},
+            caps={code: cap},
+            auto_sync=True,
+        )
+        ai_plan_item = next((ep for ep in full_plan.get("etf_plans") or [] if ep.get("code") == code), None)
+    except Exception:
+        ai_plan_item = None
 
     return {
         "code": code,
@@ -1038,6 +1052,7 @@ def build_macd_workbench(
         "key_levels": key_levels,
         "leaders": leaders,
         "capital_flow": cap_flow,
+        "ai_plan": ai_plan_item,
         "chart": {
             "times": times,
             "candles": candles,
@@ -1406,7 +1421,7 @@ def compute_t_price_levels(
 
 
 def _get_float_struct(code: str, cap: Dict[str, Any], ttl_sec: float = 20.0) -> Dict[str, Any]:
-    """Cached per-code 5m BOLL/MACD + daily levels for sub-200ms multi-ETF desktop float refreshes."""
+    """Cached per-code 5m/15m BOLL/MACD + daily levels for sub-200ms multi-ETF desktop float refreshes."""
     key = f"{code}:{cap['mode']}"
     now = _time.time()
     with _FLOAT_STRUCT_LOCK:
@@ -1415,6 +1430,7 @@ def _get_float_struct(code: str, cap: Dict[str, Any], ttl_sec: float = 20.0) -> 
         return hit[1]
 
     m5_df = fetch_intraday_bars(code, period="5", use_cache=True, max_cache_age_minutes=1.0)
+    m15_df = fetch_intraday_bars(code, period="15", use_cache=True, max_cache_age_minutes=2.0)
     daily_df = fetch_daily_etf(
         code,
         start_date=(dt.date.today() - dt.timedelta(days=90)).isoformat(),
@@ -1423,6 +1439,7 @@ def _get_float_struct(code: str, cap: Dict[str, Any], ttl_sec: float = 20.0) -> 
     )
 
     m5_state = describe_macd_state(m5_df)
+    m15_state = describe_macd_state(m15_df)
     boll_up: Optional[float] = None
     boll_dn: Optional[float] = None
     latest_marker: Optional[Dict[str, Any]] = None
@@ -1463,6 +1480,7 @@ def _get_float_struct(code: str, cap: Dict[str, Any], ttl_sec: float = 20.0) -> 
 
     struct = {
         "m5_state": m5_state,
+        "m15_state": m15_state,
         "boll_up": boll_up,
         "boll_dn": boll_dn,
         "prev_high": prev_high,
@@ -1478,33 +1496,47 @@ def _get_float_struct(code: str, cap: Dict[str, Any], ttl_sec: float = 20.0) -> 
 
 
 def build_float_feed() -> Dict[str, Any]:
-    """Ultra-fast (~200ms) multi-ETF feed for the always-on-top desktop floating monitor."""
+    """Ultra-fast (~200ms) multi-ETF feed for the always-on-top desktop floating monitor (with AI Plan alerts)."""
     from concurrent.futures import ThreadPoolExecutor
 
     from etf_t.analysis.capital_flow import build_live_capital_flow
+    from etf_t.analysis.plan_monitor import evaluate_daily_plan_live, load_daily_plan
 
     port = load_portfolio()
     acct = port["account"]
     items = port["items"]
 
+    # Also include codes in active AI daily plan when fetching quotes (keeps single batched call!)
+    active_plan = load_daily_plan()
+    plan_codes = [str(ep.get("code")) for ep in (active_plan.get("etf_plans") or []) if ep.get("code")]
+
     etf_codes = [it["code"] for it in items]
-    all_quote_codes: List[str] = list(etf_codes)
-    for c in etf_codes:
+    all_quote_codes: List[str] = list(dict.fromkeys(etf_codes + plan_codes))
+    for c in list(all_quote_codes):
         all_quote_codes.extend(ETF_LEADER_STOCKS.get(c, []))
+    all_quote_codes = list(dict.fromkeys(all_quote_codes))
     quotes = fetch_realtime_quotes(all_quote_codes) if all_quote_codes else {}
 
     caps = {it["code"]: evaluate_t_capability(it, acct["available_cash"]) for it in items}
+    for pc in plan_codes:
+        if pc not in caps:
+            caps[pc] = evaluate_t_capability(None, acct["available_cash"])
 
-    # Fetch/reuse 5m structural levels in parallel across all watched ETFs
+    # Fetch/reuse 5m/15m structural levels in parallel across all watched + planned ETFs
+    struct_codes = list(dict.fromkeys(etf_codes + plan_codes))
     structs: Dict[str, Dict[str, Any]] = {}
-    if items:
-        with ThreadPoolExecutor(max_workers=min(6, len(items))) as pool:
-            futs = {pool.submit(_get_float_struct, it["code"], caps[it["code"]]): it["code"] for it in items}
+    if struct_codes:
+        with ThreadPoolExecutor(max_workers=min(6, len(struct_codes))) as pool:
+            futs = {pool.submit(_get_float_struct, c, caps[c]): c for c in struct_codes}
             for fut, c in futs.items():
                 try:
                     structs[c] = fut.result()
                 except Exception:
-                    structs[c] = {"m5_state": {"status": "--", "bias": "neutral"}, "bars_since_marker": 99}
+                    structs[c] = {
+                        "m5_state": {"status": "--", "bias": "neutral"},
+                        "m15_state": {"status": "--", "bias": "neutral"},
+                        "bars_since_marker": 99,
+                    }
 
     huijin_regime: Optional[Dict[str, Any]] = None
     try:
@@ -1513,6 +1545,21 @@ def build_float_feed() -> Dict[str, Any]:
         huijin_regime = get_cached_risk_appetite(ttl_sec=300.0)
     except Exception:
         huijin_regime = None
+
+    cap_flows: Dict[str, Dict[str, Any]] = {}
+    for c in struct_codes:
+        cap_flows[c] = build_live_capital_flow(c, quotes=quotes, sina_ttl_sec=15.0)
+
+    # Evaluate AI Daily Battle Plan in real time (zero extra HTTP calls, auto-syncs remote plan gently every 3m)
+    plan_eval = evaluate_daily_plan_live(
+        plan=active_plan,
+        quotes=quotes,
+        structs=structs,
+        capital_flows=cap_flows,
+        caps=caps,
+        auto_sync=True,
+    )
+    plan_by_code = {str(ep["code"]): ep for ep in (plan_eval.get("etf_plans") or [])}
 
     rows: List[Dict[str, Any]] = []
     for it in items:
@@ -1544,15 +1591,36 @@ def build_float_feed() -> Dict[str, Any]:
             m5_bias=m5.get("bias", "neutral"),
         )
 
-        cf = build_live_capital_flow(code, quotes=quotes, sina_ttl_sec=15.0)
+        cf = cap_flows.get(code) or {}
         diag = cf.get("diagnosis") or {}
         eb = cf.get("engine_b") or {}
         flow_tag = diag.get("tag") or ""
 
-        # Synthesize highest-priority live T audio alert signal (strictly T+1 compliant)
+        # Priority 0: Triggered AI Daily Battle Plan execution directive!
         signal: Optional[Dict[str, Any]] = None
+        ep_info = plan_by_code.get(code)
+        plan_hint = ""
+        if ep_info:
+            if ep_info.get("top_signal"):
+                signal = ep_info["top_signal"]
+            else:
+                # Surface approaching rule or defense/target hint cleanly
+                appr = next((r for r in (ep_info.get("rules") or []) if r.get("status") == "approaching"), None)
+                if appr:
+                    plan_hint = f"接近AI指引:{appr.get('action_label', '')}({appr.get('distance_pct', 0):+.1f}%)"
+                elif ep_info.get("key_defense_price") or ep_info.get("key_target_price"):
+                    d_p = ep_info.get("key_defense_price")
+                    t_p = ep_info.get("key_target_price")
+                    parts = []
+                    if d_p:
+                        parts.append(f"守{float(d_p):.3f}")
+                    if t_p:
+                        parts.append(f"看{float(t_p):.3f}")
+                    plan_hint = "AI:" + "/".join(parts)
+
+        # Priority 1: Live v2.4.0 5m Dual-Resonance MACD marker
         lm = st.get("latest_marker")
-        if lm and st.get("bars_since_marker", 99) <= 2:
+        if signal is None and lm and st.get("bars_since_marker", 99) <= 2:
             if lm["type"] == "sell" and can_sell:
                 signal = {
                     "side": "sell",
@@ -1651,11 +1719,14 @@ def build_float_feed() -> Dict[str, Any]:
                 "flow_tag": flow_tag,
                 "leaders_main_net_wan": eb.get("main_net_wan", 0.0),
                 "t_levels": t_levels,
+                "plan_hint": plan_hint,
                 "signal": signal,
                 "update_time": ts,
             }
         )
 
+    sc = plan_eval.get("summary_counts") or {}
+    mr = plan_eval.get("market_regime") or {}
     return {
         "updated_at": dt.datetime.now().strftime("%H:%M:%S"),
         "count": len(rows),
@@ -1665,5 +1736,15 @@ def build_float_feed() -> Dict[str, Any]:
             else ""
         ),
         "huijin_tone": huijin_regime.get("tone", "neutral") if huijin_regime else "neutral",
+        "plan_summary": {
+            "trade_date": plan_eval.get("trade_date", ""),
+            "session_tag": plan_eval.get("session_tag", ""),
+            "stance": mr.get("stance", ""),
+            "position_cap_pct": mr.get("position_cap_pct"),
+            "total_rules": sc.get("total_rules", 0),
+            "triggered": sc.get("triggered", 0),
+            "approaching": sc.get("approaching", 0),
+            "sync_at": (plan_eval.get("sync_state") or {}).get("last_sync_at"),
+        },
         "items": rows,
     }
