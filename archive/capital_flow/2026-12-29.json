@@ -1,0 +1,352 @@
+{
+  "trade_date": "2026-12-29",
+  "archived_at": "2026-12-29 15:56:53",
+  "account": {
+    "total_capital": 200000.0,
+    "available_cash": 0.0,
+    "commission_rate": 5e-05,
+    "min_commission": 0.0,
+    "preferred_indicator": "MACD"
+  },
+  "etfs": {
+    "159558": {
+      "code": "159558",
+      "name": "半导体设备ETF易方达",
+      "held_shares": 225400,
+      "avg_cost": 0.887,
+      "live_snapshot": {
+        "code": "159558",
+        "update_time": "2026-12-29 16:14:06",
+        "engine_a": {
+          "price": 0.795,
+          "iopv": 0.7948,
+          "premium_pct": 0.025,
+          "vwap": 0.797,
+          "vwap_dev_pct": -0.251,
+          "outer_vol_wan_shares": 52181.2,
+          "inner_vol_wan_shares": 53122.0,
+          "active_buy_ratio_pct": 49.6,
+          "active_net_wan": -747.9,
+          "orderbook_imbalance_pct": 59.3,
+          "bids": [
+            {
+              "price": 0.795,
+              "vol": 6905700.0
+            },
+            {
+              "price": 0.794,
+              "vol": 7925700.0
+            },
+            {
+              "price": 0.793,
+              "vol": 4087500.0
+            },
+            {
+              "price": 0.792,
+              "vol": 3411300.0
+            },
+            {
+              "price": 0.791,
+              "vol": 5364000.0
+            }
+          ],
+          "asks": [
+            {
+              "price": 0.796,
+              "vol": 2990100.0
+            },
+            {
+              "price": 0.797,
+              "vol": 639100.0
+            },
+            {
+              "price": 0.798,
+              "vol": 810700.0
+            },
+            {
+              "price": 0.799,
+              "vol": 833600.0
+            },
+            {
+              "price": 0.8,
+              "vol": 1797100.0
+            }
+          ],
+          "etf_r0_net_wan": 4032.1,
+          "etf_r1_net_wan": -1978.2,
+          "etf_main_net_wan": 2053.9,
+          "etf_retail_net_wan": 512.2,
+          "etf_net_amount_wan": 2566.2
+        },
+        "engine_b": {
+          "constituent_count": 10,
+          "inflow_count": 3,
+          "outflow_count": 7,
+          "main_net_wan": -43234.9,
+          "r0_net_wan": -29731.7,
+          "r1_net_wan": -13503.6,
+          "retail_net_wan": 8302.4,
+          "data_source": "新浪Level-2分级资金",
+          "constituents": [
+            {
+              "code": "688361",
+              "name": "中科飞测",
+              "price": 282.0,
+              "pct_chg": 6.14,
+              "amount_yi": 25.58,
+              "main_net_wan": 6986.0,
+              "r0_net_wan": 903.2,
+              "r1_net_wan": 6082.8,
+              "main_ratio_pct": 2.74
+            },
+            {
+              "code": "688037",
+              "name": "芯源微",
+              "price": 278.37,
+              "pct_chg": 1.97,
+              "amount_yi": 12.37,
+              "main_net_wan": 2787.8,
+              "r0_net_wan": 1404.8,
+              "r1_net_wan": 1383.0,
+              "main_ratio_pct": 2.26
+            },
+            {
+              "code": "688120",
+              "name": "华海清科",
+              "price": 198.64,
+              "pct_chg": 1.87,
+              "amount_yi": 13.07,
+              "main_net_wan": 1715.2,
+              "r0_net_wan": 248.2,
+              "r1_net_wan": 1466.9,
+              "main_ratio_pct": 1.32
+            },
+            {
+              "code": "300604",
+              "name": "长川科技",
+              "price": 180.8,
+              "pct_chg": 1.14,
+              "amount_yi": 25.34,
+              "main_net_wan": -3016.2,
+              "r0_net_wan": -1278.4,
+              "r1_net_wan": -1737.9,
+              "main_ratio_pct": -1.19
+            },
+            {
+              "code": "688126",
+              "name": "沪硅产业",
+              "price": 24.66,
+              "pct_chg": -2.14,
+              "amount_yi": 10.55,
+              "main_net_wan": -3327.4,
+              "r0_net_wan": -28.1,
+              "r1_net_wan": -3299.3,
+              "main_ratio_pct": -3.18
+            },
+            {
+              "code": "688082",
+              "name": "盛美上海",
+              "price": 220.0,
+              "pct_chg": -1.79,
+              "amount_yi": 6.69,
+              "main_net_wan": -3593.5,
+              "r0_net_wan": -2628.5,
+              "r1_net_wan": -965.0,
+              "main_ratio_pct": -5.41
+            },
+            {
+              "code": "688012",
+              "name": "中微公司",
+              "price": 237.21,
+              "pct_chg": -0.91,
+              "amount_yi": 31.17,
+              "main_net_wan": -4692.4,
+              "r0_net_wan": -2498.1,
+              "r1_net_wan": -2194.4,
+              "main_ratio_pct": -1.51
+            },
+            {
+              "code": "002371",
+              "name": "北方华创",
+              "price": 498.3,
+              "pct_chg": 0.61,
+              "amount_yi": 37.07,
+              "main_net_wan": -11181.9,
+              "r0_net_wan": 0.0,
+              "r1_net_wan": -11181.9,
+              "main_ratio_pct": -3.02
+            },
+            {
+              "code": "300346",
+              "name": "南大光电",
+              "price": 45.0,
+              "pct_chg": -0.71,
+              "amount_yi": 12.76,
+              "main_net_wan": -13290.4,
+              "r0_net_wan": -5609.5,
+              "r1_net_wan": -7680.9,
+              "main_ratio_pct": -10.4
+            },
+            {
+              "code": "688072",
+              "name": "拓荆科技",
+              "price": 502.52,
+              "pct_chg": -1.93,
+              "amount_yi": 21.48,
+              "main_net_wan": -15622.1,
+              "r0_net_wan": -20245.3,
+              "r1_net_wan": 4623.1,
+              "main_ratio_pct": -7.33
+            }
+          ]
+        },
+        "diagnosis": {
+          "tag": "诱多预警 · 价涨但重仓主力流出",
+          "tone": "warn_high",
+          "summary": "ETF拉升 +0.51%，但底层重仓股主力净流出 -43,235万！若叠加5m MACD红柱缩短/顶背离，属于高胜率反T高抛窗口。",
+          "distortion_note": null
+        },
+        "live_series": [
+          {
+            "time": "16:14:06",
+            "price": 0.795,
+            "premium_pct": 0.025,
+            "leaders_main_net_wan": -43234.9,
+            "etf_main_net_wan": 2053.9,
+            "active_net_wan": -747.9
+          }
+        ]
+      },
+      "multiday_10d": {
+        "code": "159558",
+        "days": 10,
+        "constituent_count": 10,
+        "cum_leaders_main_net_wan": 77969.8,
+        "cum_etf_main_net_wan": 14035.6,
+        "dip_buy_days": 7,
+        "rows": [
+          {
+            "date": "2026-12-16",
+            "close": 0.915,
+            "pct_chg": -0.44,
+            "amount_yi": 15.62,
+            "etf_main_net_wan": 13094.0,
+            "leaders_main_net_wan": 29376.8,
+            "leaders_r0_net_wan": 43318.2,
+            "shares_yi": 208.38,
+            "share_chg_yi": -2.91,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-17",
+            "close": 0.9,
+            "pct_chg": -1.64,
+            "amount_yi": 11.94,
+            "etf_main_net_wan": -8443.6,
+            "leaders_main_net_wan": -78696.7,
+            "leaders_r0_net_wan": -58241.6,
+            "shares_yi": 211.02,
+            "share_chg_yi": 2.64,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-18",
+            "close": 0.904,
+            "pct_chg": 0.44,
+            "amount_yi": 10.14,
+            "etf_main_net_wan": 1904.3,
+            "leaders_main_net_wan": 76733.8,
+            "leaders_r0_net_wan": 82257.1,
+            "shares_yi": null,
+            "share_chg_yi": null,
+            "pattern": "缩量震荡"
+          },
+          {
+            "date": "2026-12-21",
+            "close": 0.901,
+            "pct_chg": -0.44,
+            "amount_yi": 9.19,
+            "etf_main_net_wan": -3334.7,
+            "leaders_main_net_wan": 55841.4,
+            "leaders_r0_net_wan": 24365.3,
+            "shares_yi": null,
+            "share_chg_yi": null,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-22",
+            "close": 0.853,
+            "pct_chg": -5.33,
+            "amount_yi": 14.48,
+            "etf_main_net_wan": -9129.4,
+            "leaders_main_net_wan": -62333.4,
+            "leaders_r0_net_wan": -10764.0,
+            "shares_yi": 217.2,
+            "share_chg_yi": 6.18,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-23",
+            "close": 0.827,
+            "pct_chg": -3.17,
+            "amount_yi": 14.0,
+            "etf_main_net_wan": -3538.6,
+            "leaders_main_net_wan": -26582.8,
+            "leaders_r0_net_wan": 40468.4,
+            "shares_yi": 221.91,
+            "share_chg_yi": 4.71,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-24",
+            "close": 0.834,
+            "pct_chg": 0.85,
+            "amount_yi": 11.62,
+            "etf_main_net_wan": 9004.2,
+            "leaders_main_net_wan": 38704.3,
+            "leaders_r0_net_wan": 25533.0,
+            "shares_yi": 220.62,
+            "share_chg_yi": -1.29,
+            "pattern": "量价齐升"
+          },
+          {
+            "date": "2026-12-25",
+            "close": 0.795,
+            "pct_chg": -4.68,
+            "amount_yi": 11.36,
+            "etf_main_net_wan": 2194.3,
+            "leaders_main_net_wan": 1700.7,
+            "leaders_r0_net_wan": 72368.3,
+            "shares_yi": 221.34,
+            "share_chg_yi": 0.72,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-28",
+            "close": 0.791,
+            "pct_chg": -0.5,
+            "amount_yi": 8.58,
+            "etf_main_net_wan": 10231.2,
+            "leaders_main_net_wan": 71668.3,
+            "leaders_r0_net_wan": 85529.1,
+            "shares_yi": 221.55,
+            "share_chg_yi": 0.21,
+            "pattern": "越跌越买"
+          },
+          {
+            "date": "2026-12-29",
+            "close": 0.795,
+            "pct_chg": 0.51,
+            "amount_yi": 8.37,
+            "etf_main_net_wan": 2053.9,
+            "leaders_main_net_wan": -28442.6,
+            "leaders_r0_net_wan": -37368.9,
+            "shares_yi": 219.54,
+            "share_chg_yi": -2.01,
+            "pattern": "越涨越赎/背离"
+          }
+        ]
+      }
+    }
+  }
+}
