@@ -1,0 +1,3933 @@
+{
+  "as_of": "2026-12-31 16:14:44",
+  "trade_date": "2026-12-31",
+  "is_post_close": true,
+  "algorithm_spec": {
+    "version": "v1.2",
+    "status": "五维异动 + 2年总仓位占比 + A股风险偏好气候",
+    "core_etf_count": 15,
+    "control_etf_count": 1,
+    "weights": {
+      "volume_ratio": 30,
+      "tail_surge": 25,
+      "control_divergence": 15,
+      "share_flow": 20,
+      "futures_confirm": 10
+    },
+    "thresholds": {
+      "vol_spike_ratio": 1.8,
+      "tail30_min_pct": 25.0,
+      "tail30_norm_mult": 1.8,
+      "tail5_min_pct": 10.0,
+      "tail5_norm_mult": 2.5,
+      "control_tail_spread": 12.0,
+      "score_levels": {
+        "强异动": 70,
+        "疑似出手": 50,
+        "留意异动": 30,
+        "平静": 0
+      }
+    }
+  },
+  "radar": {
+    "score": 64,
+    "level": "疑似出手",
+    "direction": "偏多承接 / 局部护盘",
+    "sub_scores": {
+      "volume_ratio": 18.6,
+      "tail_surge": 25.0,
+      "control_divergence": 0.0,
+      "share_flow": 20.0,
+      "futures_confirm": 0.6
+    },
+    "agg_vol_ratio": 1.35,
+    "vol_spike_count": 3,
+    "tail_abnormal_count": 7,
+    "core_amount_yi": 561.05,
+    "core_avg20_yi": 416.97,
+    "weighted_chg_pct": 1.51,
+    "latest_share_date": "2026-12-31",
+    "confirmed_flow_1d_yi": 189.88,
+    "confirmed_flow_5d_yi": 524.33,
+    "confirmed_flow_20d_yi": 1602.29
+  },
+  "risk_appetite": {
+    "regime_code": "expanding",
+    "label": "低位回补 · 成长增配（风险偏好扩张）",
+    "tone": "bull",
+    "risk_appetite_level": "偏高（进攻窗口）",
+    "waterline_pct": 73.27,
+    "waterline_2y_pctile": 46.2,
+    "level_delta_5d_pct": 3.05,
+    "level_delta_20d_pct": 10.42,
+    "level_delta_1y_pct": -26.73,
+    "growth_weight_pct": 33.8,
+    "bluechip_weight_pct": 66.21,
+    "tech_weight_pct": 13.54,
+    "growth_delta_5d_pct": -0.18,
+    "growth_delta_20d_pct": 0.51,
+    "growth_delta_vs_base_pct": 9.78,
+    "tech_delta_vs_base_pct": 8.02,
+    "confirmed_flow_5d_yi": 524.3,
+    "confirmed_flow_20d_yi": 1602.3,
+    "cffex_net_short_chg": 244,
+    "radar_score": 64,
+    "daily_trend_guidance": "汇金总仓位回升且持仓比重向中小成长/科创倾斜，系统性底线已托住、科技成长风偏扩张；日线多头趋势延续性较强，主升赛道容错率高。",
+    "t_discipline_hint": "全仓做反T宜克制单笔仓位（15%~20%），严防主升浪过早卖飞；回踩均线或5m抽脚优先接回。",
+    "summary": "汇金总水位 73.3%（近2年 46% 分位，近20日 +10.4pct / 近5日 +3.0pct），中小成长宽基占总仓 33.8%（较2025年报 +9.8pct，近20日 +0.5pct；科创50+创业板 13.5%）；近5日确认份额流 +524.3亿。"
+  },
+  "position_structure": {
+    "methodology": "以2025年报(2025-12-31)汇金点名持仓为100%基准，沪市采用上交所官方日/周频份额、深市采用定期报告官方季度份额插值+最新日频份额；总仓位水位采用恒定2025年末价格折算，彻底剔除涨跌幅干扰，并叠加沪深300(510300)走势对照1-2年大周期。",
+    "base_date": "2025-12-31",
+    "base_total_shares_yi": 3695.97,
+    "base_total_mv_yi": 15171.4,
+    "est_current_mv_yi": 9436.2,
+    "total_position_level_pct": 73.27,
+    "level_delta_vs_base_pct": -26.73,
+    "level_delta_20d_pct": 10.42,
+    "level_delta_5d_pct": 3.05,
+    "level_delta_1y_pct": -26.73,
+    "below_base_count": 9,
+    "below_base_items": [
+      {
+        "code": "510050",
+        "name": "上证50ETF华夏",
+        "group": "上证50",
+        "base_huijin_shares_yi": 487.59,
+        "latest_total_shares_yi": 273.13,
+        "min_reduction_yi": 214.46
+      },
+      {
+        "code": "510310",
+        "name": "沪深300ETF易方达",
+        "group": "沪深300",
+        "base_huijin_shares_yi": 561.48,
+        "latest_total_shares_yi": 378.92,
+        "min_reduction_yi": 182.56
+      },
+      {
+        "code": "510330",
+        "name": "沪深300ETF华夏",
+        "group": "沪深300",
+        "base_huijin_shares_yi": 420.28,
+        "latest_total_shares_yi": 250.87,
+        "min_reduction_yi": 169.41
+      },
+      {
+        "code": "159919",
+        "name": "沪深300ETF嘉实",
+        "group": "沪深300",
+        "base_huijin_shares_yi": 356.23,
+        "latest_total_shares_yi": 213.15,
+        "min_reduction_yi": 143.08
+      },
+      {
+        "code": "159845",
+        "name": "中证1000ETF华夏",
+        "group": "中证1000",
+        "base_huijin_shares_yi": 137.26,
+        "latest_total_shares_yi": 44.94,
+        "min_reduction_yi": 92.32
+      },
+      {
+        "code": "560010",
+        "name": "中证1000ETF广发",
+        "group": "中证1000",
+        "base_huijin_shares_yi": 105.5,
+        "latest_total_shares_yi": 82.59,
+        "min_reduction_yi": 22.91
+      },
+      {
+        "code": "159629",
+        "name": "中证1000ETF富国",
+        "group": "中证1000",
+        "base_huijin_shares_yi": 36.5,
+        "latest_total_shares_yi": 13.95,
+        "min_reduction_yi": 22.55
+      },
+      {
+        "code": "510300",
+        "name": "沪深300ETF华泰柏瑞",
+        "group": "沪深300",
+        "base_huijin_shares_yi": 735.13,
+        "latest_total_shares_yi": 718.5,
+        "min_reduction_yi": 16.63
+      },
+      {
+        "code": "510180",
+        "name": "上证180ETF华安",
+        "group": "上证180",
+        "base_huijin_shares_yi": 52.32,
+        "latest_total_shares_yi": 44.51,
+        "min_reduction_yi": 7.81
+      }
+    ],
+    "group_allocation": [
+      {
+        "group": "沪深300",
+        "etf_count": 4,
+        "base_mv_yi": 9797.6,
+        "current_mv_yi": 5415.3,
+        "base_weight_pct": 64.58,
+        "weight_20d_ago_pct": 57.32,
+        "current_weight_pct": 57.39,
+        "weight_delta_vs_base_pct": -7.19,
+        "weight_delta_20d_pct": 0.07,
+        "position_level_pct": 64.0
+      },
+      {
+        "group": "上证50",
+        "etf_count": 1,
+        "base_mv_yi": 1514.0,
+        "current_mv_yi": 679.9,
+        "base_weight_pct": 9.98,
+        "weight_20d_ago_pct": 7.56,
+        "current_weight_pct": 7.21,
+        "weight_delta_vs_base_pct": -2.77,
+        "weight_delta_20d_pct": -0.35,
+        "position_level_pct": 48.2
+      },
+      {
+        "group": "中证500",
+        "etf_count": 3,
+        "base_mv_yi": 1250.9,
+        "current_mv_yi": 923.6,
+        "base_weight_pct": 8.24,
+        "weight_20d_ago_pct": 9.92,
+        "current_weight_pct": 9.79,
+        "weight_delta_vs_base_pct": 1.54,
+        "weight_delta_20d_pct": -0.13,
+        "position_level_pct": 84.0
+      },
+      {
+        "group": "中证1000",
+        "etf_count": 4,
+        "base_mv_yi": 1556.4,
+        "current_mv_yi": 988.3,
+        "base_weight_pct": 10.26,
+        "weight_20d_ago_pct": 10.43,
+        "current_weight_pct": 10.47,
+        "weight_delta_vs_base_pct": 0.21,
+        "weight_delta_20d_pct": 0.04,
+        "position_level_pct": 79.5
+      },
+      {
+        "group": "创业板",
+        "etf_count": 1,
+        "base_mv_yi": 542.3,
+        "current_mv_yi": 827.4,
+        "base_weight_pct": 3.57,
+        "weight_20d_ago_pct": 8.84,
+        "current_weight_pct": 8.77,
+        "weight_delta_vs_base_pct": 5.19,
+        "weight_delta_20d_pct": -0.07,
+        "position_level_pct": 216.7
+      },
+      {
+        "group": "科创50",
+        "etf_count": 1,
+        "base_mv_yi": 296.4,
+        "current_mv_yi": 450.1,
+        "base_weight_pct": 1.95,
+        "weight_20d_ago_pct": 4.1,
+        "current_weight_pct": 4.77,
+        "weight_delta_vs_base_pct": 2.82,
+        "weight_delta_20d_pct": 0.67,
+        "position_level_pct": 164.4
+      },
+      {
+        "group": "上证180",
+        "etf_count": 1,
+        "base_mv_yi": 213.8,
+        "current_mv_yi": 151.5,
+        "base_weight_pct": 1.41,
+        "weight_20d_ago_pct": 1.84,
+        "current_weight_pct": 1.61,
+        "weight_delta_vs_base_pct": 0.2,
+        "weight_delta_20d_pct": -0.23,
+        "position_level_pct": 78.2
+      }
+    ],
+    "history_20d": [
+      {
+        "date": "2026-12-04",
+        "position_level_pct": 62.85,
+        "est_total_mv_yi": 8189.5,
+        "est_huijin_flow_yi": 0.0,
+        "hs300_price": 4.08,
+        "group_weights": {
+          "沪深300": 57.32,
+          "上证50": 7.56,
+          "中证500": 9.92,
+          "中证1000": 10.43,
+          "创业板": 8.84,
+          "科创50": 4.1,
+          "上证180": 1.84
+        }
+      },
+      {
+        "date": "2026-12-07",
+        "position_level_pct": 63.73,
+        "est_total_mv_yi": 8231.5,
+        "est_huijin_flow_yi": 133.0,
+        "hs300_price": 4.063,
+        "group_weights": {
+          "沪深300": 57.76,
+          "上证50": 7.6,
+          "中证500": 9.74,
+          "中证1000": 10.24,
+          "创业板": 8.86,
+          "科创50": 3.97,
+          "上证180": 1.83
+        }
+      },
+      {
+        "date": "2026-12-08",
+        "position_level_pct": 64.0,
+        "est_total_mv_yi": 8370.3,
+        "est_huijin_flow_yi": 41.9,
+        "hs300_price": 4.088,
+        "group_weights": {
+          "沪深300": 57.11,
+          "上证50": 7.4,
+          "中证500": 9.91,
+          "中证1000": 10.74,
+          "创业板": 8.91,
+          "科创50": 4.12,
+          "上证180": 1.81
+        }
+      },
+      {
+        "date": "2026-12-09",
+        "position_level_pct": 63.92,
+        "est_total_mv_yi": 8320.1,
+        "est_huijin_flow_yi": -13.2,
+        "hs300_price": 4.069,
+        "group_weights": {
+          "沪深300": 57.18,
+          "上证50": 7.43,
+          "中证500": 9.76,
+          "中证1000": 10.39,
+          "创业板": 8.93,
+          "科创50": 4.49,
+          "上证180": 1.82
+        }
+      },
+      {
+        "date": "2026-12-10",
+        "position_level_pct": 64.17,
+        "est_total_mv_yi": 8416.8,
+        "est_huijin_flow_yi": 38.3,
+        "hs300_price": 4.093,
+        "group_weights": {
+          "沪深300": 57.02,
+          "上证50": 7.41,
+          "中证500": 9.81,
+          "中证1000": 10.42,
+          "创业板": 9.04,
+          "科创50": 4.48,
+          "上证180": 1.81
+        }
+      },
+      {
+        "date": "2026-12-11",
+        "position_level_pct": 64.95,
+        "est_total_mv_yi": 8447.3,
+        "est_huijin_flow_yi": 118.8,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 56.63,
+          "上证50": 7.33,
+          "中证500": 9.82,
+          "中证1000": 10.93,
+          "创业板": 9.03,
+          "科创50": 4.46,
+          "上证180": 1.79
+        }
+      },
+      {
+        "date": "2026-12-14",
+        "position_level_pct": 65.26,
+        "est_total_mv_yi": 8494.4,
+        "est_huijin_flow_yi": 46.2,
+        "hs300_price": 4.07,
+        "group_weights": {
+          "沪深300": 56.65,
+          "上证50": 7.26,
+          "中证500": 9.7,
+          "中证1000": 10.81,
+          "创业板": 9.23,
+          "科创50": 4.57,
+          "上证180": 1.78
+        }
+      },
+      {
+        "date": "2026-12-15",
+        "position_level_pct": 65.64,
+        "est_total_mv_yi": 8547.3,
+        "est_huijin_flow_yi": 58.1,
+        "hs300_price": 4.065,
+        "group_weights": {
+          "沪深300": 56.27,
+          "上证50": 7.16,
+          "中证500": 9.78,
+          "中证1000": 11.01,
+          "创业板": 9.31,
+          "科创50": 4.71,
+          "上证180": 1.76
+        }
+      },
+      {
+        "date": "2026-12-16",
+        "position_level_pct": 66.36,
+        "est_total_mv_yi": 8661.6,
+        "est_huijin_flow_yi": 109.8,
+        "hs300_price": 4.071,
+        "group_weights": {
+          "沪深300": 55.7,
+          "上证50": 7.07,
+          "中证500": 9.91,
+          "中证1000": 11.47,
+          "创业板": 9.31,
+          "科创50": 4.81,
+          "上证180": 1.74
+        }
+      },
+      {
+        "date": "2026-12-17",
+        "position_level_pct": 66.74,
+        "est_total_mv_yi": 8705.9,
+        "est_huijin_flow_yi": 57.2,
+        "hs300_price": 4.069,
+        "group_weights": {
+          "沪深300": 55.62,
+          "上证50": 7.01,
+          "中证500": 9.95,
+          "中证1000": 11.48,
+          "创业板": 9.27,
+          "科创50": 4.94,
+          "上证180": 1.73
+        }
+      },
+      {
+        "date": "2026-12-18",
+        "position_level_pct": 67.52,
+        "est_total_mv_yi": 8786.5,
+        "est_huijin_flow_yi": 118.0,
+        "hs300_price": 4.078,
+        "group_weights": {
+          "沪深300": 56.2,
+          "上证50": 7.05,
+          "中证500": 9.86,
+          "中证1000": 11.14,
+          "创业板": 9.07,
+          "科创50": 4.97,
+          "上证180": 1.71
+        }
+      },
+      {
+        "date": "2026-12-21",
+        "position_level_pct": 68.27,
+        "est_total_mv_yi": 8914.0,
+        "est_huijin_flow_yi": 114.9,
+        "hs300_price": 4.065,
+        "group_weights": {
+          "沪深300": 55.64,
+          "上证50": 7.04,
+          "中证500": 10.18,
+          "中证1000": 11.48,
+          "创业板": 9.08,
+          "科创50": 4.9,
+          "上证180": 1.69
+        }
+      },
+      {
+        "date": "2026-12-22",
+        "position_level_pct": 68.97,
+        "est_total_mv_yi": 8886.9,
+        "est_huijin_flow_yi": 106.2,
+        "hs300_price": 4.032,
+        "group_weights": {
+          "沪深300": 56.47,
+          "上证50": 7.34,
+          "中证500": 9.78,
+          "中证1000": 11.07,
+          "创业板": 8.81,
+          "科创50": 4.84,
+          "上证180": 1.69
+        }
+      },
+      {
+        "date": "2026-12-23",
+        "position_level_pct": 69.93,
+        "est_total_mv_yi": 8907.8,
+        "est_huijin_flow_yi": 145.5,
+        "hs300_price": 4.003,
+        "group_weights": {
+          "沪深300": 57.23,
+          "上证50": 7.37,
+          "中证500": 9.89,
+          "中证1000": 10.46,
+          "创业板": 8.63,
+          "科创50": 4.74,
+          "上证180": 1.67
+        }
+      },
+      {
+        "date": "2026-12-24",
+        "position_level_pct": 70.22,
+        "est_total_mv_yi": 8972.0,
+        "est_huijin_flow_yi": 43.8,
+        "hs300_price": 4.006,
+        "group_weights": {
+          "沪深300": 57.09,
+          "上证50": 7.28,
+          "中证500": 9.81,
+          "中证1000": 10.39,
+          "创业板": 8.65,
+          "科创50": 5.13,
+          "上证180": 1.66
+        }
+      },
+      {
+        "date": "2026-12-25",
+        "position_level_pct": 71.05,
+        "est_total_mv_yi": 8988.8,
+        "est_huijin_flow_yi": 125.8,
+        "hs300_price": 3.978,
+        "group_weights": {
+          "沪深300": 57.52,
+          "上证50": 7.24,
+          "中证500": 9.62,
+          "中证1000": 10.5,
+          "创业板": 8.44,
+          "科创50": 5.03,
+          "上证180": 1.65
+        }
+      },
+      {
+        "date": "2026-12-28",
+        "position_level_pct": 71.45,
+        "est_total_mv_yi": 9007.5,
+        "est_huijin_flow_yi": 60.0,
+        "hs300_price": 3.971,
+        "group_weights": {
+          "沪深300": 57.49,
+          "上证50": 7.26,
+          "中证500": 9.59,
+          "中证1000": 10.43,
+          "创业板": 8.65,
+          "科创50": 4.93,
+          "上证180": 1.64
+        }
+      },
+      {
+        "date": "2026-12-29",
+        "position_level_pct": 71.96,
+        "est_total_mv_yi": 9102.8,
+        "est_huijin_flow_yi": 78.2,
+        "hs300_price": 3.988,
+        "group_weights": {
+          "沪深300": 57.02,
+          "上证50": 7.23,
+          "中证500": 9.84,
+          "中证1000": 10.5,
+          "创业板": 8.9,
+          "科创50": 4.89,
+          "上证180": 1.63
+        }
+      },
+      {
+        "date": "2026-12-30",
+        "position_level_pct": 72.19,
+        "est_total_mv_yi": 9188.0,
+        "est_huijin_flow_yi": 34.0,
+        "hs300_price": 4.032,
+        "group_weights": {
+          "沪深300": 57.14,
+          "上证50": 7.33,
+          "中证500": 9.74,
+          "中证1000": 10.43,
+          "创业板": 8.88,
+          "科创50": 4.84,
+          "上证180": 1.63
+        }
+      },
+      {
+        "date": "2026-12-31",
+        "position_level_pct": 73.27,
+        "est_total_mv_yi": 9436.1,
+        "est_huijin_flow_yi": 164.3,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 57.39,
+          "上证50": 7.21,
+          "中证500": 9.79,
+          "中证1000": 10.47,
+          "创业板": 8.77,
+          "科创50": 4.77,
+          "上证180": 1.61
+        }
+      }
+    ],
+    "history_1y": [
+      {
+        "date": "2025-12-31",
+        "position_level_pct": 100.0,
+        "est_total_mv_yi": 14979.8,
+        "est_huijin_flow_yi": 0.0,
+        "hs300_price": 4.63,
+        "group_weights": {
+          "沪深300": 64.4,
+          "上证50": 9.94,
+          "中证500": 8.35,
+          "中证1000": 10.33,
+          "创业板": 3.62,
+          "科创50": 1.98,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2026-01-09",
+        "position_level_pct": 99.34,
+        "est_total_mv_yi": 15478.6,
+        "est_huijin_flow_yi": -100.5,
+        "hs300_price": 4.762,
+        "group_weights": {
+          "沪深300": 63.72,
+          "上证50": 9.92,
+          "中证500": 8.94,
+          "中证1000": 10.51,
+          "创业板": 3.47,
+          "科创50": 2.07,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2026-01-16",
+        "position_level_pct": 90.98,
+        "est_total_mv_yi": 14153.7,
+        "est_huijin_flow_yi": -1268.8,
+        "hs300_price": 4.736,
+        "group_weights": {
+          "沪深300": 63.49,
+          "上证50": 9.54,
+          "中证500": 9.13,
+          "中证1000": 11.1,
+          "创业板": 3.67,
+          "科创50": 1.57,
+          "上证180": 1.49
+        }
+      },
+      {
+        "date": "2026-01-23",
+        "position_level_pct": 73.97,
+        "est_total_mv_yi": 11540.8,
+        "est_huijin_flow_yi": -2579.8,
+        "hs300_price": 4.704,
+        "group_weights": {
+          "沪深300": 62.64,
+          "上证50": 8.85,
+          "中证500": 11.09,
+          "中证1000": 9.65,
+          "创业板": 4.31,
+          "科创50": 1.65,
+          "上证180": 1.82
+        }
+      },
+      {
+        "date": "2026-01-30",
+        "position_level_pct": 56.37,
+        "est_total_mv_yi": 8764.4,
+        "est_huijin_flow_yi": -2671.6,
+        "hs300_price": 4.711,
+        "group_weights": {
+          "沪深300": 62.07,
+          "上证50": 7.77,
+          "中证500": 11.14,
+          "中证1000": 9.08,
+          "创业板": 5.42,
+          "科创50": 2.12,
+          "上证180": 2.41
+        }
+      },
+      {
+        "date": "2026-02-06",
+        "position_level_pct": 54.51,
+        "est_total_mv_yi": 8321.2,
+        "est_huijin_flow_yi": -281.3,
+        "hs300_price": 4.649,
+        "group_weights": {
+          "沪深300": 63.15,
+          "上证50": 7.93,
+          "中证500": 10.39,
+          "中证1000": 8.6,
+          "创业板": 5.27,
+          "科创50": 2.15,
+          "上证180": 2.51
+        }
+      },
+      {
+        "date": "2026-02-13",
+        "position_level_pct": 52.89,
+        "est_total_mv_yi": 8139.4,
+        "est_huijin_flow_yi": -246.3,
+        "hs300_price": 4.671,
+        "group_weights": {
+          "沪深300": 63.18,
+          "上证50": 7.74,
+          "中证500": 10.53,
+          "中证1000": 8.55,
+          "创业板": 5.19,
+          "科创50": 2.23,
+          "上证180": 2.58
+        }
+      },
+      {
+        "date": "2026-02-27",
+        "position_level_pct": 50.5,
+        "est_total_mv_yi": 7893.8,
+        "est_huijin_flow_yi": -361.7,
+        "hs300_price": 4.725,
+        "group_weights": {
+          "沪深300": 63.76,
+          "上证50": 7.93,
+          "中证500": 10.82,
+          "中证1000": 7.64,
+          "创业板": 4.87,
+          "科创50": 2.29,
+          "上证180": 2.7
+        }
+      },
+      {
+        "date": "2026-03-06",
+        "position_level_pct": 48.64,
+        "est_total_mv_yi": 7453.5,
+        "est_huijin_flow_yi": -283.4,
+        "hs300_price": 4.667,
+        "group_weights": {
+          "沪深300": 65.17,
+          "上证50": 8.0,
+          "中证500": 10.2,
+          "中证1000": 6.75,
+          "创业板": 4.76,
+          "科创50": 2.29,
+          "上证180": 2.82
+        }
+      },
+      {
+        "date": "2026-03-13",
+        "position_level_pct": 47.31,
+        "est_total_mv_yi": 7240.7,
+        "est_huijin_flow_yi": -201.0,
+        "hs300_price": 4.677,
+        "group_weights": {
+          "沪深300": 65.8,
+          "上证50": 8.09,
+          "中证500": 10.05,
+          "中证1000": 6.18,
+          "创业板": 4.72,
+          "科创50": 2.29,
+          "上证180": 2.87
+        }
+      },
+      {
+        "date": "2026-03-20",
+        "position_level_pct": 47.22,
+        "est_total_mv_yi": 7027.2,
+        "est_huijin_flow_yi": -14.2,
+        "hs300_price": 4.576,
+        "group_weights": {
+          "沪深300": 66.06,
+          "上证50": 8.48,
+          "中证500": 10.1,
+          "中证1000": 5.65,
+          "创业板": 4.61,
+          "科创50": 2.27,
+          "上证180": 2.83
+        }
+      },
+      {
+        "date": "2026-03-27",
+        "position_level_pct": 46.48,
+        "est_total_mv_yi": 6824.4,
+        "est_huijin_flow_yi": -111.9,
+        "hs300_price": 4.508,
+        "group_weights": {
+          "沪深300": 66.36,
+          "上证50": 8.44,
+          "中证500": 10.35,
+          "中证1000": 5.25,
+          "创业板": 4.37,
+          "科创50": 2.37,
+          "上证180": 2.87
+        }
+      },
+      {
+        "date": "2026-04-03",
+        "position_level_pct": 45.53,
+        "est_total_mv_yi": 6580.6,
+        "est_huijin_flow_yi": -143.3,
+        "hs300_price": 4.454,
+        "group_weights": {
+          "沪深300": 66.82,
+          "上证50": 8.56,
+          "中证500": 10.27,
+          "中证1000": 4.92,
+          "创业板": 4.1,
+          "科创50": 2.38,
+          "上证180": 2.95
+        }
+      },
+      {
+        "date": "2026-04-10",
+        "position_level_pct": 45.19,
+        "est_total_mv_yi": 6835.8,
+        "est_huijin_flow_yi": -52.2,
+        "hs300_price": 4.642,
+        "group_weights": {
+          "沪深300": 65.73,
+          "上证50": 8.38,
+          "中证500": 11.16,
+          "中证1000": 5.18,
+          "创业板": 4.21,
+          "科创50": 2.43,
+          "上证180": 2.92
+        }
+      },
+      {
+        "date": "2026-04-17",
+        "position_level_pct": 44.31,
+        "est_total_mv_yi": 6857.9,
+        "est_huijin_flow_yi": -133.6,
+        "hs300_price": 4.739,
+        "group_weights": {
+          "沪深300": 65.76,
+          "上证50": 8.41,
+          "中证500": 11.03,
+          "中证1000": 5.11,
+          "创业板": 4.36,
+          "科创50": 2.43,
+          "上证180": 2.92
+        }
+      },
+      {
+        "date": "2026-04-24",
+        "position_level_pct": 42.03,
+        "est_total_mv_yi": 6556.7,
+        "est_huijin_flow_yi": -345.4,
+        "hs300_price": 4.782,
+        "group_weights": {
+          "沪深300": 66.88,
+          "上证50": 8.1,
+          "中证500": 10.15,
+          "中证1000": 4.89,
+          "创业板": 4.44,
+          "科创50": 2.48,
+          "上证180": 3.08
+        }
+      },
+      {
+        "date": "2026-04-30",
+        "position_level_pct": 38.94,
+        "est_total_mv_yi": 6143.5,
+        "est_huijin_flow_yi": -468.6,
+        "hs300_price": 4.824,
+        "group_weights": {
+          "沪深300": 68.58,
+          "上证50": 7.27,
+          "中证500": 9.55,
+          "中证1000": 3.94,
+          "创业板": 4.64,
+          "科创50": 2.69,
+          "上证180": 3.33
+        }
+      },
+      {
+        "date": "2026-05-08",
+        "position_level_pct": 35.91,
+        "est_total_mv_yi": 5765.9,
+        "est_huijin_flow_yi": -459.7,
+        "hs300_price": 4.886,
+        "group_weights": {
+          "沪深300": 69.33,
+          "上证50": 6.36,
+          "中证500": 8.82,
+          "中证1000": 4.19,
+          "创业板": 4.94,
+          "科创50": 2.76,
+          "上证180": 3.6
+        }
+      },
+      {
+        "date": "2026-05-15",
+        "position_level_pct": 32.84,
+        "est_total_mv_yi": 5269.4,
+        "est_huijin_flow_yi": -466.5,
+        "hs300_price": 4.878,
+        "group_weights": {
+          "沪深300": 69.79,
+          "上证50": 5.8,
+          "中证500": 8.23,
+          "中证1000": 3.94,
+          "创业板": 5.47,
+          "科创50": 2.93,
+          "上证180": 3.84
+        }
+      },
+      {
+        "date": "2026-05-22",
+        "position_level_pct": 30.54,
+        "est_total_mv_yi": 4901.2,
+        "est_huijin_flow_yi": -349.6,
+        "hs300_price": 4.862,
+        "group_weights": {
+          "沪深300": 69.74,
+          "上证50": 4.96,
+          "中证500": 8.27,
+          "中证1000": 4.21,
+          "创业板": 5.67,
+          "科创50": 3.15,
+          "上证180": 4.0
+        }
+      },
+      {
+        "date": "2026-05-29",
+        "position_level_pct": 28.2,
+        "est_total_mv_yi": 4561.9,
+        "est_huijin_flow_yi": -354.6,
+        "hs300_price": 4.923,
+        "group_weights": {
+          "沪深300": 70.06,
+          "上证50": 4.34,
+          "中证500": 7.95,
+          "中证1000": 4.31,
+          "创业板": 6.06,
+          "科创50": 3.32,
+          "上证180": 3.96
+        }
+      },
+      {
+        "date": "2026-06-05",
+        "position_level_pct": 27.76,
+        "est_total_mv_yi": 4411.7,
+        "est_huijin_flow_yi": -66.3,
+        "hs300_price": 4.843,
+        "group_weights": {
+          "沪深300": 70.02,
+          "上证50": 4.32,
+          "中证500": 8.33,
+          "中证1000": 4.19,
+          "创业板": 5.95,
+          "科创50": 3.22,
+          "上证180": 3.98
+        }
+      },
+      {
+        "date": "2026-06-12",
+        "position_level_pct": 27.78,
+        "est_total_mv_yi": 4382.1,
+        "est_huijin_flow_yi": 2.8,
+        "hs300_price": 4.818,
+        "group_weights": {
+          "沪深300": 70.07,
+          "上证50": 4.7,
+          "中证500": 8.18,
+          "中证1000": 4.22,
+          "创业板": 5.6,
+          "科创50": 3.24,
+          "上证180": 4.0
+        }
+      },
+      {
+        "date": "2026-06-18",
+        "position_level_pct": 25.61,
+        "est_total_mv_yi": 4233.3,
+        "est_huijin_flow_yi": -328.9,
+        "hs300_price": 4.984,
+        "group_weights": {
+          "沪深300": 67.51,
+          "上证50": 4.64,
+          "中证500": 9.24,
+          "中证1000": 4.56,
+          "创业板": 6.24,
+          "科创50": 3.74,
+          "上证180": 4.09
+        }
+      },
+      {
+        "date": "2026-06-26",
+        "position_level_pct": 20.86,
+        "est_total_mv_yi": 3437.3,
+        "est_huijin_flow_yi": -721.1,
+        "hs300_price": 4.907,
+        "group_weights": {
+          "沪深300": 62.18,
+          "上证50": 4.71,
+          "中证500": 10.53,
+          "中证1000": 5.71,
+          "创业板": 7.28,
+          "科创50": 4.74,
+          "上证180": 4.84
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "position_level_pct": 18.36,
+        "est_total_mv_yi": 3028.1,
+        "est_huijin_flow_yi": -378.6,
+        "hs300_price": 4.876,
+        "group_weights": {
+          "沪深300": 56.3,
+          "上证50": 5.52,
+          "中证500": 12.32,
+          "中证1000": 6.9,
+          "创业板": 7.98,
+          "科创50": 5.59,
+          "上证180": 5.4
+        }
+      },
+      {
+        "date": "2026-07-10",
+        "position_level_pct": 18.93,
+        "est_total_mv_yi": 3089.0,
+        "est_huijin_flow_yi": 85.5,
+        "hs300_price": 4.829,
+        "group_weights": {
+          "沪深300": 54.8,
+          "上证50": 5.36,
+          "中证500": 12.31,
+          "中证1000": 8.3,
+          "创业板": 7.99,
+          "科创50": 5.93,
+          "上证180": 5.31
+        }
+      },
+      {
+        "date": "2026-07-17",
+        "position_level_pct": 22.57,
+        "est_total_mv_yi": 3393.7,
+        "est_huijin_flow_yi": 552.9,
+        "hs300_price": 4.589,
+        "group_weights": {
+          "沪深300": 54.99,
+          "上证50": 6.01,
+          "中证500": 12.38,
+          "中证1000": 10.32,
+          "创业板": 6.93,
+          "科创50": 4.78,
+          "上证180": 4.59
+        }
+      },
+      {
+        "date": "2026-07-24",
+        "position_level_pct": 23.22,
+        "est_total_mv_yi": 3555.1,
+        "est_huijin_flow_yi": 98.2,
+        "hs300_price": 4.701,
+        "group_weights": {
+          "沪深300": 57.68,
+          "上证50": 5.4,
+          "中证500": 11.48,
+          "中证1000": 8.93,
+          "创业板": 7.1,
+          "科创50": 4.9,
+          "上证180": 4.5
+        }
+      },
+      {
+        "date": "2026-07-31",
+        "position_level_pct": 24.85,
+        "est_total_mv_yi": 3752.1,
+        "est_huijin_flow_yi": 246.9,
+        "hs300_price": 4.653,
+        "group_weights": {
+          "沪深300": 56.83,
+          "上证50": 4.93,
+          "中证500": 11.68,
+          "中证1000": 10.93,
+          "创业板": 6.83,
+          "科创50": 4.54,
+          "上证180": 4.26
+        }
+      },
+      {
+        "date": "2026-08-07",
+        "position_level_pct": 23.77,
+        "est_total_mv_yi": 3729.4,
+        "est_huijin_flow_yi": -162.5,
+        "hs300_price": 4.751,
+        "group_weights": {
+          "沪深300": 56.89,
+          "上证50": 4.79,
+          "中证500": 11.47,
+          "中证1000": 10.01,
+          "创业板": 7.7,
+          "科创50": 4.75,
+          "上证180": 4.38
+        }
+      },
+      {
+        "date": "2026-08-14",
+        "position_level_pct": 22.75,
+        "est_total_mv_yi": 3563.6,
+        "est_huijin_flow_yi": -155.1,
+        "hs300_price": 4.726,
+        "group_weights": {
+          "沪深300": 57.05,
+          "上证50": 5.08,
+          "中证500": 11.19,
+          "中证1000": 8.64,
+          "创业板": 8.61,
+          "科创50": 4.91,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-08-21",
+        "position_level_pct": 22.87,
+        "est_total_mv_yi": 3534.0,
+        "est_huijin_flow_yi": 17.2,
+        "hs300_price": 4.68,
+        "group_weights": {
+          "沪深300": 56.81,
+          "上证50": 5.25,
+          "中证500": 11.02,
+          "中证1000": 8.58,
+          "创业板": 8.89,
+          "科创50": 4.95,
+          "上证180": 4.51
+        }
+      },
+      {
+        "date": "2026-08-28",
+        "position_level_pct": 22.96,
+        "est_total_mv_yi": 3553.0,
+        "est_huijin_flow_yi": 14.8,
+        "hs300_price": 4.679,
+        "group_weights": {
+          "沪深300": 56.25,
+          "上证50": 4.93,
+          "中证500": 11.56,
+          "中证1000": 8.84,
+          "创业板": 8.94,
+          "科创50": 4.95,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-09-04",
+        "position_level_pct": 23.03,
+        "est_total_mv_yi": 3494.3,
+        "est_huijin_flow_yi": 10.4,
+        "hs300_price": 4.616,
+        "group_weights": {
+          "沪深300": 56.42,
+          "上证50": 5.01,
+          "中证500": 11.13,
+          "中证1000": 8.78,
+          "创业板": 9.11,
+          "科创50": 4.98,
+          "上证180": 4.58
+        }
+      },
+      {
+        "date": "2026-09-11",
+        "position_level_pct": 23.13,
+        "est_total_mv_yi": 3483.1,
+        "est_huijin_flow_yi": 15.1,
+        "hs300_price": 4.579,
+        "group_weights": {
+          "沪深300": 56.1,
+          "上证50": 5.09,
+          "中证500": 11.11,
+          "中证1000": 8.47,
+          "创业板": 9.63,
+          "科创50": 5.09,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-09-18",
+        "position_level_pct": 23.7,
+        "est_total_mv_yi": 3609.2,
+        "est_huijin_flow_yi": 86.3,
+        "hs300_price": 4.582,
+        "group_weights": {
+          "沪深300": 54.4,
+          "上证50": 5.55,
+          "中证500": 11.92,
+          "中证1000": 8.83,
+          "创业板": 9.81,
+          "科创50": 5.11,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-09-24",
+        "position_level_pct": 23.84,
+        "est_total_mv_yi": 3574.1,
+        "est_huijin_flow_yi": 21.4,
+        "hs300_price": 4.515,
+        "group_weights": {
+          "沪深300": 55.12,
+          "上证50": 5.02,
+          "中证500": 11.38,
+          "中证1000": 9.07,
+          "创业板": 10.0,
+          "科创50": 5.04,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-09-30",
+        "position_level_pct": 24.24,
+        "est_total_mv_yi": 3547.1,
+        "est_huijin_flow_yi": 61.0,
+        "hs300_price": 4.432,
+        "group_weights": {
+          "沪深300": 54.91,
+          "上证50": 4.86,
+          "中证500": 11.41,
+          "中证1000": 9.52,
+          "创业板": 9.9,
+          "科创50": 5.03,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-10-09",
+        "position_level_pct": 25.75,
+        "est_total_mv_yi": 3707.5,
+        "est_huijin_flow_yi": 229.1,
+        "hs300_price": 4.385,
+        "group_weights": {
+          "沪深300": 54.26,
+          "上证50": 4.74,
+          "中证500": 10.97,
+          "中证1000": 9.7,
+          "创业板": 11.42,
+          "科创50": 4.77,
+          "上证180": 4.15
+        }
+      },
+      {
+        "date": "2026-10-16",
+        "position_level_pct": 29.34,
+        "est_total_mv_yi": 4022.2,
+        "est_huijin_flow_yi": 543.9,
+        "hs300_price": 4.236,
+        "group_weights": {
+          "沪深300": 57.57,
+          "上证50": 5.37,
+          "中证500": 9.53,
+          "中证1000": 8.52,
+          "创业板": 11.03,
+          "科创50": 4.23,
+          "上证180": 3.74
+        }
+      },
+      {
+        "date": "2026-10-23",
+        "position_level_pct": 35.04,
+        "est_total_mv_yi": 4749.1,
+        "est_huijin_flow_yi": 865.0,
+        "hs300_price": 4.178,
+        "group_weights": {
+          "沪深300": 57.65,
+          "上证50": 6.63,
+          "中证500": 9.9,
+          "中证1000": 8.71,
+          "创业板": 10.24,
+          "科创50": 3.71,
+          "上证180": 3.15
+        }
+      },
+      {
+        "date": "2026-10-30",
+        "position_level_pct": 38.33,
+        "est_total_mv_yi": 4949.0,
+        "est_huijin_flow_yi": 499.6,
+        "hs300_price": 4.065,
+        "group_weights": {
+          "沪深300": 61.5,
+          "上证50": 6.02,
+          "中证500": 8.37,
+          "中证1000": 8.06,
+          "创业板": 9.88,
+          "科创50": 3.19,
+          "上证180": 2.97
+        }
+      },
+      {
+        "date": "2026-11-06",
+        "position_level_pct": 46.19,
+        "est_total_mv_yi": 6112.3,
+        "est_huijin_flow_yi": 1192.0,
+        "hs300_price": 4.124,
+        "group_weights": {
+          "沪深300": 58.95,
+          "上证50": 6.55,
+          "中证500": 9.7,
+          "中证1000": 10.37,
+          "创业板": 9.0,
+          "科创50": 2.96,
+          "上证180": 2.47
+        }
+      },
+      {
+        "date": "2026-11-13",
+        "position_level_pct": 45.76,
+        "est_total_mv_yi": 5978.8,
+        "est_huijin_flow_yi": -65.2,
+        "hs300_price": 4.083,
+        "group_weights": {
+          "沪深300": 59.58,
+          "上证50": 6.61,
+          "中证500": 8.95,
+          "中证1000": 9.31,
+          "创业板": 9.91,
+          "科创50": 3.14,
+          "上证180": 2.49
+        }
+      },
+      {
+        "date": "2026-11-20",
+        "position_level_pct": 55.05,
+        "est_total_mv_yi": 6953.4,
+        "est_huijin_flow_yi": 1409.6,
+        "hs300_price": 4.018,
+        "group_weights": {
+          "沪深300": 59.35,
+          "上证50": 8.51,
+          "中证500": 9.28,
+          "中证1000": 8.75,
+          "创业板": 8.45,
+          "科创50": 3.52,
+          "上证180": 2.14
+        }
+      },
+      {
+        "date": "2026-11-27",
+        "position_level_pct": 61.57,
+        "est_total_mv_yi": 8140.1,
+        "est_huijin_flow_yi": 988.6,
+        "hs300_price": 4.162,
+        "group_weights": {
+          "沪深300": 57.24,
+          "上证50": 7.87,
+          "中证500": 10.15,
+          "中证1000": 10.61,
+          "创业板": 8.63,
+          "科创50": 3.63,
+          "上证180": 1.87
+        }
+      },
+      {
+        "date": "2026-12-04",
+        "position_level_pct": 62.85,
+        "est_total_mv_yi": 8189.5,
+        "est_huijin_flow_yi": 194.3,
+        "hs300_price": 4.08,
+        "group_weights": {
+          "沪深300": 57.32,
+          "上证50": 7.56,
+          "中证500": 9.92,
+          "中证1000": 10.43,
+          "创业板": 8.84,
+          "科创50": 4.1,
+          "上证180": 1.84
+        }
+      },
+      {
+        "date": "2026-12-11",
+        "position_level_pct": 64.95,
+        "est_total_mv_yi": 8447.3,
+        "est_huijin_flow_yi": 318.7,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 56.63,
+          "上证50": 7.33,
+          "中证500": 9.82,
+          "中证1000": 10.93,
+          "创业板": 9.03,
+          "科创50": 4.46,
+          "上证180": 1.79
+        }
+      },
+      {
+        "date": "2026-12-18",
+        "position_level_pct": 67.52,
+        "est_total_mv_yi": 8786.5,
+        "est_huijin_flow_yi": 389.3,
+        "hs300_price": 4.078,
+        "group_weights": {
+          "沪深300": 56.2,
+          "上证50": 7.05,
+          "中证500": 9.86,
+          "中证1000": 11.14,
+          "创业板": 9.07,
+          "科创50": 4.97,
+          "上证180": 1.71
+        }
+      },
+      {
+        "date": "2026-12-25",
+        "position_level_pct": 71.05,
+        "est_total_mv_yi": 8988.8,
+        "est_huijin_flow_yi": 536.1,
+        "hs300_price": 3.978,
+        "group_weights": {
+          "沪深300": 57.52,
+          "上证50": 7.24,
+          "中证500": 9.62,
+          "中证1000": 10.5,
+          "创业板": 8.44,
+          "科创50": 5.03,
+          "上证180": 1.65
+        }
+      },
+      {
+        "date": "2026-12-31",
+        "position_level_pct": 73.27,
+        "est_total_mv_yi": 9436.1,
+        "est_huijin_flow_yi": 336.5,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 57.39,
+          "上证50": 7.21,
+          "中证500": 9.79,
+          "中证1000": 10.47,
+          "创业板": 8.77,
+          "科创50": 4.77,
+          "上证180": 1.61
+        }
+      }
+    ],
+    "history_2y": [
+      {
+        "date": "2025-01-03",
+        "position_level_pct": 96.43,
+        "est_total_mv_yi": 11131.3,
+        "est_huijin_flow_yi": 0.0,
+        "hs300_price": 3.658,
+        "group_weights": {
+          "沪深300": 65.35,
+          "上证50": 10.75,
+          "中证500": 7.5,
+          "中证1000": 8.57,
+          "创业板": 4.17,
+          "科创50": 2.13,
+          "上证180": 1.53
+        }
+      },
+      {
+        "date": "2025-01-10",
+        "position_level_pct": 96.13,
+        "est_total_mv_yi": 10967.9,
+        "est_huijin_flow_yi": -45.3,
+        "hs300_price": 3.612,
+        "group_weights": {
+          "沪深300": 65.78,
+          "上证50": 10.81,
+          "中证500": 7.4,
+          "中证1000": 8.17,
+          "创业板": 4.13,
+          "科创50": 2.17,
+          "上证180": 1.54
+        }
+      },
+      {
+        "date": "2025-01-17",
+        "position_level_pct": 96.59,
+        "est_total_mv_yi": 11287.0,
+        "est_huijin_flow_yi": 69.7,
+        "hs300_price": 3.687,
+        "group_weights": {
+          "沪深300": 65.5,
+          "上证50": 10.54,
+          "中证500": 7.58,
+          "中证1000": 8.54,
+          "创业板": 4.17,
+          "科创50": 2.14,
+          "上证180": 1.53
+        }
+      },
+      {
+        "date": "2025-01-24",
+        "position_level_pct": 96.87,
+        "est_total_mv_yi": 11423.3,
+        "est_huijin_flow_yi": 42.1,
+        "hs300_price": 3.718,
+        "group_weights": {
+          "沪深300": 65.24,
+          "上证50": 10.38,
+          "中证500": 7.72,
+          "中证1000": 8.79,
+          "创业板": 4.21,
+          "科创50": 2.14,
+          "上证180": 1.52
+        }
+      },
+      {
+        "date": "2025-01-27",
+        "position_level_pct": 96.28,
+        "est_total_mv_yi": 11272.0,
+        "est_huijin_flow_yi": -88.8,
+        "hs300_price": 3.696,
+        "group_weights": {
+          "沪深300": 65.45,
+          "上证50": 10.46,
+          "中证500": 7.6,
+          "中证1000": 8.68,
+          "创业板": 4.14,
+          "科创50": 2.14,
+          "上证180": 1.53
+        }
+      },
+      {
+        "date": "2025-02-07",
+        "position_level_pct": 96.67,
+        "est_total_mv_yi": 11619.6,
+        "est_huijin_flow_yi": 58.3,
+        "hs300_price": 3.777,
+        "group_weights": {
+          "沪深300": 64.98,
+          "上证50": 10.4,
+          "中证500": 7.79,
+          "中证1000": 8.99,
+          "创业板": 4.18,
+          "科创50": 2.14,
+          "上证180": 1.52
+        }
+      },
+      {
+        "date": "2025-02-14",
+        "position_level_pct": 95.72,
+        "est_total_mv_yi": 11673.5,
+        "est_huijin_flow_yi": -143.3,
+        "hs300_price": 3.823,
+        "group_weights": {
+          "沪深300": 65.04,
+          "上证50": 10.47,
+          "中证500": 7.75,
+          "中证1000": 8.91,
+          "创业板": 4.22,
+          "科创50": 2.08,
+          "上证180": 1.53
+        }
+      },
+      {
+        "date": "2025-02-21",
+        "position_level_pct": 94.76,
+        "est_total_mv_yi": 11731.5,
+        "est_huijin_flow_yi": -145.1,
+        "hs300_price": 3.864,
+        "group_weights": {
+          "沪深300": 65.03,
+          "上证50": 10.39,
+          "中证500": 7.69,
+          "中证1000": 8.91,
+          "创业板": 4.3,
+          "科创50": 2.15,
+          "上证180": 1.53
+        }
+      },
+      {
+        "date": "2025-02-28",
+        "position_level_pct": 93.49,
+        "est_total_mv_yi": 11306.3,
+        "est_huijin_flow_yi": -194.0,
+        "hs300_price": 3.783,
+        "group_weights": {
+          "沪深300": 65.22,
+          "上证50": 10.36,
+          "中证500": 7.47,
+          "中证1000": 9.01,
+          "创业板": 4.22,
+          "科创50": 2.17,
+          "上证180": 1.56
+        }
+      },
+      {
+        "date": "2025-03-07",
+        "position_level_pct": 92.71,
+        "est_total_mv_yi": 11393.6,
+        "est_huijin_flow_yi": -117.3,
+        "hs300_price": 3.828,
+        "group_weights": {
+          "沪深300": 64.82,
+          "上证50": 10.47,
+          "中证500": 7.57,
+          "中证1000": 9.12,
+          "创业板": 4.22,
+          "科创50": 2.23,
+          "上证180": 1.57
+        }
+      },
+      {
+        "date": "2025-03-14",
+        "position_level_pct": 92.56,
+        "est_total_mv_yi": 11558.7,
+        "est_huijin_flow_yi": -23.4,
+        "hs300_price": 3.895,
+        "group_weights": {
+          "沪深300": 64.79,
+          "上证50": 10.56,
+          "中证500": 7.59,
+          "中证1000": 9.13,
+          "创业板": 4.19,
+          "科创50": 2.17,
+          "上证180": 1.57
+        }
+      },
+      {
+        "date": "2025-03-21",
+        "position_level_pct": 91.9,
+        "est_total_mv_yi": 11184.3,
+        "est_huijin_flow_yi": -100.2,
+        "hs300_price": 3.799,
+        "group_weights": {
+          "沪深300": 64.95,
+          "上证50": 10.66,
+          "中证500": 7.52,
+          "中证1000": 8.98,
+          "创业板": 4.15,
+          "科创50": 2.16,
+          "上证180": 1.58
+        }
+      },
+      {
+        "date": "2025-03-28",
+        "position_level_pct": 91.65,
+        "est_total_mv_yi": 11117.9,
+        "est_huijin_flow_yi": -38.4,
+        "hs300_price": 3.797,
+        "group_weights": {
+          "沪深300": 65.15,
+          "上证50": 10.77,
+          "中证500": 7.44,
+          "中证1000": 8.78,
+          "创业板": 4.11,
+          "科创50": 2.17,
+          "上证180": 1.59
+        }
+      },
+      {
+        "date": "2025-04-03",
+        "position_level_pct": 91.82,
+        "est_total_mv_yi": 10997.0,
+        "est_huijin_flow_yi": 26.0,
+        "hs300_price": 3.748,
+        "group_weights": {
+          "沪深300": 65.15,
+          "上证50": 10.86,
+          "中证500": 7.42,
+          "中证1000": 8.8,
+          "创业板": 4.02,
+          "科创50": 2.17,
+          "上证180": 1.59
+        }
+      },
+      {
+        "date": "2025-04-11",
+        "position_level_pct": 101.29,
+        "est_total_mv_yi": 11729.6,
+        "est_huijin_flow_yi": 1436.9,
+        "hs300_price": 3.629,
+        "group_weights": {
+          "沪深300": 65.25,
+          "上证50": 10.78,
+          "中证500": 7.58,
+          "中证1000": 9.27,
+          "创业板": 3.51,
+          "科创50": 2.15,
+          "上证180": 1.46
+        }
+      },
+      {
+        "date": "2025-04-18",
+        "position_level_pct": 104.29,
+        "est_total_mv_yi": 12160.8,
+        "est_huijin_flow_yi": 455.0,
+        "hs300_price": 3.662,
+        "group_weights": {
+          "沪深300": 65.5,
+          "上证50": 11.12,
+          "中证500": 7.5,
+          "中证1000": 9.04,
+          "创业板": 3.36,
+          "科创50": 2.06,
+          "上证180": 1.43
+        }
+      },
+      {
+        "date": "2025-04-25",
+        "position_level_pct": 104.2,
+        "est_total_mv_yi": 12210.5,
+        "est_huijin_flow_yi": -12.9,
+        "hs300_price": 3.671,
+        "group_weights": {
+          "沪深300": 65.37,
+          "上证50": 10.94,
+          "中证500": 7.53,
+          "中证1000": 9.27,
+          "创业板": 3.42,
+          "科创50": 2.04,
+          "上证180": 1.42
+        }
+      },
+      {
+        "date": "2025-04-30",
+        "position_level_pct": 104.03,
+        "est_total_mv_yi": 12151.8,
+        "est_huijin_flow_yi": -25.7,
+        "hs300_price": 3.655,
+        "group_weights": {
+          "沪深300": 65.3,
+          "上证50": 10.92,
+          "中证500": 7.54,
+          "中证1000": 9.31,
+          "创业板": 3.44,
+          "科创50": 2.08,
+          "上证180": 1.42
+        }
+      },
+      {
+        "date": "2025-05-09",
+        "position_level_pct": 104.06,
+        "est_total_mv_yi": 12411.8,
+        "est_huijin_flow_yi": 4.3,
+        "hs300_price": 3.734,
+        "group_weights": {
+          "沪深300": 65.21,
+          "上证50": 10.88,
+          "中证500": 7.5,
+          "中证1000": 9.47,
+          "创业板": 3.48,
+          "科创50": 2.05,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-05-16",
+        "position_level_pct": 103.68,
+        "est_total_mv_yi": 12474.1,
+        "est_huijin_flow_yi": -57.7,
+        "hs300_price": 3.778,
+        "group_weights": {
+          "沪深300": 65.46,
+          "上证50": 10.83,
+          "中证500": 7.41,
+          "中证1000": 9.36,
+          "创业板": 3.5,
+          "科创50": 2.02,
+          "上证180": 1.42
+        }
+      },
+      {
+        "date": "2025-05-23",
+        "position_level_pct": 103.63,
+        "est_total_mv_yi": 12435.7,
+        "est_huijin_flow_yi": -8.0,
+        "hs300_price": 3.777,
+        "group_weights": {
+          "沪深300": 65.65,
+          "上证50": 10.8,
+          "中证500": 7.35,
+          "中证1000": 9.29,
+          "创业板": 3.48,
+          "科创50": 2.01,
+          "上证180": 1.42
+        }
+      },
+      {
+        "date": "2025-05-30",
+        "position_level_pct": 103.9,
+        "est_total_mv_yi": 12400.3,
+        "est_huijin_flow_yi": 41.8,
+        "hs300_price": 3.748,
+        "group_weights": {
+          "沪深300": 65.5,
+          "上证50": 10.76,
+          "中证500": 7.43,
+          "中证1000": 9.42,
+          "创业板": 3.45,
+          "科创50": 2.02,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-06-06",
+        "position_level_pct": 103.94,
+        "est_total_mv_yi": 12524.7,
+        "est_huijin_flow_yi": 5.3,
+        "hs300_price": 3.775,
+        "group_weights": {
+          "沪深300": 65.33,
+          "上证50": 10.71,
+          "中证500": 7.49,
+          "中证1000": 9.53,
+          "创业板": 3.5,
+          "科创50": 2.03,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-06-13",
+        "position_level_pct": 103.91,
+        "est_total_mv_yi": 12490.0,
+        "est_huijin_flow_yi": -3.7,
+        "hs300_price": 3.769,
+        "group_weights": {
+          "沪深300": 65.35,
+          "上证50": 10.67,
+          "中证500": 7.5,
+          "中证1000": 9.56,
+          "创业板": 3.51,
+          "科创50": 2.0,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-06-20",
+        "position_level_pct": 104.37,
+        "est_total_mv_yi": 12465.1,
+        "est_huijin_flow_yi": 68.4,
+        "hs300_price": 3.755,
+        "group_weights": {
+          "沪深300": 65.34,
+          "上证50": 10.73,
+          "中证500": 7.48,
+          "中证1000": 9.59,
+          "创业板": 3.46,
+          "科创50": 2.0,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-06-27",
+        "position_level_pct": 104.12,
+        "est_total_mv_yi": 12774.8,
+        "est_huijin_flow_yi": -36.5,
+        "hs300_price": 3.84,
+        "group_weights": {
+          "沪深300": 65.06,
+          "上证50": 10.67,
+          "中证500": 7.49,
+          "中证1000": 9.83,
+          "创业板": 3.57,
+          "科创50": 2.0,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-07-04",
+        "position_level_pct": 103.27,
+        "est_total_mv_yi": 12865.3,
+        "est_huijin_flow_yi": -129.1,
+        "hs300_price": 3.909,
+        "group_weights": {
+          "沪深300": 65.25,
+          "上证50": 10.58,
+          "中证500": 7.48,
+          "中证1000": 9.72,
+          "创业板": 3.57,
+          "科创50": 2.0,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-07-11",
+        "position_level_pct": 103.43,
+        "est_total_mv_yi": 13076.6,
+        "est_huijin_flow_yi": 23.3,
+        "hs300_price": 3.956,
+        "group_weights": {
+          "沪深300": 64.99,
+          "上证50": 10.6,
+          "中证500": 7.55,
+          "中证1000": 9.92,
+          "创业板": 3.56,
+          "科创50": 1.99,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-07-18",
+        "position_level_pct": 102.82,
+        "est_total_mv_yi": 13166.0,
+        "est_huijin_flow_yi": -91.8,
+        "hs300_price": 4.009,
+        "group_weights": {
+          "沪深300": 65.04,
+          "上证50": 10.5,
+          "中证500": 7.57,
+          "中证1000": 9.88,
+          "创业板": 3.6,
+          "科创50": 2.03,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-07-25",
+        "position_level_pct": 102.85,
+        "est_total_mv_yi": 13432.5,
+        "est_huijin_flow_yi": 4.0,
+        "hs300_price": 4.08,
+        "group_weights": {
+          "沪深300": 64.95,
+          "上证50": 10.36,
+          "中证500": 7.68,
+          "中证1000": 9.94,
+          "创业板": 3.59,
+          "科创50": 2.08,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-08-01",
+        "position_level_pct": 102.03,
+        "est_total_mv_yi": 13131.7,
+        "est_huijin_flow_yi": -124.3,
+        "hs300_price": 4.01,
+        "group_weights": {
+          "沪深300": 64.88,
+          "上证50": 10.47,
+          "中证500": 7.6,
+          "中证1000": 10.0,
+          "创业板": 3.61,
+          "科创50": 2.07,
+          "上证180": 1.36
+        }
+      },
+      {
+        "date": "2025-08-08",
+        "position_level_pct": 101.67,
+        "est_total_mv_yi": 13264.5,
+        "est_huijin_flow_yi": -54.2,
+        "hs300_price": 4.06,
+        "group_weights": {
+          "沪深300": 64.87,
+          "上证50": 10.36,
+          "中证500": 7.64,
+          "中证1000": 10.18,
+          "创业板": 3.55,
+          "科创50": 2.03,
+          "上证180": 1.37
+        }
+      },
+      {
+        "date": "2025-08-15",
+        "position_level_pct": 102.16,
+        "est_total_mv_yi": 13754.7,
+        "est_huijin_flow_yi": 74.2,
+        "hs300_price": 4.172,
+        "group_weights": {
+          "沪深300": 64.4,
+          "上证50": 10.44,
+          "中证500": 7.74,
+          "中证1000": 10.39,
+          "创业板": 3.67,
+          "科创50": 2.01,
+          "上证180": 1.35
+        }
+      },
+      {
+        "date": "2025-08-22",
+        "position_level_pct": 102.23,
+        "est_total_mv_yi": 14375.3,
+        "est_huijin_flow_yi": 10.8,
+        "hs300_price": 4.356,
+        "group_weights": {
+          "沪深300": 64.16,
+          "上证50": 10.47,
+          "中证500": 7.91,
+          "中证1000": 10.29,
+          "创业板": 3.68,
+          "科创50": 2.15,
+          "上证180": 1.34
+        }
+      },
+      {
+        "date": "2025-08-29",
+        "position_level_pct": 101.59,
+        "est_total_mv_yi": 14680.1,
+        "est_huijin_flow_yi": -97.6,
+        "hs300_price": 4.478,
+        "group_weights": {
+          "沪深300": 64.64,
+          "上证50": 10.27,
+          "中证500": 7.78,
+          "中证1000": 9.97,
+          "创业板": 3.83,
+          "科创50": 2.14,
+          "上证180": 1.37
+        }
+      },
+      {
+        "date": "2025-09-05",
+        "position_level_pct": 101.41,
+        "est_total_mv_yi": 14470.8,
+        "est_huijin_flow_yi": -27.0,
+        "hs300_price": 4.431,
+        "group_weights": {
+          "沪深300": 64.76,
+          "上证50": 10.2,
+          "中证500": 7.74,
+          "中证1000": 10.0,
+          "创业板": 3.94,
+          "科创50": 1.97,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-09-12",
+        "position_level_pct": 100.94,
+        "est_total_mv_yi": 14664.7,
+        "est_huijin_flow_yi": -71.1,
+        "hs300_price": 4.498,
+        "group_weights": {
+          "沪深300": 64.69,
+          "上证50": 10.14,
+          "中证500": 7.96,
+          "中证1000": 9.93,
+          "创业板": 3.91,
+          "科创50": 1.99,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-09-19",
+        "position_level_pct": 100.53,
+        "est_total_mv_yi": 14561.5,
+        "est_huijin_flow_yi": -62.2,
+        "hs300_price": 4.481,
+        "group_weights": {
+          "沪深300": 64.74,
+          "上证50": 9.98,
+          "中证500": 7.96,
+          "中证1000": 9.96,
+          "创业板": 3.98,
+          "科创50": 2.01,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-09-26",
+        "position_level_pct": 100.15,
+        "est_total_mv_yi": 14660.6,
+        "est_huijin_flow_yi": -58.0,
+        "hs300_price": 4.528,
+        "group_weights": {
+          "沪深300": 64.74,
+          "上证50": 9.99,
+          "中证500": 7.95,
+          "中证1000": 9.83,
+          "创业板": 3.98,
+          "科创50": 2.11,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-09-30",
+        "position_level_pct": 100.27,
+        "est_total_mv_yi": 14986.9,
+        "est_huijin_flow_yi": 18.5,
+        "hs300_price": 4.618,
+        "group_weights": {
+          "沪深300": 64.65,
+          "上证50": 9.92,
+          "中证500": 8.02,
+          "中证1000": 9.9,
+          "创业板": 3.98,
+          "科创50": 2.13,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-10-10",
+        "position_level_pct": 100.44,
+        "est_total_mv_yi": 14915.9,
+        "est_huijin_flow_yi": 25.9,
+        "hs300_price": 4.596,
+        "group_weights": {
+          "沪深300": 64.79,
+          "上证50": 9.94,
+          "中证500": 8.06,
+          "中证1000": 9.88,
+          "创业板": 3.81,
+          "科创50": 2.12,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-10-17",
+        "position_level_pct": 100.18,
+        "est_total_mv_yi": 14494.8,
+        "est_huijin_flow_yi": -40.4,
+        "hs300_price": 4.501,
+        "group_weights": {
+          "沪深300": 65.28,
+          "上证50": 10.19,
+          "中证500": 7.73,
+          "中证1000": 9.71,
+          "创业板": 3.67,
+          "科创50": 2.01,
+          "上证180": 1.41
+        }
+      },
+      {
+        "date": "2025-10-24",
+        "position_level_pct": 100.04,
+        "est_total_mv_yi": 14972.1,
+        "est_huijin_flow_yi": -20.4,
+        "hs300_price": 4.647,
+        "group_weights": {
+          "沪深300": 65.04,
+          "上证50": 10.18,
+          "中证500": 7.75,
+          "中证1000": 9.72,
+          "创业板": 3.81,
+          "科创50": 2.1,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-10-31",
+        "position_level_pct": 100.61,
+        "est_total_mv_yi": 15031.6,
+        "est_huijin_flow_yi": 86.0,
+        "hs300_price": 4.633,
+        "group_weights": {
+          "沪深300": 64.96,
+          "上证50": 10.16,
+          "中证500": 7.84,
+          "中证1000": 9.82,
+          "创业板": 3.8,
+          "科创50": 2.03,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-11-07",
+        "position_level_pct": 99.79,
+        "est_total_mv_yi": 15013.2,
+        "est_huijin_flow_yi": -124.6,
+        "hs300_price": 4.672,
+        "group_weights": {
+          "沪深300": 65.11,
+          "上证50": 10.05,
+          "中证500": 7.75,
+          "中证1000": 9.87,
+          "创业板": 3.8,
+          "科创50": 2.03,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-11-14",
+        "position_level_pct": 99.71,
+        "est_total_mv_yi": 14830.9,
+        "est_huijin_flow_yi": -11.8,
+        "hs300_price": 4.618,
+        "group_weights": {
+          "沪深300": 65.08,
+          "上证50": 10.11,
+          "中证500": 7.76,
+          "中证1000": 9.96,
+          "创业板": 3.71,
+          "科创50": 1.99,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-11-21",
+        "position_level_pct": 100.46,
+        "est_total_mv_yi": 14326.3,
+        "est_huijin_flow_yi": 113.2,
+        "hs300_price": 4.441,
+        "group_weights": {
+          "沪深300": 65.08,
+          "上证50": 10.2,
+          "中证500": 7.86,
+          "中证1000": 9.9,
+          "创业板": 3.58,
+          "科创50": 1.97,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-11-28",
+        "position_level_pct": 100.19,
+        "est_total_mv_yi": 14560.5,
+        "est_huijin_flow_yi": -40.4,
+        "hs300_price": 4.512,
+        "group_weights": {
+          "沪深300": 65.04,
+          "上证50": 10.21,
+          "中证500": 7.76,
+          "中证1000": 9.97,
+          "创业板": 3.66,
+          "科创50": 1.97,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-12-05",
+        "position_level_pct": 100.23,
+        "est_total_mv_yi": 14740.4,
+        "est_huijin_flow_yi": 6.3,
+        "hs300_price": 4.575,
+        "group_weights": {
+          "沪深300": 65.12,
+          "上证50": 10.12,
+          "中证500": 7.81,
+          "中证1000": 9.95,
+          "创业板": 3.66,
+          "科创50": 1.95,
+          "上证180": 1.4
+        }
+      },
+      {
+        "date": "2025-12-12",
+        "position_level_pct": 100.26,
+        "est_total_mv_yi": 14766.0,
+        "est_huijin_flow_yi": 4.9,
+        "hs300_price": 4.571,
+        "group_weights": {
+          "沪深300": 64.95,
+          "上证50": 10.08,
+          "中证500": 7.89,
+          "中证1000": 9.96,
+          "创业板": 3.73,
+          "科创50": 2.0,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-12-19",
+        "position_level_pct": 100.43,
+        "est_total_mv_yi": 14765.9,
+        "est_huijin_flow_yi": 24.9,
+        "hs300_price": 4.565,
+        "group_weights": {
+          "沪深300": 64.92,
+          "上证50": 10.14,
+          "中证500": 8.0,
+          "中证1000": 9.96,
+          "创业板": 3.62,
+          "科创50": 1.97,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2025-12-26",
+        "position_level_pct": 100.48,
+        "est_total_mv_yi": 15128.0,
+        "est_huijin_flow_yi": 7.7,
+        "hs300_price": 4.661,
+        "group_weights": {
+          "沪深300": 64.39,
+          "上证50": 10.06,
+          "中证500": 8.3,
+          "中证1000": 10.25,
+          "创业板": 3.65,
+          "科创50": 1.97,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2025-12-31",
+        "position_level_pct": 100.0,
+        "est_total_mv_yi": 14979.8,
+        "est_huijin_flow_yi": -72.0,
+        "hs300_price": 4.63,
+        "group_weights": {
+          "沪深300": 64.4,
+          "上证50": 9.94,
+          "中证500": 8.35,
+          "中证1000": 10.33,
+          "创业板": 3.62,
+          "科创50": 1.98,
+          "上证180": 1.39
+        }
+      },
+      {
+        "date": "2026-01-09",
+        "position_level_pct": 99.34,
+        "est_total_mv_yi": 15478.6,
+        "est_huijin_flow_yi": -100.5,
+        "hs300_price": 4.762,
+        "group_weights": {
+          "沪深300": 63.72,
+          "上证50": 9.92,
+          "中证500": 8.94,
+          "中证1000": 10.51,
+          "创业板": 3.47,
+          "科创50": 2.07,
+          "上证180": 1.38
+        }
+      },
+      {
+        "date": "2026-01-16",
+        "position_level_pct": 90.98,
+        "est_total_mv_yi": 14153.7,
+        "est_huijin_flow_yi": -1268.8,
+        "hs300_price": 4.736,
+        "group_weights": {
+          "沪深300": 63.49,
+          "上证50": 9.54,
+          "中证500": 9.13,
+          "中证1000": 11.1,
+          "创业板": 3.67,
+          "科创50": 1.57,
+          "上证180": 1.49
+        }
+      },
+      {
+        "date": "2026-01-23",
+        "position_level_pct": 73.97,
+        "est_total_mv_yi": 11540.8,
+        "est_huijin_flow_yi": -2579.8,
+        "hs300_price": 4.704,
+        "group_weights": {
+          "沪深300": 62.64,
+          "上证50": 8.85,
+          "中证500": 11.09,
+          "中证1000": 9.65,
+          "创业板": 4.31,
+          "科创50": 1.65,
+          "上证180": 1.82
+        }
+      },
+      {
+        "date": "2026-01-30",
+        "position_level_pct": 56.37,
+        "est_total_mv_yi": 8764.4,
+        "est_huijin_flow_yi": -2671.6,
+        "hs300_price": 4.711,
+        "group_weights": {
+          "沪深300": 62.07,
+          "上证50": 7.77,
+          "中证500": 11.14,
+          "中证1000": 9.08,
+          "创业板": 5.42,
+          "科创50": 2.12,
+          "上证180": 2.41
+        }
+      },
+      {
+        "date": "2026-02-06",
+        "position_level_pct": 54.51,
+        "est_total_mv_yi": 8321.2,
+        "est_huijin_flow_yi": -281.3,
+        "hs300_price": 4.649,
+        "group_weights": {
+          "沪深300": 63.15,
+          "上证50": 7.93,
+          "中证500": 10.39,
+          "中证1000": 8.6,
+          "创业板": 5.27,
+          "科创50": 2.15,
+          "上证180": 2.51
+        }
+      },
+      {
+        "date": "2026-02-13",
+        "position_level_pct": 52.89,
+        "est_total_mv_yi": 8139.4,
+        "est_huijin_flow_yi": -246.3,
+        "hs300_price": 4.671,
+        "group_weights": {
+          "沪深300": 63.18,
+          "上证50": 7.74,
+          "中证500": 10.53,
+          "中证1000": 8.55,
+          "创业板": 5.19,
+          "科创50": 2.23,
+          "上证180": 2.58
+        }
+      },
+      {
+        "date": "2026-02-27",
+        "position_level_pct": 50.5,
+        "est_total_mv_yi": 7893.8,
+        "est_huijin_flow_yi": -361.7,
+        "hs300_price": 4.725,
+        "group_weights": {
+          "沪深300": 63.76,
+          "上证50": 7.93,
+          "中证500": 10.82,
+          "中证1000": 7.64,
+          "创业板": 4.87,
+          "科创50": 2.29,
+          "上证180": 2.7
+        }
+      },
+      {
+        "date": "2026-03-06",
+        "position_level_pct": 48.64,
+        "est_total_mv_yi": 7453.5,
+        "est_huijin_flow_yi": -283.4,
+        "hs300_price": 4.667,
+        "group_weights": {
+          "沪深300": 65.17,
+          "上证50": 8.0,
+          "中证500": 10.2,
+          "中证1000": 6.75,
+          "创业板": 4.76,
+          "科创50": 2.29,
+          "上证180": 2.82
+        }
+      },
+      {
+        "date": "2026-03-13",
+        "position_level_pct": 47.31,
+        "est_total_mv_yi": 7240.7,
+        "est_huijin_flow_yi": -201.0,
+        "hs300_price": 4.677,
+        "group_weights": {
+          "沪深300": 65.8,
+          "上证50": 8.09,
+          "中证500": 10.05,
+          "中证1000": 6.18,
+          "创业板": 4.72,
+          "科创50": 2.29,
+          "上证180": 2.87
+        }
+      },
+      {
+        "date": "2026-03-20",
+        "position_level_pct": 47.22,
+        "est_total_mv_yi": 7027.2,
+        "est_huijin_flow_yi": -14.2,
+        "hs300_price": 4.576,
+        "group_weights": {
+          "沪深300": 66.06,
+          "上证50": 8.48,
+          "中证500": 10.1,
+          "中证1000": 5.65,
+          "创业板": 4.61,
+          "科创50": 2.27,
+          "上证180": 2.83
+        }
+      },
+      {
+        "date": "2026-03-27",
+        "position_level_pct": 46.48,
+        "est_total_mv_yi": 6824.4,
+        "est_huijin_flow_yi": -111.9,
+        "hs300_price": 4.508,
+        "group_weights": {
+          "沪深300": 66.36,
+          "上证50": 8.44,
+          "中证500": 10.35,
+          "中证1000": 5.25,
+          "创业板": 4.37,
+          "科创50": 2.37,
+          "上证180": 2.87
+        }
+      },
+      {
+        "date": "2026-04-03",
+        "position_level_pct": 45.53,
+        "est_total_mv_yi": 6580.6,
+        "est_huijin_flow_yi": -143.3,
+        "hs300_price": 4.454,
+        "group_weights": {
+          "沪深300": 66.82,
+          "上证50": 8.56,
+          "中证500": 10.27,
+          "中证1000": 4.92,
+          "创业板": 4.1,
+          "科创50": 2.38,
+          "上证180": 2.95
+        }
+      },
+      {
+        "date": "2026-04-10",
+        "position_level_pct": 45.19,
+        "est_total_mv_yi": 6835.8,
+        "est_huijin_flow_yi": -52.2,
+        "hs300_price": 4.642,
+        "group_weights": {
+          "沪深300": 65.73,
+          "上证50": 8.38,
+          "中证500": 11.16,
+          "中证1000": 5.18,
+          "创业板": 4.21,
+          "科创50": 2.43,
+          "上证180": 2.92
+        }
+      },
+      {
+        "date": "2026-04-17",
+        "position_level_pct": 44.31,
+        "est_total_mv_yi": 6857.9,
+        "est_huijin_flow_yi": -133.6,
+        "hs300_price": 4.739,
+        "group_weights": {
+          "沪深300": 65.76,
+          "上证50": 8.41,
+          "中证500": 11.03,
+          "中证1000": 5.11,
+          "创业板": 4.36,
+          "科创50": 2.43,
+          "上证180": 2.92
+        }
+      },
+      {
+        "date": "2026-04-24",
+        "position_level_pct": 42.03,
+        "est_total_mv_yi": 6556.7,
+        "est_huijin_flow_yi": -345.4,
+        "hs300_price": 4.782,
+        "group_weights": {
+          "沪深300": 66.88,
+          "上证50": 8.1,
+          "中证500": 10.15,
+          "中证1000": 4.89,
+          "创业板": 4.44,
+          "科创50": 2.48,
+          "上证180": 3.08
+        }
+      },
+      {
+        "date": "2026-04-30",
+        "position_level_pct": 38.94,
+        "est_total_mv_yi": 6143.5,
+        "est_huijin_flow_yi": -468.6,
+        "hs300_price": 4.824,
+        "group_weights": {
+          "沪深300": 68.58,
+          "上证50": 7.27,
+          "中证500": 9.55,
+          "中证1000": 3.94,
+          "创业板": 4.64,
+          "科创50": 2.69,
+          "上证180": 3.33
+        }
+      },
+      {
+        "date": "2026-05-08",
+        "position_level_pct": 35.91,
+        "est_total_mv_yi": 5765.9,
+        "est_huijin_flow_yi": -459.7,
+        "hs300_price": 4.886,
+        "group_weights": {
+          "沪深300": 69.33,
+          "上证50": 6.36,
+          "中证500": 8.82,
+          "中证1000": 4.19,
+          "创业板": 4.94,
+          "科创50": 2.76,
+          "上证180": 3.6
+        }
+      },
+      {
+        "date": "2026-05-15",
+        "position_level_pct": 32.84,
+        "est_total_mv_yi": 5269.4,
+        "est_huijin_flow_yi": -466.5,
+        "hs300_price": 4.878,
+        "group_weights": {
+          "沪深300": 69.79,
+          "上证50": 5.8,
+          "中证500": 8.23,
+          "中证1000": 3.94,
+          "创业板": 5.47,
+          "科创50": 2.93,
+          "上证180": 3.84
+        }
+      },
+      {
+        "date": "2026-05-22",
+        "position_level_pct": 30.54,
+        "est_total_mv_yi": 4901.2,
+        "est_huijin_flow_yi": -349.6,
+        "hs300_price": 4.862,
+        "group_weights": {
+          "沪深300": 69.74,
+          "上证50": 4.96,
+          "中证500": 8.27,
+          "中证1000": 4.21,
+          "创业板": 5.67,
+          "科创50": 3.15,
+          "上证180": 4.0
+        }
+      },
+      {
+        "date": "2026-05-29",
+        "position_level_pct": 28.2,
+        "est_total_mv_yi": 4561.9,
+        "est_huijin_flow_yi": -354.6,
+        "hs300_price": 4.923,
+        "group_weights": {
+          "沪深300": 70.06,
+          "上证50": 4.34,
+          "中证500": 7.95,
+          "中证1000": 4.31,
+          "创业板": 6.06,
+          "科创50": 3.32,
+          "上证180": 3.96
+        }
+      },
+      {
+        "date": "2026-06-05",
+        "position_level_pct": 27.76,
+        "est_total_mv_yi": 4411.7,
+        "est_huijin_flow_yi": -66.3,
+        "hs300_price": 4.843,
+        "group_weights": {
+          "沪深300": 70.02,
+          "上证50": 4.32,
+          "中证500": 8.33,
+          "中证1000": 4.19,
+          "创业板": 5.95,
+          "科创50": 3.22,
+          "上证180": 3.98
+        }
+      },
+      {
+        "date": "2026-06-12",
+        "position_level_pct": 27.78,
+        "est_total_mv_yi": 4382.1,
+        "est_huijin_flow_yi": 2.8,
+        "hs300_price": 4.818,
+        "group_weights": {
+          "沪深300": 70.07,
+          "上证50": 4.7,
+          "中证500": 8.18,
+          "中证1000": 4.22,
+          "创业板": 5.6,
+          "科创50": 3.24,
+          "上证180": 4.0
+        }
+      },
+      {
+        "date": "2026-06-18",
+        "position_level_pct": 25.61,
+        "est_total_mv_yi": 4233.3,
+        "est_huijin_flow_yi": -328.9,
+        "hs300_price": 4.984,
+        "group_weights": {
+          "沪深300": 67.51,
+          "上证50": 4.64,
+          "中证500": 9.24,
+          "中证1000": 4.56,
+          "创业板": 6.24,
+          "科创50": 3.74,
+          "上证180": 4.09
+        }
+      },
+      {
+        "date": "2026-06-26",
+        "position_level_pct": 20.86,
+        "est_total_mv_yi": 3437.3,
+        "est_huijin_flow_yi": -721.1,
+        "hs300_price": 4.907,
+        "group_weights": {
+          "沪深300": 62.18,
+          "上证50": 4.71,
+          "中证500": 10.53,
+          "中证1000": 5.71,
+          "创业板": 7.28,
+          "科创50": 4.74,
+          "上证180": 4.84
+        }
+      },
+      {
+        "date": "2026-07-03",
+        "position_level_pct": 18.36,
+        "est_total_mv_yi": 3028.1,
+        "est_huijin_flow_yi": -378.6,
+        "hs300_price": 4.876,
+        "group_weights": {
+          "沪深300": 56.3,
+          "上证50": 5.52,
+          "中证500": 12.32,
+          "中证1000": 6.9,
+          "创业板": 7.98,
+          "科创50": 5.59,
+          "上证180": 5.4
+        }
+      },
+      {
+        "date": "2026-07-10",
+        "position_level_pct": 18.93,
+        "est_total_mv_yi": 3089.0,
+        "est_huijin_flow_yi": 85.5,
+        "hs300_price": 4.829,
+        "group_weights": {
+          "沪深300": 54.8,
+          "上证50": 5.36,
+          "中证500": 12.31,
+          "中证1000": 8.3,
+          "创业板": 7.99,
+          "科创50": 5.93,
+          "上证180": 5.31
+        }
+      },
+      {
+        "date": "2026-07-17",
+        "position_level_pct": 22.57,
+        "est_total_mv_yi": 3393.7,
+        "est_huijin_flow_yi": 552.9,
+        "hs300_price": 4.589,
+        "group_weights": {
+          "沪深300": 54.99,
+          "上证50": 6.01,
+          "中证500": 12.38,
+          "中证1000": 10.32,
+          "创业板": 6.93,
+          "科创50": 4.78,
+          "上证180": 4.59
+        }
+      },
+      {
+        "date": "2026-07-24",
+        "position_level_pct": 23.22,
+        "est_total_mv_yi": 3555.1,
+        "est_huijin_flow_yi": 98.2,
+        "hs300_price": 4.701,
+        "group_weights": {
+          "沪深300": 57.68,
+          "上证50": 5.4,
+          "中证500": 11.48,
+          "中证1000": 8.93,
+          "创业板": 7.1,
+          "科创50": 4.9,
+          "上证180": 4.5
+        }
+      },
+      {
+        "date": "2026-07-31",
+        "position_level_pct": 24.85,
+        "est_total_mv_yi": 3752.1,
+        "est_huijin_flow_yi": 246.9,
+        "hs300_price": 4.653,
+        "group_weights": {
+          "沪深300": 56.83,
+          "上证50": 4.93,
+          "中证500": 11.68,
+          "中证1000": 10.93,
+          "创业板": 6.83,
+          "科创50": 4.54,
+          "上证180": 4.26
+        }
+      },
+      {
+        "date": "2026-08-07",
+        "position_level_pct": 23.77,
+        "est_total_mv_yi": 3729.4,
+        "est_huijin_flow_yi": -162.5,
+        "hs300_price": 4.751,
+        "group_weights": {
+          "沪深300": 56.89,
+          "上证50": 4.79,
+          "中证500": 11.47,
+          "中证1000": 10.01,
+          "创业板": 7.7,
+          "科创50": 4.75,
+          "上证180": 4.38
+        }
+      },
+      {
+        "date": "2026-08-14",
+        "position_level_pct": 22.75,
+        "est_total_mv_yi": 3563.6,
+        "est_huijin_flow_yi": -155.1,
+        "hs300_price": 4.726,
+        "group_weights": {
+          "沪深300": 57.05,
+          "上证50": 5.08,
+          "中证500": 11.19,
+          "中证1000": 8.64,
+          "创业板": 8.61,
+          "科创50": 4.91,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-08-21",
+        "position_level_pct": 22.87,
+        "est_total_mv_yi": 3534.0,
+        "est_huijin_flow_yi": 17.2,
+        "hs300_price": 4.68,
+        "group_weights": {
+          "沪深300": 56.81,
+          "上证50": 5.25,
+          "中证500": 11.02,
+          "中证1000": 8.58,
+          "创业板": 8.89,
+          "科创50": 4.95,
+          "上证180": 4.51
+        }
+      },
+      {
+        "date": "2026-08-28",
+        "position_level_pct": 22.96,
+        "est_total_mv_yi": 3553.0,
+        "est_huijin_flow_yi": 14.8,
+        "hs300_price": 4.679,
+        "group_weights": {
+          "沪深300": 56.25,
+          "上证50": 4.93,
+          "中证500": 11.56,
+          "中证1000": 8.84,
+          "创业板": 8.94,
+          "科创50": 4.95,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-09-04",
+        "position_level_pct": 23.03,
+        "est_total_mv_yi": 3494.3,
+        "est_huijin_flow_yi": 10.4,
+        "hs300_price": 4.616,
+        "group_weights": {
+          "沪深300": 56.42,
+          "上证50": 5.01,
+          "中证500": 11.13,
+          "中证1000": 8.78,
+          "创业板": 9.11,
+          "科创50": 4.98,
+          "上证180": 4.58
+        }
+      },
+      {
+        "date": "2026-09-11",
+        "position_level_pct": 23.13,
+        "est_total_mv_yi": 3483.1,
+        "est_huijin_flow_yi": 15.1,
+        "hs300_price": 4.579,
+        "group_weights": {
+          "沪深300": 56.1,
+          "上证50": 5.09,
+          "中证500": 11.11,
+          "中证1000": 8.47,
+          "创业板": 9.63,
+          "科创50": 5.09,
+          "上证180": 4.52
+        }
+      },
+      {
+        "date": "2026-09-18",
+        "position_level_pct": 23.7,
+        "est_total_mv_yi": 3609.2,
+        "est_huijin_flow_yi": 86.3,
+        "hs300_price": 4.582,
+        "group_weights": {
+          "沪深300": 54.4,
+          "上证50": 5.55,
+          "中证500": 11.92,
+          "中证1000": 8.83,
+          "创业板": 9.81,
+          "科创50": 5.11,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-09-24",
+        "position_level_pct": 23.84,
+        "est_total_mv_yi": 3574.1,
+        "est_huijin_flow_yi": 21.4,
+        "hs300_price": 4.515,
+        "group_weights": {
+          "沪深300": 55.12,
+          "上证50": 5.02,
+          "中证500": 11.38,
+          "中证1000": 9.07,
+          "创业板": 10.0,
+          "科创50": 5.04,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-09-30",
+        "position_level_pct": 24.24,
+        "est_total_mv_yi": 3547.1,
+        "est_huijin_flow_yi": 61.0,
+        "hs300_price": 4.432,
+        "group_weights": {
+          "沪深300": 54.91,
+          "上证50": 4.86,
+          "中证500": 11.41,
+          "中证1000": 9.52,
+          "创业板": 9.9,
+          "科创50": 5.03,
+          "上证180": 4.37
+        }
+      },
+      {
+        "date": "2026-10-09",
+        "position_level_pct": 25.75,
+        "est_total_mv_yi": 3707.5,
+        "est_huijin_flow_yi": 229.1,
+        "hs300_price": 4.385,
+        "group_weights": {
+          "沪深300": 54.26,
+          "上证50": 4.74,
+          "中证500": 10.97,
+          "中证1000": 9.7,
+          "创业板": 11.42,
+          "科创50": 4.77,
+          "上证180": 4.15
+        }
+      },
+      {
+        "date": "2026-10-16",
+        "position_level_pct": 29.34,
+        "est_total_mv_yi": 4022.2,
+        "est_huijin_flow_yi": 543.9,
+        "hs300_price": 4.236,
+        "group_weights": {
+          "沪深300": 57.57,
+          "上证50": 5.37,
+          "中证500": 9.53,
+          "中证1000": 8.52,
+          "创业板": 11.03,
+          "科创50": 4.23,
+          "上证180": 3.74
+        }
+      },
+      {
+        "date": "2026-10-23",
+        "position_level_pct": 35.04,
+        "est_total_mv_yi": 4749.1,
+        "est_huijin_flow_yi": 865.0,
+        "hs300_price": 4.178,
+        "group_weights": {
+          "沪深300": 57.65,
+          "上证50": 6.63,
+          "中证500": 9.9,
+          "中证1000": 8.71,
+          "创业板": 10.24,
+          "科创50": 3.71,
+          "上证180": 3.15
+        }
+      },
+      {
+        "date": "2026-10-30",
+        "position_level_pct": 38.33,
+        "est_total_mv_yi": 4949.0,
+        "est_huijin_flow_yi": 499.6,
+        "hs300_price": 4.065,
+        "group_weights": {
+          "沪深300": 61.5,
+          "上证50": 6.02,
+          "中证500": 8.37,
+          "中证1000": 8.06,
+          "创业板": 9.88,
+          "科创50": 3.19,
+          "上证180": 2.97
+        }
+      },
+      {
+        "date": "2026-11-06",
+        "position_level_pct": 46.19,
+        "est_total_mv_yi": 6112.3,
+        "est_huijin_flow_yi": 1192.0,
+        "hs300_price": 4.124,
+        "group_weights": {
+          "沪深300": 58.95,
+          "上证50": 6.55,
+          "中证500": 9.7,
+          "中证1000": 10.37,
+          "创业板": 9.0,
+          "科创50": 2.96,
+          "上证180": 2.47
+        }
+      },
+      {
+        "date": "2026-11-13",
+        "position_level_pct": 45.76,
+        "est_total_mv_yi": 5978.8,
+        "est_huijin_flow_yi": -65.2,
+        "hs300_price": 4.083,
+        "group_weights": {
+          "沪深300": 59.58,
+          "上证50": 6.61,
+          "中证500": 8.95,
+          "中证1000": 9.31,
+          "创业板": 9.91,
+          "科创50": 3.14,
+          "上证180": 2.49
+        }
+      },
+      {
+        "date": "2026-11-20",
+        "position_level_pct": 55.05,
+        "est_total_mv_yi": 6953.4,
+        "est_huijin_flow_yi": 1409.6,
+        "hs300_price": 4.018,
+        "group_weights": {
+          "沪深300": 59.35,
+          "上证50": 8.51,
+          "中证500": 9.28,
+          "中证1000": 8.75,
+          "创业板": 8.45,
+          "科创50": 3.52,
+          "上证180": 2.14
+        }
+      },
+      {
+        "date": "2026-11-27",
+        "position_level_pct": 61.57,
+        "est_total_mv_yi": 8140.1,
+        "est_huijin_flow_yi": 988.6,
+        "hs300_price": 4.162,
+        "group_weights": {
+          "沪深300": 57.24,
+          "上证50": 7.87,
+          "中证500": 10.15,
+          "中证1000": 10.61,
+          "创业板": 8.63,
+          "科创50": 3.63,
+          "上证180": 1.87
+        }
+      },
+      {
+        "date": "2026-12-04",
+        "position_level_pct": 62.85,
+        "est_total_mv_yi": 8189.5,
+        "est_huijin_flow_yi": 194.3,
+        "hs300_price": 4.08,
+        "group_weights": {
+          "沪深300": 57.32,
+          "上证50": 7.56,
+          "中证500": 9.92,
+          "中证1000": 10.43,
+          "创业板": 8.84,
+          "科创50": 4.1,
+          "上证180": 1.84
+        }
+      },
+      {
+        "date": "2026-12-11",
+        "position_level_pct": 64.95,
+        "est_total_mv_yi": 8447.3,
+        "est_huijin_flow_yi": 318.7,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 56.63,
+          "上证50": 7.33,
+          "中证500": 9.82,
+          "中证1000": 10.93,
+          "创业板": 9.03,
+          "科创50": 4.46,
+          "上证180": 1.79
+        }
+      },
+      {
+        "date": "2026-12-18",
+        "position_level_pct": 67.52,
+        "est_total_mv_yi": 8786.5,
+        "est_huijin_flow_yi": 389.3,
+        "hs300_price": 4.078,
+        "group_weights": {
+          "沪深300": 56.2,
+          "上证50": 7.05,
+          "中证500": 9.86,
+          "中证1000": 11.14,
+          "创业板": 9.07,
+          "科创50": 4.97,
+          "上证180": 1.71
+        }
+      },
+      {
+        "date": "2026-12-25",
+        "position_level_pct": 71.05,
+        "est_total_mv_yi": 8988.8,
+        "est_huijin_flow_yi": 536.1,
+        "hs300_price": 3.978,
+        "group_weights": {
+          "沪深300": 57.52,
+          "上证50": 7.24,
+          "中证500": 9.62,
+          "中证1000": 10.5,
+          "创业板": 8.44,
+          "科创50": 5.03,
+          "上证180": 1.65
+        }
+      },
+      {
+        "date": "2026-12-31",
+        "position_level_pct": 73.27,
+        "est_total_mv_yi": 9436.1,
+        "est_huijin_flow_yi": 336.5,
+        "hs300_price": 4.067,
+        "group_weights": {
+          "沪深300": 57.39,
+          "上证50": 7.21,
+          "中证500": 9.79,
+          "中证1000": 10.47,
+          "创业板": 8.77,
+          "科创50": 4.77,
+          "上证180": 1.61
+        }
+      }
+    ]
+  },
+  "control_pair": {
+    "huijin_code": "588080",
+    "huijin_name": "科创50ETF易方达",
+    "control_code": "588000",
+    "control_name": "科创50ETF华夏(对照)",
+    "tail30_spread_pct": -3.0,
+    "tail5_spread_pct": -2.7,
+    "vol_ratio_spread": -0.24,
+    "huijin_tail45_amt_yi": 4.23,
+    "is_significant": false
+  },
+  "highlights": [
+    "【A股风险偏好气候 · 低位回补 · 成长增配（风险偏好扩张）】汇金总水位 73.3%（近2年 46% 分位，近20日 +10.4pct / 近5日 +3.0pct），中小成长宽基占总仓 33.8%（较2025年报 +9.8pct，近20日 +0.5pct；科创50+创业板 13.5%）；近5日确认份额流 +524.3亿。",
+    "【总仓位水位】相对2025年末基准(100%)，汇金核心宽基估算纯份额仓位水位当前为 73.3%（近20日 +10.42pct，估算总市值 9,436.2亿；其中 9 只宽基总份额已低于年报持仓）。",
+    "【持仓占总仓位切换】较2025年报基准，占总仓位提升最多为「创业板」(3.6%→8.8%, +5.19pct)，下降最多为「沪深300」(64.6%→57.4%, -7.19pct)。",
+    "【官方份额（截至 2026-12-31 已确认）】沪市汇金宽基单日估算净申赎 +189.9亿，近5日 +524.3亿，近20日 +1602.3亿。",
+    "【期指验证（2026-12-31 中信期货）】IH/IF/IC/IM 合计净空头 72,528手（日变动 +244手，近6日 -638手）。"
+  ],
+  "etfs": [
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "group": "沪深300",
+      "exchange": "sh",
+      "huijin_ratio_pct": 82.76,
+      "is_control": false,
+      "price": 4.067,
+      "pct_chg": 0.87,
+      "amount_yi": 206.29,
+      "avg20_yi": 63.89,
+      "vol_ratio": 3.23,
+      "premium_pct": -0.007,
+      "tail30_pct": 48.6,
+      "tail30_norm_pct": 19.5,
+      "tail30_mult": 2.49,
+      "tail45_amt_yi": 110.98,
+      "tail5_pct": 35.0,
+      "tail5_norm_pct": 11.6,
+      "tail5_mult": 3.02,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 718.5,
+      "chg_1d_yi_shares": 36.09,
+      "flow_1d_yi": 146.78,
+      "flow_5d_yi": 164.6,
+      "flow_20d_yi": 655.56,
+      "flags": [
+        "放量3.23×",
+        "尾盘异动(30m占48.6%)",
+        "前日净申购+146.8亿"
+      ],
+      "base_huijin_shares_yi": 735.13,
+      "base_mv_yi": 3494.07,
+      "est_huijin_shares_yi": 594.63,
+      "est_mv_yi": 2418.36,
+      "min_reduction_yi": 16.63,
+      "below_huijin_base": true,
+      "share_retention_pct": 80.9,
+      "base_weight_pct": 23.03,
+      "current_weight_pct": 25.63,
+      "weight_delta_pct": 2.6
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "group": "沪深300",
+      "exchange": "sh",
+      "huijin_ratio_pct": 85.27,
+      "is_control": false,
+      "price": 3.949,
+      "pct_chg": 0.82,
+      "amount_yi": 26.71,
+      "avg20_yi": 20.43,
+      "vol_ratio": 1.31,
+      "premium_pct": -0.028,
+      "tail30_pct": 68.2,
+      "tail30_norm_pct": 12.2,
+      "tail30_mult": 5.6,
+      "tail45_amt_yi": 19.3,
+      "tail5_pct": 25.7,
+      "tail5_norm_pct": 4.7,
+      "tail5_mult": 5.49,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 378.92,
+      "chg_1d_yi_shares": 0.41,
+      "flow_1d_yi": 1.63,
+      "flow_5d_yi": 16.88,
+      "flow_20d_yi": 232.05,
+      "flags": [
+        "尾盘异动(30m占68.2%)"
+      ],
+      "base_huijin_shares_yi": 561.48,
+      "base_mv_yi": 2556.98,
+      "est_huijin_shares_yi": 323.11,
+      "est_mv_yi": 1275.96,
+      "min_reduction_yi": 182.56,
+      "below_huijin_base": true,
+      "share_retention_pct": 57.5,
+      "base_weight_pct": 16.85,
+      "current_weight_pct": 13.52,
+      "weight_delta_pct": -3.33
+    },
+    {
+      "code": "510330",
+      "name": "沪深300ETF华夏",
+      "group": "沪深300",
+      "exchange": "sh",
+      "huijin_ratio_pct": 88.62,
+      "is_control": false,
+      "price": 4.236,
+      "pct_chg": 0.81,
+      "amount_yi": 12.63,
+      "avg20_yi": 8.37,
+      "vol_ratio": 1.51,
+      "premium_pct": -0.071,
+      "tail30_pct": 61.1,
+      "tail30_norm_pct": 16.5,
+      "tail30_mult": 3.71,
+      "tail45_amt_yi": 8.62,
+      "tail5_pct": 22.1,
+      "tail5_norm_pct": 5.8,
+      "tail5_mult": 3.81,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 250.87,
+      "chg_1d_yi_shares": -0.61,
+      "flow_1d_yi": -2.59,
+      "flow_5d_yi": 71.67,
+      "flow_20d_yi": 68.17,
+      "flags": [
+        "尾盘异动(30m占61.1%)"
+      ],
+      "base_huijin_shares_yi": 420.28,
+      "base_mv_yi": 2027.01,
+      "est_huijin_shares_yi": 222.32,
+      "est_mv_yi": 941.75,
+      "min_reduction_yi": 169.41,
+      "below_huijin_base": true,
+      "share_retention_pct": 52.9,
+      "base_weight_pct": 13.36,
+      "current_weight_pct": 9.98,
+      "weight_delta_pct": -3.38
+    },
+    {
+      "code": "159919",
+      "name": "沪深300ETF嘉实",
+      "group": "沪深300",
+      "exchange": "sz",
+      "huijin_ratio_pct": 87.27,
+      "is_control": false,
+      "price": 4.189,
+      "pct_chg": 0.92,
+      "amount_yi": 28.51,
+      "avg20_yi": 7.58,
+      "vol_ratio": 3.76,
+      "premium_pct": -0.057,
+      "tail30_pct": 48.3,
+      "tail30_norm_pct": 14.2,
+      "tail30_mult": 3.39,
+      "tail45_amt_yi": 16.63,
+      "tail5_pct": 31.6,
+      "tail5_norm_pct": 2.7,
+      "tail5_mult": 11.8,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 213.15,
+      "chg_1d_yi_shares": 0.17,
+      "flow_1d_yi": 0.72,
+      "flow_5d_yi": -0.34,
+      "flow_20d_yi": null,
+      "flags": [
+        "放量3.76×",
+        "尾盘异动(30m占48.3%)"
+      ],
+      "base_huijin_shares_yi": 356.23,
+      "base_mv_yi": 1719.52,
+      "est_huijin_shares_yi": 186.02,
+      "est_mv_yi": 779.24,
+      "min_reduction_yi": 143.08,
+      "below_huijin_base": true,
+      "share_retention_pct": 52.2,
+      "base_weight_pct": 11.33,
+      "current_weight_pct": 8.26,
+      "weight_delta_pct": -3.08
+    },
+    {
+      "code": "510050",
+      "name": "上证50ETF华夏",
+      "group": "上证50",
+      "exchange": "sh",
+      "huijin_ratio_pct": 86.05,
+      "is_control": false,
+      "price": 2.893,
+      "pct_chg": 0.59,
+      "amount_yi": 24.95,
+      "avg20_yi": 20.25,
+      "vol_ratio": 1.23,
+      "premium_pct": -0.038,
+      "tail30_pct": 44.7,
+      "tail30_norm_pct": 20.1,
+      "tail30_mult": 2.23,
+      "tail45_amt_yi": 12.27,
+      "tail5_pct": 19.8,
+      "tail5_norm_pct": 6.5,
+      "tail5_mult": 3.07,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 273.13,
+      "chg_1d_yi_shares": 1.07,
+      "flow_1d_yi": 3.1,
+      "flow_5d_yi": 13.9,
+      "flow_20d_yi": 59.34,
+      "flags": [
+        "尾盘异动(30m占44.7%)"
+      ],
+      "base_huijin_shares_yi": 487.59,
+      "base_mv_yi": 1513.97,
+      "est_huijin_shares_yi": 235.03,
+      "est_mv_yi": 679.94,
+      "min_reduction_yi": 214.46,
+      "below_huijin_base": true,
+      "share_retention_pct": 48.2,
+      "base_weight_pct": 9.98,
+      "current_weight_pct": 7.21,
+      "weight_delta_pct": -2.77
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "group": "中证500",
+      "exchange": "sh",
+      "huijin_ratio_pct": 75.58,
+      "is_control": false,
+      "price": 6.491,
+      "pct_chg": 2.06,
+      "amount_yi": 34.46,
+      "avg20_yi": 32.87,
+      "vol_ratio": 1.05,
+      "premium_pct": -0.002,
+      "tail30_pct": 18.9,
+      "tail30_norm_pct": 11.6,
+      "tail30_mult": 1.63,
+      "tail45_amt_yi": 7.96,
+      "tail5_pct": 13.4,
+      "tail5_norm_pct": 4.5,
+      "tail5_mult": 2.97,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 144.83,
+      "chg_1d_yi_shares": 1.09,
+      "flow_1d_yi": 7.06,
+      "flow_5d_yi": 6.02,
+      "flow_20d_yi": 32.69,
+      "flags": [
+        "尾盘异动(30m占18.9%)"
+      ],
+      "base_huijin_shares_yi": 144.07,
+      "base_mv_yi": 1062.8,
+      "est_huijin_shares_yi": 109.46,
+      "est_mv_yi": 710.5,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 76.0,
+      "base_weight_pct": 7.01,
+      "current_weight_pct": 7.53,
+      "weight_delta_pct": 0.52
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF嘉实",
+      "group": "中证500",
+      "exchange": "sz",
+      "huijin_ratio_pct": 44.32,
+      "is_control": false,
+      "price": 2.6,
+      "pct_chg": 2.12,
+      "amount_yi": 6.92,
+      "avg20_yi": 13.33,
+      "vol_ratio": 0.52,
+      "premium_pct": -0.108,
+      "tail30_pct": 9.8,
+      "tail30_norm_pct": 16.9,
+      "tail30_mult": 0.58,
+      "tail45_amt_yi": 0.84,
+      "tail5_pct": 3.7,
+      "tail5_norm_pct": 3.3,
+      "tail5_mult": 1.12,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 98.88,
+      "chg_1d_yi_shares": -0.94,
+      "flow_1d_yi": -2.44,
+      "flow_5d_yi": 67.13,
+      "flow_20d_yi": null,
+      "flags": [],
+      "base_huijin_shares_yi": 23.11,
+      "base_mv_yi": 69.17,
+      "est_huijin_shares_yi": 43.82,
+      "est_mv_yi": 113.93,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 189.6,
+      "base_weight_pct": 0.46,
+      "current_weight_pct": 1.21,
+      "weight_delta_pct": 0.75
+    },
+    {
+      "code": "512500",
+      "name": "中证500ETF华夏",
+      "group": "中证500",
+      "exchange": "sh",
+      "huijin_ratio_pct": 65.76,
+      "is_control": false,
+      "price": 3.677,
+      "pct_chg": 2.08,
+      "amount_yi": 13.02,
+      "avg20_yi": 8.35,
+      "vol_ratio": 1.56,
+      "premium_pct": 0.06,
+      "tail30_pct": 26.3,
+      "tail30_norm_pct": 8.2,
+      "tail30_mult": 3.2,
+      "tail45_amt_yi": 4.3,
+      "tail5_pct": 1.0,
+      "tail5_norm_pct": 2.9,
+      "tail5_mult": 0.34,
+      "tail_is_abnormal": true,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 41.01,
+      "chg_1d_yi_shares": 1.86,
+      "flow_1d_yi": 6.82,
+      "flow_5d_yi": 5.5,
+      "flow_20d_yi": 75.04,
+      "flags": [
+        "尾盘异动(30m占26.3%)"
+      ],
+      "base_huijin_shares_yi": 28.54,
+      "base_mv_yi": 118.9,
+      "est_huijin_shares_yi": 26.97,
+      "est_mv_yi": 99.17,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 94.5,
+      "base_weight_pct": 0.78,
+      "current_weight_pct": 1.05,
+      "weight_delta_pct": 0.27
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "group": "中证1000",
+      "exchange": "sh",
+      "huijin_ratio_pct": 86.43,
+      "is_control": false,
+      "price": 2.452,
+      "pct_chg": 2.12,
+      "amount_yi": 32.15,
+      "avg20_yi": 38.48,
+      "vol_ratio": 0.84,
+      "premium_pct": 0.029,
+      "tail30_pct": 11.3,
+      "tail30_norm_pct": 13.1,
+      "tail30_mult": 0.86,
+      "tail45_amt_yi": 6.02,
+      "tail5_pct": 5.1,
+      "tail5_norm_pct": 5.3,
+      "tail5_mult": 0.96,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 316.15,
+      "chg_1d_yi_shares": 3.3,
+      "flow_1d_yi": 8.09,
+      "flow_5d_yi": 9.51,
+      "flow_20d_yi": -59.49,
+      "flags": [],
+      "base_huijin_shares_yi": 221.69,
+      "base_mv_yi": 682.58,
+      "est_huijin_shares_yi": 273.25,
+      "est_mv_yi": 670.01,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 123.3,
+      "base_weight_pct": 4.5,
+      "current_weight_pct": 7.1,
+      "weight_delta_pct": 2.6
+    },
+    {
+      "code": "560010",
+      "name": "中证1000ETF广发",
+      "group": "中证1000",
+      "exchange": "sh",
+      "huijin_ratio_pct": 91.86,
+      "is_control": false,
+      "price": 2.512,
+      "pct_chg": 2.03,
+      "amount_yi": 21.36,
+      "avg20_yi": 21.98,
+      "vol_ratio": 0.97,
+      "premium_pct": 0.024,
+      "tail30_pct": 6.5,
+      "tail30_norm_pct": 7.3,
+      "tail30_mult": 0.89,
+      "tail45_amt_yi": 2.73,
+      "tail5_pct": 1.9,
+      "tail5_norm_pct": 2.2,
+      "tail5_mult": 0.87,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 82.59,
+      "chg_1d_yi_shares": 1.06,
+      "flow_1d_yi": 2.66,
+      "flow_5d_yi": 23.26,
+      "flow_20d_yi": 133.34,
+      "flags": [],
+      "base_huijin_shares_yi": 105.5,
+      "base_mv_yi": 330.11,
+      "est_huijin_shares_yi": 75.87,
+      "est_mv_yi": 190.59,
+      "min_reduction_yi": 22.91,
+      "below_huijin_base": true,
+      "share_retention_pct": 71.9,
+      "base_weight_pct": 2.18,
+      "current_weight_pct": 2.02,
+      "weight_delta_pct": -0.16
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "group": "中证1000",
+      "exchange": "sz",
+      "huijin_ratio_pct": 86.15,
+      "is_control": false,
+      "price": 2.517,
+      "pct_chg": 2.19,
+      "amount_yi": 27.78,
+      "avg20_yi": 21.39,
+      "vol_ratio": 1.3,
+      "premium_pct": -0.028,
+      "tail30_pct": 7.0,
+      "tail30_norm_pct": 6.9,
+      "tail30_mult": 1.01,
+      "tail45_amt_yi": 3.01,
+      "tail5_pct": 2.0,
+      "tail5_norm_pct": 2.5,
+      "tail5_mult": 0.82,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 44.94,
+      "chg_1d_yi_shares": 3.27,
+      "flow_1d_yi": 8.23,
+      "flow_5d_yi": 37.23,
+      "flow_20d_yi": null,
+      "flags": [],
+      "base_huijin_shares_yi": 137.26,
+      "base_mv_yi": 429.9,
+      "est_huijin_shares_yi": 38.72,
+      "est_mv_yi": 97.46,
+      "min_reduction_yi": 92.32,
+      "below_huijin_base": true,
+      "share_retention_pct": 28.2,
+      "base_weight_pct": 2.83,
+      "current_weight_pct": 1.03,
+      "weight_delta_pct": -1.8
+    },
+    {
+      "code": "159629",
+      "name": "中证1000ETF富国",
+      "group": "中证1000",
+      "exchange": "sz",
+      "huijin_ratio_pct": 85.74,
+      "is_control": false,
+      "price": 2.526,
+      "pct_chg": 2.23,
+      "amount_yi": 15.61,
+      "avg20_yi": 7.1,
+      "vol_ratio": 2.2,
+      "premium_pct": 0.071,
+      "tail30_pct": 6.7,
+      "tail30_norm_pct": 10.8,
+      "tail30_mult": 0.62,
+      "tail45_amt_yi": 2.22,
+      "tail5_pct": 2.0,
+      "tail5_norm_pct": 2.3,
+      "tail5_mult": 0.89,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 13.95,
+      "chg_1d_yi_shares": 0.58,
+      "flow_1d_yi": 1.47,
+      "flow_5d_yi": 4.9,
+      "flow_20d_yi": null,
+      "flags": [
+        "放量2.20×"
+      ],
+      "base_huijin_shares_yi": 36.5,
+      "base_mv_yi": 113.81,
+      "est_huijin_shares_yi": 11.96,
+      "est_mv_yi": 30.21,
+      "min_reduction_yi": 22.55,
+      "below_huijin_base": true,
+      "share_retention_pct": 32.8,
+      "base_weight_pct": 0.75,
+      "current_weight_pct": 0.32,
+      "weight_delta_pct": -0.43
+    },
+    {
+      "code": "159915",
+      "name": "创业板ETF易方达",
+      "group": "创业板",
+      "exchange": "sz",
+      "huijin_ratio_pct": 54.03,
+      "is_control": false,
+      "price": 2.243,
+      "pct_chg": 1.4,
+      "amount_yi": 79.95,
+      "avg20_yi": 97.8,
+      "vol_ratio": 0.82,
+      "premium_pct": 0.04,
+      "tail30_pct": 10.7,
+      "tail30_norm_pct": 10.1,
+      "tail30_mult": 1.07,
+      "tail45_amt_yi": 14.37,
+      "tail5_pct": 4.3,
+      "tail5_norm_pct": 4.1,
+      "tail5_mult": 1.03,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 682.75,
+      "chg_1d_yi_shares": 6.16,
+      "flow_1d_yi": 13.82,
+      "flow_5d_yi": 108.76,
+      "flow_20d_yi": null,
+      "flags": [
+        "前日净申购+13.8亿"
+      ],
+      "base_huijin_shares_yi": 170.2,
+      "base_mv_yi": 542.26,
+      "est_huijin_shares_yi": 368.89,
+      "est_mv_yi": 827.42,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 216.7,
+      "base_weight_pct": 3.57,
+      "current_weight_pct": 8.77,
+      "weight_delta_pct": 5.19
+    },
+    {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "group": "科创50",
+      "exchange": "sh",
+      "huijin_ratio_pct": 41.95,
+      "is_control": false,
+      "price": 1.267,
+      "pct_chg": 1.69,
+      "amount_yi": 30.0,
+      "avg20_yi": 54.53,
+      "vol_ratio": 0.55,
+      "premium_pct": 0.119,
+      "tail30_pct": 10.2,
+      "tail30_norm_pct": 13.1,
+      "tail30_mult": 0.78,
+      "tail45_amt_yi": 4.23,
+      "tail5_pct": 3.5,
+      "tail5_norm_pct": 3.5,
+      "tail5_mult": 1.0,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 846.83,
+      "chg_1d_yi_shares": -4.26,
+      "flow_1d_yi": -5.4,
+      "flow_5d_yi": -4.3,
+      "flow_20d_yi": 405.76,
+      "flags": [],
+      "base_huijin_shares_yi": 216.07,
+      "base_mv_yi": 296.45,
+      "est_huijin_shares_yi": 355.25,
+      "est_mv_yi": 450.1,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 164.4,
+      "base_weight_pct": 1.95,
+      "current_weight_pct": 4.77,
+      "weight_delta_pct": 2.82
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏(对照)",
+      "group": "科创50",
+      "exchange": "sh",
+      "huijin_ratio_pct": 0.0,
+      "is_control": true,
+      "price": 1.311,
+      "pct_chg": 1.63,
+      "amount_yi": 68.33,
+      "avg20_yi": 86.56,
+      "vol_ratio": 0.79,
+      "premium_pct": 0.13,
+      "tail30_pct": 13.2,
+      "tail30_norm_pct": 11.5,
+      "tail30_mult": 1.15,
+      "tail45_amt_yi": 12.74,
+      "tail5_pct": 6.2,
+      "tail5_norm_pct": 3.8,
+      "tail5_mult": 1.64,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 1074.48,
+      "chg_1d_yi_shares": -7.29,
+      "flow_1d_yi": -9.56,
+      "flow_5d_yi": 5.7,
+      "flow_20d_yi": 35.16,
+      "flags": [],
+      "base_huijin_shares_yi": 0.0,
+      "base_mv_yi": 0.0,
+      "est_huijin_shares_yi": 0.0,
+      "est_mv_yi": 0.0,
+      "min_reduction_yi": 0.0,
+      "below_huijin_base": false,
+      "share_retention_pct": 0.0,
+      "base_weight_pct": 0.0,
+      "current_weight_pct": 0.0,
+      "weight_delta_pct": 0.0
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "group": "上证180",
+      "exchange": "sh",
+      "huijin_ratio_pct": 91.93,
+      "is_control": false,
+      "price": 3.703,
+      "pct_chg": 0.93,
+      "amount_yi": 0.71,
+      "avg20_yi": 0.62,
+      "vol_ratio": 1.15,
+      "premium_pct": -0.032,
+      "tail30_pct": 20.3,
+      "tail30_norm_pct": 17.0,
+      "tail30_mult": 1.19,
+      "tail45_amt_yi": 0.18,
+      "tail5_pct": 7.4,
+      "tail5_norm_pct": 5.1,
+      "tail5_mult": 1.45,
+      "tail_is_abnormal": false,
+      "latest_share_date": "2026-12-30",
+      "total_shares_yi": 44.51,
+      "chg_1d_yi_shares": -0.02,
+      "flow_1d_yi": -0.07,
+      "flow_5d_yi": -0.39,
+      "flow_20d_yi": -0.17,
+      "flags": [],
+      "base_huijin_shares_yi": 52.32,
+      "base_mv_yi": 213.83,
+      "est_huijin_shares_yi": 40.92,
+      "est_mv_yi": 151.53,
+      "min_reduction_yi": 7.81,
+      "below_huijin_base": true,
+      "share_retention_pct": 78.2,
+      "base_weight_pct": 1.41,
+      "current_weight_pct": 1.61,
+      "weight_delta_pct": 0.2
+    }
+  ],
+  "cffex_citic": {
+    "latest": {
+      "date": "2026-12-31",
+      "IH": {
+        "long": 17250,
+        "short": 24370,
+        "net_short": 7120
+      },
+      "IF": {
+        "long": 47362,
+        "short": 64031,
+        "net_short": 16669
+      },
+      "IC": {
+        "long": 51851,
+        "short": 67535,
+        "net_short": 15684
+      },
+      "IM": {
+        "long": 90616,
+        "short": 123671,
+        "net_short": 33055
+      },
+      "total_long": 207079,
+      "total_short": 279607,
+      "total_net_short": 72528,
+      "net_short_chg": 244
+    },
+    "period_net_short_chg": -638,
+    "history": [
+      {
+        "date": "2026-12-24",
+        "IH": {
+          "long": 12987,
+          "short": 22442,
+          "net_short": 9455
+        },
+        "IF": {
+          "long": 38510,
+          "short": 56958,
+          "net_short": 18448
+        },
+        "IC": {
+          "long": 48280,
+          "short": 63163,
+          "net_short": 14883
+        },
+        "IM": {
+          "long": 83203,
+          "short": 113583,
+          "net_short": 30380
+        },
+        "total_long": 182980,
+        "total_short": 256146,
+        "total_net_short": 73166,
+        "net_short_chg": null
+      },
+      {
+        "date": "2026-12-25",
+        "IH": {
+          "long": 13898,
+          "short": 23591,
+          "net_short": 9693
+        },
+        "IF": {
+          "long": 41695,
+          "short": 59743,
+          "net_short": 18048
+        },
+        "IC": {
+          "long": 51005,
+          "short": 65446,
+          "net_short": 14441
+        },
+        "IM": {
+          "long": 88791,
+          "short": 120259,
+          "net_short": 31468
+        },
+        "total_long": 195389,
+        "total_short": 269039,
+        "total_net_short": 73650,
+        "net_short_chg": 484
+      },
+      {
+        "date": "2026-12-28",
+        "IH": {
+          "long": 13212,
+          "short": 22283,
+          "net_short": 9071
+        },
+        "IF": {
+          "long": 40609,
+          "short": 57425,
+          "net_short": 16816
+        },
+        "IC": {
+          "long": 52678,
+          "short": 66646,
+          "net_short": 13968
+        },
+        "IM": {
+          "long": 88660,
+          "short": 120142,
+          "net_short": 31482
+        },
+        "total_long": 195159,
+        "total_short": 266496,
+        "total_net_short": 71337,
+        "net_short_chg": -2313
+      },
+      {
+        "date": "2026-12-29",
+        "IH": {
+          "long": 13741,
+          "short": 22738,
+          "net_short": 8997
+        },
+        "IF": {
+          "long": 42975,
+          "short": 59176,
+          "net_short": 16201
+        },
+        "IC": {
+          "long": 50555,
+          "short": 64690,
+          "net_short": 14135
+        },
+        "IM": {
+          "long": 87651,
+          "short": 120480,
+          "net_short": 32829
+        },
+        "total_long": 194922,
+        "total_short": 267084,
+        "total_net_short": 72162,
+        "net_short_chg": 825
+      },
+      {
+        "date": "2026-12-30",
+        "IH": {
+          "long": 17721,
+          "short": 25979,
+          "net_short": 8258
+        },
+        "IF": {
+          "long": 47107,
+          "short": 64554,
+          "net_short": 17447
+        },
+        "IC": {
+          "long": 55741,
+          "short": 69994,
+          "net_short": 14253
+        },
+        "IM": {
+          "long": 95672,
+          "short": 127998,
+          "net_short": 32326
+        },
+        "total_long": 216241,
+        "total_short": 288525,
+        "total_net_short": 72284,
+        "net_short_chg": 122
+      },
+      {
+        "date": "2026-12-31",
+        "IH": {
+          "long": 17250,
+          "short": 24370,
+          "net_short": 7120
+        },
+        "IF": {
+          "long": 47362,
+          "short": 64031,
+          "net_short": 16669
+        },
+        "IC": {
+          "long": 51851,
+          "short": 67535,
+          "net_short": 15684
+        },
+        "IM": {
+          "long": 90616,
+          "short": 123671,
+          "net_short": 33055
+        },
+        "total_long": 207079,
+        "total_short": 279607,
+        "total_net_short": 72528,
+        "net_short_chg": 244
+      }
+    ]
+  }
+}
