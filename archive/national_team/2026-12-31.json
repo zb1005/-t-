@@ -47,46 +47,46 @@
     "core_avg20_yi": 416.97,
     "weighted_chg_pct": 1.51,
     "latest_share_date": "2026-12-31",
-    "confirmed_flow_1d_yi": 189.88,
-    "confirmed_flow_5d_yi": 524.33,
-    "confirmed_flow_20d_yi": 1602.29
+    "confirmed_flow_1d_yi": 193.36,
+    "confirmed_flow_5d_yi": 543.17,
+    "confirmed_flow_20d_yi": 1602.03
   },
   "risk_appetite": {
     "regime_code": "expanding",
     "label": "低位回补 · 成长增配（风险偏好扩张）",
     "tone": "bull",
     "risk_appetite_level": "偏高（进攻窗口）",
-    "waterline_pct": 73.27,
+    "waterline_pct": 73.44,
     "waterline_2y_pctile": 46.2,
-    "level_delta_5d_pct": 3.05,
-    "level_delta_20d_pct": 10.42,
-    "level_delta_1y_pct": -26.73,
-    "growth_weight_pct": 33.8,
-    "bluechip_weight_pct": 66.21,
-    "tech_weight_pct": 13.54,
-    "growth_delta_5d_pct": -0.18,
-    "growth_delta_20d_pct": 0.51,
-    "growth_delta_vs_base_pct": 9.78,
-    "tech_delta_vs_base_pct": 8.02,
-    "confirmed_flow_5d_yi": 524.3,
-    "confirmed_flow_20d_yi": 1602.3,
+    "level_delta_5d_pct": 3.22,
+    "level_delta_20d_pct": 10.59,
+    "level_delta_1y_pct": -26.56,
+    "growth_weight_pct": 33.89,
+    "bluechip_weight_pct": 66.1,
+    "tech_weight_pct": 13.56,
+    "growth_delta_5d_pct": -0.09,
+    "growth_delta_20d_pct": 0.6,
+    "growth_delta_vs_base_pct": 9.87,
+    "tech_delta_vs_base_pct": 8.04,
+    "confirmed_flow_5d_yi": 543.2,
+    "confirmed_flow_20d_yi": 1602.0,
     "cffex_net_short_chg": 244,
     "radar_score": 64,
     "daily_trend_guidance": "汇金总仓位回升且持仓比重向中小成长/科创倾斜，系统性底线已托住、科技成长风偏扩张；日线多头趋势延续性较强，主升赛道容错率高。",
     "t_discipline_hint": "全仓做反T宜克制单笔仓位（15%~20%），严防主升浪过早卖飞；回踩均线或5m抽脚优先接回。",
-    "summary": "汇金总水位 73.3%（近2年 46% 分位，近20日 +10.4pct / 近5日 +3.0pct），中小成长宽基占总仓 33.8%（较2025年报 +9.8pct，近20日 +0.5pct；科创50+创业板 13.5%）；近5日确认份额流 +524.3亿。"
+    "summary": "汇金总水位 73.4%（近2年 46% 分位，近20日 +10.6pct / 近5日 +3.2pct），中小成长宽基占总仓 33.9%（较2025年报 +9.9pct，近20日 +0.6pct；科创50+创业板 13.6%）；近5日确认份额流 +543.2亿。"
   },
   "position_structure": {
     "methodology": "以2025年报(2025-12-31)汇金点名持仓为100%基准，沪市采用上交所官方日/周频份额、深市采用定期报告官方季度份额插值+最新日频份额；总仓位水位采用恒定2025年末价格折算，彻底剔除涨跌幅干扰，并叠加沪深300(510300)走势对照1-2年大周期。",
     "base_date": "2025-12-31",
     "base_total_shares_yi": 3695.97,
     "base_total_mv_yi": 15171.4,
-    "est_current_mv_yi": 9436.2,
-    "total_position_level_pct": 73.27,
-    "level_delta_vs_base_pct": -26.73,
-    "level_delta_20d_pct": 10.42,
-    "level_delta_5d_pct": 3.05,
-    "level_delta_1y_pct": -26.73,
+    "est_current_mv_yi": 9456.2,
+    "total_position_level_pct": 73.44,
+    "level_delta_vs_base_pct": -26.56,
+    "level_delta_20d_pct": 10.59,
+    "level_delta_5d_pct": 3.22,
+    "level_delta_1y_pct": -26.56,
     "below_base_count": 9,
     "below_base_items": [
       {
@@ -118,16 +118,16 @@
         "name": "沪深300ETF嘉实",
         "group": "沪深300",
         "base_huijin_shares_yi": 356.23,
-        "latest_total_shares_yi": 213.15,
-        "min_reduction_yi": 143.08
+        "latest_total_shares_yi": 214.35,
+        "min_reduction_yi": 141.88
       },
       {
         "code": "159845",
         "name": "中证1000ETF华夏",
         "group": "中证1000",
         "base_huijin_shares_yi": 137.26,
-        "latest_total_shares_yi": 44.94,
-        "min_reduction_yi": 92.32
+        "latest_total_shares_yi": 47.88,
+        "min_reduction_yi": 89.38
       },
       {
         "code": "560010",
@@ -142,8 +142,8 @@
         "name": "中证1000ETF富国",
         "group": "中证1000",
         "base_huijin_shares_yi": 36.5,
-        "latest_total_shares_yi": 13.95,
-        "min_reduction_yi": 22.55
+        "latest_total_shares_yi": 16.57,
+        "min_reduction_yi": 19.93
       },
       {
         "code": "510300",
@@ -167,12 +167,12 @@
         "group": "沪深300",
         "etf_count": 4,
         "base_mv_yi": 9797.6,
-        "current_mv_yi": 5415.3,
+        "current_mv_yi": 5419.7,
         "base_weight_pct": 64.58,
         "weight_20d_ago_pct": 57.32,
-        "current_weight_pct": 57.39,
-        "weight_delta_vs_base_pct": -7.19,
-        "weight_delta_20d_pct": 0.07,
+        "current_weight_pct": 57.31,
+        "weight_delta_vs_base_pct": -7.27,
+        "weight_delta_20d_pct": -0.01,
         "position_level_pct": 64.0
       },
       {
@@ -182,46 +182,46 @@
         "current_mv_yi": 679.9,
         "base_weight_pct": 9.98,
         "weight_20d_ago_pct": 7.56,
-        "current_weight_pct": 7.21,
-        "weight_delta_vs_base_pct": -2.77,
-        "weight_delta_20d_pct": -0.35,
+        "current_weight_pct": 7.19,
+        "weight_delta_vs_base_pct": -2.79,
+        "weight_delta_20d_pct": -0.37,
         "position_level_pct": 48.2
       },
       {
         "group": "中证500",
         "etf_count": 3,
         "base_mv_yi": 1250.9,
-        "current_mv_yi": 923.6,
+        "current_mv_yi": 922.3,
         "base_weight_pct": 8.24,
         "weight_20d_ago_pct": 9.92,
-        "current_weight_pct": 9.79,
-        "weight_delta_vs_base_pct": 1.54,
-        "weight_delta_20d_pct": -0.13,
-        "position_level_pct": 84.0
+        "current_weight_pct": 9.75,
+        "weight_delta_vs_base_pct": 1.51,
+        "weight_delta_20d_pct": -0.17,
+        "position_level_pct": 83.9
       },
       {
         "group": "中证1000",
         "etf_count": 4,
         "base_mv_yi": 1556.4,
-        "current_mv_yi": 988.3,
+        "current_mv_yi": 1000.3,
         "base_weight_pct": 10.26,
         "weight_20d_ago_pct": 10.43,
-        "current_weight_pct": 10.47,
-        "weight_delta_vs_base_pct": 0.21,
-        "weight_delta_20d_pct": 0.04,
-        "position_level_pct": 79.5
+        "current_weight_pct": 10.58,
+        "weight_delta_vs_base_pct": 0.32,
+        "weight_delta_20d_pct": 0.15,
+        "position_level_pct": 80.5
       },
       {
         "group": "创业板",
         "etf_count": 1,
         "base_mv_yi": 542.3,
-        "current_mv_yi": 827.4,
+        "current_mv_yi": 832.4,
         "base_weight_pct": 3.57,
         "weight_20d_ago_pct": 8.84,
-        "current_weight_pct": 8.77,
-        "weight_delta_vs_base_pct": 5.19,
-        "weight_delta_20d_pct": -0.07,
-        "position_level_pct": 216.7
+        "current_weight_pct": 8.8,
+        "weight_delta_vs_base_pct": 5.23,
+        "weight_delta_20d_pct": -0.04,
+        "position_level_pct": 218.0
       },
       {
         "group": "科创50",
@@ -230,9 +230,9 @@
         "current_mv_yi": 450.1,
         "base_weight_pct": 1.95,
         "weight_20d_ago_pct": 4.1,
-        "current_weight_pct": 4.77,
-        "weight_delta_vs_base_pct": 2.82,
-        "weight_delta_20d_pct": 0.67,
+        "current_weight_pct": 4.76,
+        "weight_delta_vs_base_pct": 2.81,
+        "weight_delta_20d_pct": 0.66,
         "position_level_pct": 164.4
       },
       {
@@ -242,9 +242,9 @@
         "current_mv_yi": 151.5,
         "base_weight_pct": 1.41,
         "weight_20d_ago_pct": 1.84,
-        "current_weight_pct": 1.61,
-        "weight_delta_vs_base_pct": 0.2,
-        "weight_delta_20d_pct": -0.23,
+        "current_weight_pct": 1.6,
+        "weight_delta_vs_base_pct": 0.19,
+        "weight_delta_20d_pct": -0.24,
         "position_level_pct": 78.2
       }
     ],
@@ -555,18 +555,18 @@
       },
       {
         "date": "2026-12-31",
-        "position_level_pct": 73.27,
-        "est_total_mv_yi": 9436.1,
-        "est_huijin_flow_yi": 164.3,
+        "position_level_pct": 73.44,
+        "est_total_mv_yi": 9456.2,
+        "est_huijin_flow_yi": 189.8,
         "hs300_price": 4.067,
         "group_weights": {
-          "沪深300": 57.39,
-          "上证50": 7.21,
-          "中证500": 9.79,
-          "中证1000": 10.47,
-          "创业板": 8.77,
-          "科创50": 4.77,
-          "上证180": 1.61
+          "沪深300": 57.31,
+          "上证50": 7.19,
+          "中证500": 9.75,
+          "中证1000": 10.58,
+          "创业板": 8.8,
+          "科创50": 4.76,
+          "上证180": 1.6
         }
       }
     ],
@@ -1389,18 +1389,18 @@
       },
       {
         "date": "2026-12-31",
-        "position_level_pct": 73.27,
-        "est_total_mv_yi": 9436.1,
-        "est_huijin_flow_yi": 336.5,
+        "position_level_pct": 73.44,
+        "est_total_mv_yi": 9456.2,
+        "est_huijin_flow_yi": 362.0,
         "hs300_price": 4.067,
         "group_weights": {
-          "沪深300": 57.39,
-          "上证50": 7.21,
-          "中证500": 9.79,
-          "中证1000": 10.47,
-          "创业板": 8.77,
-          "科创50": 4.77,
-          "上证180": 1.61
+          "沪深300": 57.31,
+          "上证50": 7.19,
+          "中证500": 9.75,
+          "中证1000": 10.58,
+          "创业板": 8.8,
+          "科创50": 4.76,
+          "上证180": 1.6
         }
       }
     ],
@@ -3055,18 +3055,18 @@
       },
       {
         "date": "2026-12-31",
-        "position_level_pct": 73.27,
-        "est_total_mv_yi": 9436.1,
-        "est_huijin_flow_yi": 336.5,
+        "position_level_pct": 73.44,
+        "est_total_mv_yi": 9456.2,
+        "est_huijin_flow_yi": 362.0,
         "hs300_price": 4.067,
         "group_weights": {
-          "沪深300": 57.39,
-          "上证50": 7.21,
-          "中证500": 9.79,
-          "中证1000": 10.47,
-          "创业板": 8.77,
-          "科创50": 4.77,
-          "上证180": 1.61
+          "沪深300": 57.31,
+          "上证50": 7.19,
+          "中证500": 9.75,
+          "中证1000": 10.58,
+          "创业板": 8.8,
+          "科创50": 4.76,
+          "上证180": 1.6
         }
       }
     ]
@@ -3083,10 +3083,10 @@
     "is_significant": false
   },
   "highlights": [
-    "【A股风险偏好气候 · 低位回补 · 成长增配（风险偏好扩张）】汇金总水位 73.3%（近2年 46% 分位，近20日 +10.4pct / 近5日 +3.0pct），中小成长宽基占总仓 33.8%（较2025年报 +9.8pct，近20日 +0.5pct；科创50+创业板 13.5%）；近5日确认份额流 +524.3亿。",
-    "【总仓位水位】相对2025年末基准(100%)，汇金核心宽基估算纯份额仓位水位当前为 73.3%（近20日 +10.42pct，估算总市值 9,436.2亿；其中 9 只宽基总份额已低于年报持仓）。",
-    "【持仓占总仓位切换】较2025年报基准，占总仓位提升最多为「创业板」(3.6%→8.8%, +5.19pct)，下降最多为「沪深300」(64.6%→57.4%, -7.19pct)。",
-    "【官方份额（截至 2026-12-31 已确认）】沪市汇金宽基单日估算净申赎 +189.9亿，近5日 +524.3亿，近20日 +1602.3亿。",
+    "【A股风险偏好气候 · 低位回补 · 成长增配（风险偏好扩张）】汇金总水位 73.4%（近2年 46% 分位，近20日 +10.6pct / 近5日 +3.2pct），中小成长宽基占总仓 33.9%（较2025年报 +9.9pct，近20日 +0.6pct；科创50+创业板 13.6%）；近5日确认份额流 +543.2亿。",
+    "【总仓位水位】相对2025年末基准(100%)，汇金核心宽基估算纯份额仓位水位当前为 73.4%（近20日 +10.59pct，估算总市值 9,456.2亿；其中 9 只宽基总份额已低于年报持仓）。",
+    "【持仓占总仓位切换】较2025年报基准，占总仓位提升最多为「创业板」(3.6%→8.8%, +5.23pct)，下降最多为「沪深300」(64.6%→57.3%, -7.27pct)。",
+    "【官方份额（截至 2026-12-31 已确认）】沪市汇金宽基单日估算净申赎 +193.4亿，近5日 +543.2亿，近20日 +1602.0亿。",
     "【期指验证（2026-12-31 中信期货）】IH/IF/IC/IM 合计净空头 72,528手（日变动 +244手，近6日 -638手）。"
   ],
   "etfs": [
@@ -3130,8 +3130,8 @@
       "below_huijin_base": true,
       "share_retention_pct": 80.9,
       "base_weight_pct": 23.03,
-      "current_weight_pct": 25.63,
-      "weight_delta_pct": 2.6
+      "current_weight_pct": 25.57,
+      "weight_delta_pct": 2.54
     },
     {
       "code": "510310",
@@ -3171,8 +3171,8 @@
       "below_huijin_base": true,
       "share_retention_pct": 57.5,
       "base_weight_pct": 16.85,
-      "current_weight_pct": 13.52,
-      "weight_delta_pct": -3.33
+      "current_weight_pct": 13.49,
+      "weight_delta_pct": -3.36
     },
     {
       "code": "510330",
@@ -3212,8 +3212,8 @@
       "below_huijin_base": true,
       "share_retention_pct": 52.9,
       "base_weight_pct": 13.36,
-      "current_weight_pct": 9.98,
-      "weight_delta_pct": -3.38
+      "current_weight_pct": 9.96,
+      "weight_delta_pct": -3.4
     },
     {
       "code": "159919",
@@ -3236,11 +3236,11 @@
       "tail5_norm_pct": 2.7,
       "tail5_mult": 11.8,
       "tail_is_abnormal": true,
-      "latest_share_date": "2026-12-30",
-      "total_shares_yi": 213.15,
-      "chg_1d_yi_shares": 0.17,
-      "flow_1d_yi": 0.72,
-      "flow_5d_yi": -0.34,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 214.35,
+      "chg_1d_yi_shares": 1.2,
+      "flow_1d_yi": 5.01,
+      "flow_5d_yi": 6.26,
       "flow_20d_yi": null,
       "flags": [
         "放量3.76×",
@@ -3248,14 +3248,14 @@
       ],
       "base_huijin_shares_yi": 356.23,
       "base_mv_yi": 1719.52,
-      "est_huijin_shares_yi": 186.02,
-      "est_mv_yi": 779.24,
-      "min_reduction_yi": 143.08,
+      "est_huijin_shares_yi": 187.06,
+      "est_mv_yi": 783.59,
+      "min_reduction_yi": 141.88,
       "below_huijin_base": true,
-      "share_retention_pct": 52.2,
+      "share_retention_pct": 52.5,
       "base_weight_pct": 11.33,
-      "current_weight_pct": 8.26,
-      "weight_delta_pct": -3.08
+      "current_weight_pct": 8.29,
+      "weight_delta_pct": -3.05
     },
     {
       "code": "510050",
@@ -3295,8 +3295,8 @@
       "below_huijin_base": true,
       "share_retention_pct": 48.2,
       "base_weight_pct": 9.98,
-      "current_weight_pct": 7.21,
-      "weight_delta_pct": -2.77
+      "current_weight_pct": 7.19,
+      "weight_delta_pct": -2.79
     },
     {
       "code": "510500",
@@ -3336,8 +3336,8 @@
       "below_huijin_base": false,
       "share_retention_pct": 76.0,
       "base_weight_pct": 7.01,
-      "current_weight_pct": 7.53,
-      "weight_delta_pct": 0.52
+      "current_weight_pct": 7.51,
+      "weight_delta_pct": 0.51
     },
     {
       "code": "159922",
@@ -3360,23 +3360,23 @@
       "tail5_norm_pct": 3.3,
       "tail5_mult": 1.12,
       "tail_is_abnormal": false,
-      "latest_share_date": "2026-12-30",
-      "total_shares_yi": 98.88,
-      "chg_1d_yi_shares": -0.94,
-      "flow_1d_yi": -2.44,
-      "flow_5d_yi": 67.13,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 97.71,
+      "chg_1d_yi_shares": -1.17,
+      "flow_1d_yi": -3.04,
+      "flow_5d_yi": 64.04,
       "flow_20d_yi": null,
       "flags": [],
       "base_huijin_shares_yi": 23.11,
       "base_mv_yi": 69.17,
-      "est_huijin_shares_yi": 43.82,
-      "est_mv_yi": 113.93,
+      "est_huijin_shares_yi": 43.31,
+      "est_mv_yi": 112.61,
       "min_reduction_yi": 0.0,
       "below_huijin_base": false,
-      "share_retention_pct": 189.6,
+      "share_retention_pct": 187.4,
       "base_weight_pct": 0.46,
-      "current_weight_pct": 1.21,
-      "weight_delta_pct": 0.75
+      "current_weight_pct": 1.19,
+      "weight_delta_pct": 0.73
     },
     {
       "code": "512500",
@@ -3455,8 +3455,8 @@
       "below_huijin_base": false,
       "share_retention_pct": 123.3,
       "base_weight_pct": 4.5,
-      "current_weight_pct": 7.1,
-      "weight_delta_pct": 2.6
+      "current_weight_pct": 7.09,
+      "weight_delta_pct": 2.59
     },
     {
       "code": "560010",
@@ -3518,23 +3518,23 @@
       "tail5_norm_pct": 2.5,
       "tail5_mult": 0.82,
       "tail_is_abnormal": false,
-      "latest_share_date": "2026-12-30",
-      "total_shares_yi": 44.94,
-      "chg_1d_yi_shares": 3.27,
-      "flow_1d_yi": 8.23,
-      "flow_5d_yi": 37.23,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 47.88,
+      "chg_1d_yi_shares": 2.94,
+      "flow_1d_yi": 7.4,
+      "flow_5d_yi": 43.19,
       "flow_20d_yi": null,
       "flags": [],
       "base_huijin_shares_yi": 137.26,
       "base_mv_yi": 429.9,
-      "est_huijin_shares_yi": 38.72,
-      "est_mv_yi": 97.46,
-      "min_reduction_yi": 92.32,
+      "est_huijin_shares_yi": 41.25,
+      "est_mv_yi": 103.83,
+      "min_reduction_yi": 89.38,
       "below_huijin_base": true,
-      "share_retention_pct": 28.2,
+      "share_retention_pct": 30.1,
       "base_weight_pct": 2.83,
-      "current_weight_pct": 1.03,
-      "weight_delta_pct": -1.8
+      "current_weight_pct": 1.1,
+      "weight_delta_pct": -1.74
     },
     {
       "code": "159629",
@@ -3557,25 +3557,25 @@
       "tail5_norm_pct": 2.3,
       "tail5_mult": 0.89,
       "tail_is_abnormal": false,
-      "latest_share_date": "2026-12-30",
-      "total_shares_yi": 13.95,
-      "chg_1d_yi_shares": 0.58,
-      "flow_1d_yi": 1.47,
-      "flow_5d_yi": 4.9,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 16.57,
+      "chg_1d_yi_shares": 2.62,
+      "flow_1d_yi": 6.62,
+      "flow_5d_yi": 11.11,
       "flow_20d_yi": null,
       "flags": [
         "放量2.20×"
       ],
       "base_huijin_shares_yi": 36.5,
       "base_mv_yi": 113.81,
-      "est_huijin_shares_yi": 11.96,
-      "est_mv_yi": 30.21,
-      "min_reduction_yi": 22.55,
+      "est_huijin_shares_yi": 14.21,
+      "est_mv_yi": 35.89,
+      "min_reduction_yi": 19.93,
       "below_huijin_base": true,
-      "share_retention_pct": 32.8,
+      "share_retention_pct": 38.9,
       "base_weight_pct": 0.75,
-      "current_weight_pct": 0.32,
-      "weight_delta_pct": -0.43
+      "current_weight_pct": 0.38,
+      "weight_delta_pct": -0.37
     },
     {
       "code": "159915",
@@ -3598,25 +3598,23 @@
       "tail5_norm_pct": 4.1,
       "tail5_mult": 1.03,
       "tail_is_abnormal": false,
-      "latest_share_date": "2026-12-30",
-      "total_shares_yi": 682.75,
-      "chg_1d_yi_shares": 6.16,
-      "flow_1d_yi": 13.82,
-      "flow_5d_yi": 108.76,
+      "latest_share_date": "2026-12-31",
+      "total_shares_yi": 686.86,
+      "chg_1d_yi_shares": 4.11,
+      "flow_1d_yi": 9.22,
+      "flow_5d_yi": 111.86,
       "flow_20d_yi": null,
-      "flags": [
-        "前日净申购+13.8亿"
-      ],
+      "flags": [],
       "base_huijin_shares_yi": 170.2,
       "base_mv_yi": 542.26,
-      "est_huijin_shares_yi": 368.89,
-      "est_mv_yi": 827.42,
+      "est_huijin_shares_yi": 371.11,
+      "est_mv_yi": 832.4,
       "min_reduction_yi": 0.0,
       "below_huijin_base": false,
-      "share_retention_pct": 216.7,
+      "share_retention_pct": 218.0,
       "base_weight_pct": 3.57,
-      "current_weight_pct": 8.77,
-      "weight_delta_pct": 5.19
+      "current_weight_pct": 8.8,
+      "weight_delta_pct": 5.23
     },
     {
       "code": "588080",
@@ -3654,8 +3652,8 @@
       "below_huijin_base": false,
       "share_retention_pct": 164.4,
       "base_weight_pct": 1.95,
-      "current_weight_pct": 4.77,
-      "weight_delta_pct": 2.82
+      "current_weight_pct": 4.76,
+      "weight_delta_pct": 2.81
     },
     {
       "code": "588000",
@@ -3717,12 +3715,12 @@
       "tail5_norm_pct": 5.1,
       "tail5_mult": 1.45,
       "tail_is_abnormal": false,
-      "latest_share_date": "2026-12-30",
+      "latest_share_date": "2026-12-31",
       "total_shares_yi": 44.51,
-      "chg_1d_yi_shares": -0.02,
-      "flow_1d_yi": -0.07,
-      "flow_5d_yi": -0.39,
-      "flow_20d_yi": -0.17,
+      "chg_1d_yi_shares": 0.0,
+      "flow_1d_yi": 0.0,
+      "flow_5d_yi": -0.33,
+      "flow_20d_yi": -0.43,
       "flags": [],
       "base_huijin_shares_yi": 52.32,
       "base_mv_yi": 213.83,
@@ -3732,8 +3730,8 @@
       "below_huijin_base": true,
       "share_retention_pct": 78.2,
       "base_weight_pct": 1.41,
-      "current_weight_pct": 1.61,
-      "weight_delta_pct": 0.2
+      "current_weight_pct": 1.6,
+      "weight_delta_pct": 0.19
     }
   ],
   "cffex_citic": {
